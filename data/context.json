@@ -132,7 +132,7 @@
   },
 
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 1,
     "avg_temp_c": 15.9,
     "rain_mm": 139,
@@ -142,7 +142,7 @@
     "price_level": "medium"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 2,
     "avg_temp_c": 17.2,
     "rain_mm": 100,
@@ -152,7 +152,7 @@
     "price_level": "high"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 3,
     "avg_temp_c": 20.9,
     "rain_mm": 106,
@@ -162,7 +162,7 @@
     "price_level": "medium"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 4,
     "avg_temp_c": 23.6,
     "rain_mm": 107,
@@ -172,7 +172,7 @@
     "price_level": "medium"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 5,
     "avg_temp_c": 25.4,
     "rain_mm": 139,
@@ -182,7 +182,7 @@
     "price_level": "medium"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 6,
     "avg_temp_c": 26.2,
     "rain_mm": 68,
@@ -192,7 +192,7 @@
     "price_level": "high"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 7,
     "avg_temp_c": 25.2,
     "rain_mm": 218,
@@ -202,7 +202,7 @@
     "price_level": "high"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 8,
     "avg_temp_c": 25.1,
     "rain_mm": 152,
@@ -212,7 +212,7 @@
     "price_level": "high"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 9,
     "avg_temp_c": 23.8,
     "rain_mm": 411,
@@ -222,7 +222,7 @@
     "price_level": "low"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 10,
     "avg_temp_c": 21.1,
     "rain_mm": 695,
@@ -232,7 +232,7 @@
     "price_level": "low"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 11,
     "avg_temp_c": 19.3,
     "rain_mm": 325,
@@ -242,7 +242,7 @@
     "price_level": "low"
   },
   {
-    "province_id": "quang_binh",
+    "province_id": "quang_ninh",
     "month": 12,
     "avg_temp_c": 15.8,
     "rain_mm": 234,

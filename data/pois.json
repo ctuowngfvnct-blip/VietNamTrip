@@ -441,26 +441,26 @@
     "last_verified": "2026-11-22"
   },
   {
-    "id": "pho_co_ha_long",
-    "name": "Phố cổ Hạ Long",
+    "id": "cong_vien_quoc_te_hoang_gia",
+    "name": "Công viên Quốc tế Hoàng Gia",
     "province_id": "quang_ninh",
     "type": "attraction",
-    "lat": null,
-    "lon": null,
+    "lat": 20.9507241,
+    "lon": 107.036131,
     "opening_hours": {
-      "mon": null,
-      "tue": null,
-      "wed": null,
-      "thu": null,
-      "fri": null,
-      "sat": null,
-      "sun": null
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
     },
     "visit_minutes": {
       "short": 60,
       "long": 120
     },
-    "price_vnd": null,
+    "price_vnd": 0,
     "tags": [
       "outdoor",
       "walking-street",
@@ -470,7 +470,7 @@
     ],
     "difficulty": "easy",
     "popularity": null,
-    "source": null,
+    "source": "https://www.wyndhamhalong.com/vn/blog/cong-vien-quoc-te-hoang-gia-ha-long-dia-diem-giai-tri-hoan-hao.html",
     "last_verified": null
   },
   {
@@ -753,23 +753,23 @@
     "last_verified": "2026-11-22"
   },
   {
-    "id": "nha_hang_duc_xuong",
-    "name": "Nhà hàng Đức Xượng",
+    "id": "nha_hang_duc_de",
+    "name": "Nhà hàng Đức Dê",
     "province_id": "ninh_binh",
     "type": "restaurant",
-    "lat": null,
-    "lon": null,
+    "lat": 20.2341599,
+    "lon": 105.968061,
     "opening_hours": {
-      "mon": null,
-      "tue": null,
-      "wed": null,
-      "thu": null,
-      "fri": null,
-      "sat": null,
-      "sun": null
+      "mon": "08:00-21:30",
+      "tue": "08:00-21:30",
+      "wed": "08:00-21:30",
+      "thu": "08:00-21:30",
+      "fri": "08:00-21:30",
+      "sat": "08:00-22:00",
+      "sun": "08:00-22:00"
     },
     "visit_minutes": null,
-    "price_vnd": null,
+    "price_vnd": 300000,
     "tags": [
       "indoor",
       "local-food",
@@ -779,8 +779,8 @@
     ],
     "difficulty": null,
     "popularity": null,
-    "source": null,
-    "last_verified": null
+    "source": "https://trangandanhthang.vn/nha-hang-duc-de/",
+    "last_verified": "2026-11-22"
   },
   {
     "id": "nha_hang_chinh_thu",
@@ -813,23 +813,23 @@
     "last_verified": "2026-11-22"
   },
   {
-    "id": "nha_hang_de_nui_hoang_san",
-    "name": "Nhà hàng Dê Núi Hoàng San",
+    "id": "nha_hang_thanh_long",
+    "name": "Nhà hàng Thành Long",
     "province_id": "ninh_binh",
     "type": "restaurant",
-    "lat": null,
-    "lon": null,
+    "lat": 20.2647905,
+    "lon": 105.9796243,
     "opening_hours": {
-      "mon": null,
-      "tue": null,
-      "wed": null,
-      "thu": null,
-      "fri": null,
-      "sat": null,
-      "sun": null
+      "mon": "09:00-22:00",
+      "tue": "09:00-22:00",
+      "wed": "09:00-22:00",
+      "thu": "09:00-22:00",
+      "fri": "09:00-22:00",
+      "sat": "09:00-22:00",
+      "sun": "09:00-22:00"
     },
     "visit_minutes": null,
-    "price_vnd": null,
+    "price_vnd": 500000,
     "tags": [
       "indoor",
       "local-food",
@@ -839,8 +839,8 @@
     ],
     "difficulty": null,
     "popularity": null,
-    "source": null,
-    "last_verified": null
+    "source": "https://nhahangthanhlongninhbinh.com.vn/",
+    "last_verified": "2026-11-22"
   },
   {
     "id": "trang_an",
@@ -978,7 +978,7 @@
     "difficulty": "moderate",
     "popularity": null,
     "source": "https://annamdiscovery.vn/gia-ve-hang-mua-2026-gio-mo-cua-luu-y/",
-    "last_verified": ""
+    "last_verified": "2026-11-22"
   },
   {
     "id": "co_do_hoa_lu",
@@ -1113,99 +1113,6 @@
     "last_verified": "2026-11-23"
   },
   {
-    "id": "cong_vien_quoc_te_hoang_gia",
-    "name": "Công viên Quốc tế Hoàng Gia",
-    "province_id": "quang_ninh",
-    "type": "attraction",
-    "lat": 20.9507241,
-    "lon": 107.036131,
-    "opening_hours": {
-      "mon": "00:00-23:59",
-      "tue": "00:00-23:59",
-      "wed": "00:00-23:59",
-      "thu": "00:00-23:59",
-      "fri": "00:00-23:59",
-      "sat": "00:00-23:59",
-      "sun": "00:00-23:59"
-    },
-    "visit_minutes": {
-      "short": 60,
-      "long": 120
-    },
-    "price_vnd": 0,
-    "tags": [
-      "outdoor",
-      "walking-street",
-      "architecture",
-      "photography",
-      "nightlife"
-    ],
-    "difficulty": "easy",
-    "popularity": null,
-    "source": "https://www.wyndhamhalong.com/vn/blog/cong-vien-quoc-te-hoang-gia-ha-long-dia-diem-giai-tri-hoan-hao.html",
-    "last_verified": null
-  },
-  {
-    "id": "nha_hang_duc_de",
-    "name": "Nhà hàng Đức Dê",
-    "province_id": "ninh_binh",
-    "type": "restaurant",
-    "lat": 20.2341599,
-    "lon": 105.968061,
-    "opening_hours": {
-      "mon": "08:00-21:30",
-      "tue": "08:00-21:30",
-      "wed": "08:00-21:30",
-      "thu": "08:00-21:30",
-      "fri": "08:00-21:30",
-      "sat": "08:00-22:00",
-      "sun": "08:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 300000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "specialty",
-      "vietnamese-food",
-      "family-dining"
-    ],
-    "difficulty": null,
-    "popularity": null,
-    "source": "https://trangandanhthang.vn/nha-hang-duc-de/",
-    "last_verified": "2026-11-22"
-  },
-  {
-    "id": "nha_hang_thanh_long",
-    "name": "Nhà hàng Thành Long",
-    "province_id": "ninh_binh",
-    "type": "restaurant",
-    "lat": 20.2647905,
-    "lon": 105.9796243,
-    "opening_hours": {
-      "mon": "09:00-22:00",
-      "tue": "09:00-22:00",
-      "wed": "09:00-22:00",
-      "thu": "09:00-22:00",
-      "fri": "09:00-22:00",
-      "sat": "09:00-22:00",
-      "sun": "09:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 500000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "specialty",
-      "vietnamese-food",
-      "family-dining"
-    ],
-    "difficulty": null,
-    "popularity": null,
-    "source": "https://nhahangthanhlongninhbinh.com.vn/",
-    "last_verified": "2026-11-22"
-  },
-  {
     "id": "bv_quoc_te_thai_nguyen",
     "name": "Bệnh viện Quốc tế Thái Nguyên",
     "province_id": "thai_nguyen",
@@ -1279,10 +1186,7 @@
       "sat": "07:30-11:30, 13:00-17:00",
       "sun": "07:30-11:30, 13:00-17:00"
     },
-    "visit_minutes": {
-      "short": 60,
-      "long": 120
-    },
+    "visit_minutes": null,
     "price_vnd": 30000,
     "tags": [
       "indoor",
@@ -1304,7 +1208,7 @@
     "name": "Khu du lịch Hồ Núi Cốc",
     "province_id": "thai_nguyen",
     "type": "attraction",
-    "lat": 21.5815814,
+    "lat": 21.5934387,
     "lon": 105.6873001,
     "opening_hours": {
       "mon": "08:00-18:00",
@@ -1316,7 +1220,7 @@
       "sun": "08:00-18:00"
     },
     "visit_minutes": {
-      "short": 60,
+      "short": 180,
       "long": 180
     },
     "price_vnd": 130000,
@@ -1352,8 +1256,8 @@
       "sun": "05:30-22:00"
     },
     "visit_minutes": {
-      "short": 60,
-      "long": 180
+      "short": 120,
+      "long": 120
     },
     "price_vnd": 50000,
     "tags": [
@@ -1613,7 +1517,7 @@
     },
     "visit_minutes": {
       "short": 60,
-      "long": 180
+      "long": 60
     },
     "price_vnd": 0,
     "tags": [
@@ -1648,7 +1552,7 @@
       "sun": "00:00-23:59"
     },
     "visit_minutes": {
-      "short": 60,
+      "short": 180,
       "long": 180
     },
     "price_vnd": null,
@@ -1684,7 +1588,7 @@
       "sun": "00:00-23:59"
     },
     "visit_minutes": {
-      "short": 60,
+      "short": 180,
       "long": 180
     },
     "price_vnd": 30000,

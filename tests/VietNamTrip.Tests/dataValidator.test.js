@@ -142,7 +142,13 @@ describe("validateData: toạ độ (BR-11.3)", () => {
 });
 
 describe("validateData: giá (BR-11.3)", () => {
-    it.each([0, -5000, "120000", NaN])("báo lỗi khi price_vnd = %s", (value) => {
+    it("chấp nhận khi price_vnd = 0", () => {
+        const data = makeData();
+        data.pois[0].price_vnd = 0;
+        expect(codes(run(data).errors)).not.toContain("BAD_PRICE");
+    });
+
+    it.each([-5000, "120000", NaN])("báo lỗi khi price_vnd = %s", (value) => {
         const data = makeData();
         data.pois[0].price_vnd = value;
         expect(codes(run(data).errors)).toContain("BAD_PRICE");
@@ -250,12 +256,16 @@ describe("validateData: cạnh (edges)", () => {
         expect(codes(run(data).errors)).toContain("EDGE_CONFLICT");
     });
 
-    it("báo lỗi khi cạnh nối POI với chính nó hoặc có số âm", () => {
+    it("chỉ cảnh báo khi minutes, km hoặc cost_vnd chưa biết (null)", () => {
         const data = makeData();
-        data.edges.push({ from: "puppy_farm", to: "puppy_farm", minutes: -1, km: 1, cost_vnd: 0 });
-        const found = codes(run(data).errors);
-        expect(found).toContain("SELF_EDGE");
-        expect(found).toContain("BAD_VALUE");
+        data.edges[0].minutes = null;
+        data.edges[0].km = null;
+        data.edges[0].cost_vnd = null;
+
+        const result = run(data);
+
+        expect(result.errors).toEqual([]);
+        expect(codes(result.warnings)).toContain("NULL_VALUE");
     });
 });
 

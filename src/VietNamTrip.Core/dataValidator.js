@@ -21,7 +21,7 @@ const POI_REQUIRED = [
 
 const ID_PATTERN = /^[a-z0-9_]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RANGES_PATTERN = /^\d{2}:\d{2}-\d{2}:\d{2}(,\d{2}:\d{2}-\d{2}:\d{2})*$/;
+const TIME_RANGES_PATTERN = /^\d{2}:\d{2}\s*-\s*\d{2}:\d{2}(\s*,\s*\d{2}:\d{2}\s*-\s*\d{2}:\d{2})*$/;
 
 const DUPLICATE_POI_METERS = 100;
 const STALE_DAYS = 365;
@@ -223,9 +223,10 @@ export function validateData(data, options = {}) {
 
             // Giá: BR-11.3, số dương.
             if ("price_vnd" in p) {
-                if (p.price_vnd === null) soft("NULL_VALUE", where, "Chưa có giá (price_vnd).");
-                else if (!isNum(p.price_vnd) || p.price_vnd <= 0) {
-                    error("BAD_PRICE", where, `price_vnd "${p.price_vnd}" phải là số dương (VND).`);
+                if (p.price_vnd === null) {
+                    soft("NULL_VALUE", where, "Chưa có giá (price_vnd).");
+                } else if (!isNum(p.price_vnd) || p.price_vnd < 0) {
+                error("BAD_PRICE", where, `price_vnd "${p.price_vnd}" phải là số không âm (VND).`);
                 }
             }
 
@@ -252,7 +253,7 @@ export function validateData(data, options = {}) {
                                 error("BAD_HOURS", where, `Giờ ${day} "${v}" sai dạng (ví dụ 07:00-17:00).`);
                             } else {
                                 for (const range of v.split(",")) {
-                                    const [from, to] = range.split("-");
+                                    const [from, to] = range.trim().split("-").map((part) => part.trim());
                                     const f = toMinutes(from);
                                     const t = toMinutes(to);
                                     if (f >= t || t > 24 * 60 || f < 0) {
@@ -330,7 +331,9 @@ export function validateData(data, options = {}) {
                 error("SELF_EDGE", where, `Cạnh nối "${e.from}" với chính nó.`);
             }
             for (const field of ["minutes", "km", "cost_vnd"]) {
-                if (field in e && !(isNum(e[field]) && e[field] >= 0)) {
+                if (field in e && e[field] === null) {
+                    soft("NULL_VALUE", where, `${field} chưa có dữ liệu.`);
+                } else if (field in e && !(isNum(e[field]) && e[field] >= 0)) {
                     error("BAD_VALUE", where, `${field} "${e[field]}" phải là số không âm.`);
                 }
             }
