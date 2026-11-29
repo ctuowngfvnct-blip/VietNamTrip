@@ -20,6 +20,10 @@ Planner nhận hai thứ: `TripProfile` (câu trả lời Q1–Q14) và dữ li�
  * @property {string[]} mustVisit       Q14: poi id
  * @property {string[]} mustAvoid       Q14: poi id
  * @property {string[]} accessibility   Q11: wheelchair, limited-walking, stroller, none
+ * @property {string[]} [allergies]     Q9: dị ứng, ví dụ peanut, shrimp (ràng buộc cứng)
+ * @property {string[]} [dietary]       Q9: vegetarian, halal (ràng buộc cứng)
+ * @property {"yes"|"few"|"no"} [landmarks] Q10: tour địa danh nổi tiếng, mặc định few
+ * @property {string[]} [wishlist]      POI người dùng đã thả tim trong Explorer (BR 4.1)
  */
 ```
 ##### Phóng màn to hết cỡ để mấy cái bảng ko bị lỗi
@@ -57,6 +61,16 @@ Không loại POI vì dữ liệu cũ. Giá hoặc giờ cũ hơn 12 tháng ch�
 
 Ngày đi thứ i (i từ 1 đến `days`) có ngày dương lịch là `startDate + (i − 1)` ngày. Từ ngày đó lấy thứ trong tuần để tra `opening_hours`.
 
+### Quy ước cài đặt Filter (`src/VietNamTrip.Core/filter.js`)
+
+- Filter đọc `ctx.pois` và `ctx.profile`, ghi `ctx.validPois`, `ctx.rejected` và `ctx.warnings`. Mỗi POI bị loại kèm danh sách lý do (mã như `MISSING_FIELD`, `CLOSED_ALL_TRIP`, `ALLERGY_UNCONFIRMED`) để giải thích được (BR 8.3).
+- Trường bắt buộc gồm cả `lat`, `lon`, `price_vnd` (số dương) và `last_verified` (YYYY-MM-DD). Với attraction, thêm `visit_minutes` và `difficulty`.
+- Giờ mở cửa: POI phải mở ít nhất một ngày trong chuyến. Thiếu khoá của một thứ nghĩa là chưa xác nhận mở; chuỗi sai định dạng (kể cả khung giờ qua nửa đêm) bị loại.
+- Dị ứng: nhà hàng chỉ được giữ nếu có tag `allergy-safe:<chất>` cho từng chất trong `allergies`. Ăn kiêng: cần tag `vegetarian-friendly` hoặc `halal`.
+- Accessibility: `wheelchair`, `limited-walking`, `stroller` loại `difficulty: hard`; `wheelchair` loại thêm tag `steep`, `stairs`.
+- An toàn nhóm: `children` loại tag rủi ro cao (`high-risk`, `cliff`, `deep-water`, `diving`, `rafting`, `trekking`); `seniors` loại thêm `difficulty: hard` và tag `steep`, `stairs`; `pets` chỉ giữ địa điểm có tag `pet-friendly` (không áp dụng cho bệnh viện, hiệu thuốc, trạm giao thông).
+- POI trong `mustVisit` bị loại thì sinh cảnh báo `MUST_VISIT_DROPPED` kèm lý do (BR 8.1). Không có trần giá riêng cho từng POI (quyết định 4).
+
 ## 4. Bước 2: Score
 
 Công thức:
@@ -80,6 +94,17 @@ Ghi chú:
 - Các trọng số w không điền giá trị. Quy tắc đã biết: tổng các w bằng 1 (BR 8.1). Giá trị sẽ điền ở giai đoạn 3 và lưu trong file cấu hình.
 - Vì có dấu trừ, Score có thể âm. POI có Score ≤ 0 bị loại trước khi Select (mục 5).
 - I(p): nếu interests rỗng thì I(p) = 1 cho mọi POI (không phạt, vì không có tiêu chí so khớp). Trường hợp này chỉ xảy ra khi dữ liệu lỗi, vì Q5 là bắt buộc.
+
+### Quy ước cài đặt Score (`src/VietNamTrip.Core/score.js`, cấu hình ở `config/score.json`)
+
+- Score đọc `ctx.validPois`, `ctx.profile`, `ctx.contextRecords` (các dòng của `context.json`), ghi `ctx.scores` (Map poiId → điểm trong [0, 1]) và `ctx.scoreDetails` (Map poiId → `{ raw, I, G, S, R, U, C, stale, pinned }`).
+- Điểm thô có thể âm; `scores` cắt về [0, 1] nên điểm âm thành 0 và bị Select loại (quyết định 2). `scoreDetails.raw` giữ giá trị thô.
+- Trọng số nằm trong `config/score.json`, tổng bằng 1, được kiểm tra khi nạp. Q10 nhân `wr` với hệ số (`yes` 1,5; `few` 1; `no` 0,5) rồi chuẩn hoá lại để tổng vẫn bằng 1. Bộ trọng số khởi đầu (`wi` 0,30; `wg`, `ws`, `wr`, `wu` 0,15; `wc` 0,10) chỉ là giá trị để chạy thử, cả nhóm hiệu chỉnh ở bước tinh chỉnh.
+- I(p): tag của từng sở thích nằm trong `interestTags` (kèm `interestTypes`, ví dụ `food` khớp mọi `restaurant`).
+- G(p): mỗi nhóm có danh sách tag ưu tiên trong `groupTags`; 2 tag khớp trở lên được 1, 1 tag được 0,5, không có được 0; lấy trung bình các nhóm. Không có nhóm nào thì dùng giá trị trung tính 0,5.
+- S(p): mỗi ngày của chuyến tra `(tỉnh, tháng)`, rồi lấy trung bình. Mưa và nóng chỉ ảnh hưởng điểm ngoài trời (tag `outdoor`), bão lũ ảnh hưởng mọi điểm (ngoài trời nhiều hơn), mùa cao điểm trừ nhẹ cho tất cả. Tháng không có dữ liệu thì không bị trừ (S = 1). Sự kiện và lễ hội (mục 6.1 của BR) chưa có dữ liệu nên chưa tính.
+- R(p): `popularity`, thiếu thì dùng 0,5. U(p): 1 nếu POI nằm trong `wishlist` hoặc `mustVisit` (đánh dấu `pinned` để Select giữ lại). C(p): theo quyết định 4, chưa nhân `headcount`.
+- Dữ liệu cũ hơn 12 tháng so với `startDate` bị trừ 0,1 và gắn `stale: true` (BR 11.2).
 
 ## 5. Bước 3: Select
 
