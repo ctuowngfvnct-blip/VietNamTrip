@@ -20,6 +20,8 @@ Planner nhận hai thứ: `TripProfile` (câu trả lời Q1–Q14) và dữ li�
  * @property {string[]} mustVisit       Q14: poi id
  * @property {string[]} mustAvoid       Q14: poi id
  * @property {string[]} accessibility   Q11: wheelchair, limited-walking, stroller, none
+ * @property {string[]} [allergies]     Q9: dị ứng, ví dụ peanut, shrimp (ràng buộc cứng)
+ * @property {string[]} [dietary]       Q9: vegetarian, halal (ràng buộc cứng)
  */
 ```
 ##### Phóng màn to hết cỡ để mấy cái bảng ko bị lỗi
@@ -56,6 +58,16 @@ Một POI bị loại nếu vi phạm bất kỳ điều kiện nào sau:
 Không loại POI vì dữ liệu cũ. Giá hoặc giờ cũ hơn 12 tháng chỉ bị trừ điểm và gắn cờ (BR 11.2).
 
 Ngày đi thứ i (i từ 1 đến `days`) có ngày dương lịch là `startDate + (i − 1)` ngày. Từ ngày đó lấy thứ trong tuần để tra `opening_hours`.
+
+### Quy ước cài đặt Filter (`src/VietNamTrip.Core/filter.js`)
+
+- Filter đọc `ctx.pois` và `ctx.profile`, ghi `ctx.validPois`, `ctx.rejected` và `ctx.warnings`. Mỗi POI bị loại kèm danh sách lý do (mã như `MISSING_FIELD`, `CLOSED_ALL_TRIP`, `ALLERGY_UNCONFIRMED`) để giải thích được (BR 8.3).
+- Trường bắt buộc gồm cả `lat`, `lon`, `price_vnd` (số dương) và `last_verified` (YYYY-MM-DD). Với attraction, thêm `visit_minutes` và `difficulty`.
+- Giờ mở cửa: POI phải mở ít nhất một ngày trong chuyến. Thiếu khoá của một thứ nghĩa là chưa xác nhận mở; chuỗi sai định dạng (kể cả khung giờ qua nửa đêm) bị loại.
+- Dị ứng: nhà hàng chỉ được giữ nếu có tag `allergy-safe:<chất>` cho từng chất trong `allergies`. Ăn kiêng: cần tag `vegetarian-friendly` hoặc `halal`.
+- Accessibility: `wheelchair`, `limited-walking`, `stroller` loại `difficulty: hard`; `wheelchair` loại thêm tag `steep`, `stairs`.
+- An toàn nhóm: `children` loại tag rủi ro cao (`high-risk`, `cliff`, `deep-water`, `diving`, `rafting`, `trekking`); `seniors` loại thêm `difficulty: hard` và tag `steep`, `stairs`; `pets` chỉ giữ địa điểm có tag `pet-friendly` (không áp dụng cho bệnh viện, hiệu thuốc, trạm giao thông).
+- POI trong `mustVisit` bị loại thì sinh cảnh báo `MUST_VISIT_DROPPED` kèm lý do (BR 8.1). Không có trần giá riêng cho từng POI (quyết định 4).
 
 ## 4. Bước 2: Score
 
