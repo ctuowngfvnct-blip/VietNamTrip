@@ -10,7 +10,7 @@ Each element represents one province.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | String | Yes | Unique province ID, lowercase, without Vietnamese accents, using hyphens between words. |
+| `id` | String | Yes | Unique province ID, lowercase, without Vietnamese accents, using underscores between words (e.g. `lam_dong`). |
 | `name` | String | Yes | Province name displayed to users, with Vietnamese accents. |
 | `terrain_primary` | String | Yes | Primary terrain: `forest`, `coast`, `island`, `delta`, `mountain`, `urban`, or `karst`. |
 | `terrain_secondary` | String or null | No | Secondary terrain type. |
