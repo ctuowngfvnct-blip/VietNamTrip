@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseOpeningRanges, tripWeekdayKeys } from "../../src/VietNamTrip.Core/openingHours.js";
+import { parseOpeningRanges, tripWeekdayKeys, tripMonths } from "../../src/VietNamTrip.Core/openingHours.js";
 
 describe("parseOpeningRanges", () => {
     it("parses a single range into minutes", () => {
@@ -62,5 +62,20 @@ describe("tripWeekdayKeys", () => {
         expect(() => tripWeekdayKeys("2026-11-02", 0)).toThrow();
         expect(() => tripWeekdayKeys("2026-11-02", 15)).toThrow();
         expect(() => tripWeekdayKeys("2026-11-02", 2.5)).toThrow();
+    });
+});
+
+describe("tripMonths", () => {
+    it("gives the month of every trip day", () => {
+        expect(tripMonths("2026-10-31", 3)).toEqual([10, 11, 11]);
+    });
+
+    it("crosses the year boundary", () => {
+        expect(tripMonths("2026-12-31", 2)).toEqual([12, 1]);
+    });
+
+    it("rejects the same bad input as tripWeekdayKeys", () => {
+        expect(() => tripMonths("nope", 2)).toThrow();
+        expect(() => tripMonths("2026-11-02", 20)).toThrow();
     });
 });
