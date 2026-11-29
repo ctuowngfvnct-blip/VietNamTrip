@@ -15,7 +15,7 @@ function makePoi(overrides = {}) {
     return {
         id: "poi-1",
         name: "Test POI",
-        province_id: "lam-dong",
+        province_id: "lam_dong",
         type: "attraction",
         lat: 11.94,
         lon: 108.44,
@@ -37,7 +37,7 @@ function makeProfile(overrides = {}) {
         days: 2,
         startDate: "2026-11-02",
         budgetVnd: 5000000,
-        provinceIds: ["lam-dong"],
+        provinceIds: ["lam_dong"],
         interests: ["nature"],
         groupTypes: ["friends"],
         headcount: 2,
@@ -102,7 +102,7 @@ describe("filterPois: basics", () => {
     });
 
     it("removes POIs outside the chosen provinces", () => {
-        const result = filterPois([makePoi({ province_id: "ninh-binh" })], makeProfile());
+        const result = filterPois([makePoi({ province_id: "ninh_binh" })], makeProfile());
         expect(reasonCodes(result, "poi-1")).toContain("WRONG_PROVINCE");
     });
 
