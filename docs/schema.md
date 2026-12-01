@@ -36,7 +36,7 @@ Each element represents a point of interest (POI).
 | `lon` | Number | Yes | Longitude of the POI; must be within the province bounding box. |
 | `opening_hours` | Object | Yes | Opening hours for `mon` through `sun`; each value is a time range such as `07:00-17:00` or `closed`. |
 | `visit_minutes` | Object | Conditional | Required for attractions; contains `short` and `long` visit durations in minutes. |
-| `price_vnd` | Positive number | Yes | Price in Vietnamese dong (VND). |
+| | `price_vnd` | Non-negative number or null | Yes | Price in VND. Use 0 for free, a positive number for a known price, and null unknown. |
 | `tags` | Array of strings | Yes | Descriptive tags, e.g. `indoor`, `outdoor`, `family-friendly`, `step-free`, `vegetarian-friendly`. |
 | `difficulty` | String or null | Conditional | Required for attractions; one of `easy`, `moderate`, `hard`, or `null`. |
 | `popularity` | Number from 0 to 1 | No | Popularity value used by the scoring system. |
@@ -53,9 +53,9 @@ Each element represents an undirected connection between two POIs. Each connecti
 |---|---|---|
 | `from` | String | ID of the starting POI. |
 | `to` | String | ID of the connected POI. |
-| `minutes` | Number | Travel time between the two POIs, in minutes. |
-| `km` | Number | Distance between the two POIs, in kilometers. |
-| `cost_vnd` | Number | Travel cost in Vietnamese dong (VND). |
+| `minutes` | Non-negative number or null | Travel time between the two POIs, in minutes; null if unknown. |
+| `km` | Non-negative number or null | Distance between the two POIs, in kilometers; null if unknown. |
+| `cost_vnd` | Non-negative number or null | Travel cost in Vietnamese dong (VND); null if unknown. |
 
 ## 5. context.json
 

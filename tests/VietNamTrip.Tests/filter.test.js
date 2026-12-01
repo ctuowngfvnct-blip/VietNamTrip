@@ -64,8 +64,8 @@ describe("findMissingFields", () => {
         expect(missing).toEqual(expect.arrayContaining(["lat", "lon", "price_vnd"]));
     });
 
-    it("treats a zero or negative price as invalid", () => {
-        expect(findMissingFields(makePoi({ price_vnd: 0 }))).toContain("price_vnd");
+    it("accepts a zero price but rejects a negative price", () => {
+        expect(findMissingFields(makePoi({ price_vnd: 0 }))).not.toContain("price_vnd");
         expect(findMissingFields(makePoi({ price_vnd: -5 }))).toContain("price_vnd");
     });
 

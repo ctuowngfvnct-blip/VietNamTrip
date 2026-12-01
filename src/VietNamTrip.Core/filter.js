@@ -45,6 +45,10 @@ function isPositiveNumber(value) {
     return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
+function isNonNegativeNumber(value) {
+    return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
 // Mandatory fields of BR 7.1. Returns the names of fields that are missing or invalid.
 export function findMissingFields(poi) {
     const missing = [];
@@ -58,7 +62,7 @@ export function findMissingFields(poi) {
     if (poi.opening_hours === null || typeof poi.opening_hours !== "object") {
         missing.push("opening_hours");
     }
-    if (!isPositiveNumber(poi.price_vnd)) missing.push("price_vnd");
+    if (!isNonNegativeNumber(poi.price_vnd)) missing.push("price_vnd");
     if (!Array.isArray(poi.tags)) missing.push("tags");
     if (!isText(poi.last_verified) || !ISO_DATE.test(poi.last_verified)) {
         missing.push("last_verified");
