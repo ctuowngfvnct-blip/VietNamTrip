@@ -8,40 +8,40 @@ This document defines the data structure used by the VietNamTrip project. The sc
 
 Each element represents one province.
 
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `id` | String | Yes | Unique province ID, lowercase, without Vietnamese accents, using underscores between words (e.g. `lam_dong`). |
-| `name` | String | Yes | Province name displayed to users, with Vietnamese accents. |
-| `terrain_primary` | String | Yes | Primary terrain: `forest`, `coast`, `island`, `delta`, `mountain`, `urban`, or `karst`. |
-| `terrain_secondary` | String or null | No | Secondary terrain type. |
-| `map_color` | String | Yes | Hex color used when the province is unlocked, e.g. `#2E7D4F`. |
-| `center` | Array of numbers | Yes | Map center coordinates in `[latitude, longitude]` order. |
-| `bbox` | Array of numbers | Yes | Bounding box in `[minLon, minLat, maxLon, maxLat]` order. |
-| `puzzle_image` | String | Yes | Path to the image used by the 3×3 puzzle. |
-| `is_demo` | Boolean | Yes | Whether the province belongs to the seven-province demo set. |
-| `source` | String | Yes | Source of the province data. |
-| `last_verified` | String (YYYY-MM-DD) | Yes | Date the data was last verified. |
+| Field               | Type                | Required | Description                                                                                                   |
+|---------------------|---------------------|----------|---------------------------------------------------------------------------------------------------------------|
+| `id`                | String              | Yes      | Unique province ID, lowercase, without Vietnamese accents, using underscores between words (e.g. `lam_dong`). |
+| `name`              | String              | Yes      | Province name displayed to users, with Vietnamese accents.                                                    |
+| `terrain_primary`   | String              | Yes      | Primary terrain: `forest`, `coast`, `island`, `delta`, `mountain`, `urban`, or `karst`.                       |
+| `terrain_secondary` | String or null      | No       | Secondary terrain type.                                                                                       |
+| `map_color`         | String              | Yes      | Hex color used when the province is unlocked, e.g. `#2E7D4F`.                                                 |
+| `center`            | Array of numbers    | Yes      | Map center coordinates in `[latitude, longitude]` order.                                                      |
+| `bbox`              | Array of numbers    | Yes      | Bounding box in `[minLon, minLat, maxLon, maxLat]` order.                                                     |
+| `puzzle_image`      | String              | Yes      | Path to the image used by the 3×3 puzzle.                                                                     |
+| `is_demo`           | Boolean             | Yes      | Whether the province belongs to the seven-province demo set.                                                  |
+| `source`            | String              | Yes      | Source of the province data.                                                                                  |
+| `last_verified`     | String (YYYY-MM-DD) | Yes      | Date the data was last verified.                                                                              |
 
 ## 3. pois.json
 
 Each element represents a point of interest (POI).
 
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `id` | String | Yes | Unique POI ID. |
-| `name` | String | Yes | Name of the point of interest. |
-| `province_id` | String | Yes | ID of the province containing this POI; must exist in `provinces.json`. |
-| `type` | String | Yes | One of `attraction`, `restaurant`, `lodging`, `hospital`, `pharmacy`, `transport_hub`, `shop`, or `experience`. |
-| `lat` | Number | Yes | Latitude of the POI; must be within the province bounding box. |
-| `lon` | Number | Yes | Longitude of the POI; must be within the province bounding box. |
-| `opening_hours` | Object | Yes | Opening hours for `mon` through `sun`; each value is a time range such as `07:00-17:00` or `closed`. |
-| `visit_minutes` | Object | Conditional | Required for attractions; contains `short` and `long` visit durations in minutes. |
-| `price_vnd` | Positive number | Yes | Price in Vietnamese dong (VND). |
-| `tags` | Array of strings | Yes | Descriptive tags, e.g. `indoor`, `outdoor`, `family-friendly`, `step-free`, `vegetarian-friendly`. |
-| `difficulty` | String or null | Conditional | Required for attractions; one of `easy`, `moderate`, `hard`, or `null`. |
-| `popularity` | Number from 0 to 1 | No | Popularity value used by the scoring system. |
-| `source` | String | Yes | Source of the POI information. |
-| `last_verified` | String (YYYY-MM-DD) | Yes | Date the POI data was last verified. |
+| Field           | Type                | Required    | Description                                                                                                     |
+|-----------------|---------------------|-------------|-----------------------------------------------------------------------------------------------------------------|
+| `id`            | String              | Yes         | Unique POI ID.                                                                                                  |
+| `name`          | String              | Yes         | Name of the point of interest.                                                                                  |
+| `province_id`   | String              | Yes         | ID of the province containing this POI; must exist in `provinces.json`.                                         |
+| `type`          | String              | Yes         | One of `attraction`, `restaurant`, `lodging`, `hospital`, `pharmacy`, `transport_hub`, `shop`, or `experience`. |
+| `lat`           | Number              | Yes         | Latitude of the POI; must be within the province bounding box.                                                  |
+| `lon`           | Number              | Yes         | Longitude of the POI; must be within the province bounding box.                                                 |
+| `opening_hours` | Object              | Yes         | Opening hours for `mon` through `sun`; each value is a time range such as `07:00-17:00` or `closed`.            |
+| `visit_minutes` | Object              | Conditional | Required for attractions; contains `short` and `long` visit durations in minutes.                               |
+| `price_vnd`     | Positive number     | Yes         | Price in Vietnamese dong (VND).                                                                                 |
+| `tags`          | Array of strings    | Yes         | Descriptive tags, e.g. `indoor`, `outdoor`, `family-friendly`, `step-free`, `vegetarian-friendly`.              |
+| `difficulty`    | String or null      | Conditional | Required for attractions; one of `easy`, `moderate`, `hard`, or `null`.                                         |
+| `popularity`    | Number from 0 to 1  | No          | Popularity value used by the scoring system.                                                                    |
+| `source`        | String              | Yes         | Source of the POI information.                                                                                  |
+| `last_verified` | String (YYYY-MM-DD) | Yes         | Date the POI data was last verified.                                                                            |
 
 Prices and opening hours older than 12 months must be flagged for review.
 
@@ -49,28 +49,28 @@ Prices and opening hours older than 12 months must be flagged for review.
 
 Each element represents an undirected connection between two POIs. Each connection is stored only once.
 
-| Field | Type | Description |
-|---|---|---|
-| `from` | String | ID of the starting POI. |
-| `to` | String | ID of the connected POI. |
-| `minutes` | Number | Travel time between the two POIs, in minutes. |
-| `km` | Number | Distance between the two POIs, in kilometers. |
-| `cost_vnd` | Number | Travel cost in Vietnamese dong (VND). |
+| Field      | Type   | Description                                   |
+|------------|--------|-----------------------------------------------|
+| `from`     | String | ID of the starting POI.                       |
+| `to`       | String | ID of the connected POI.                      |
+| `minutes`  | Number | Travel time between the two POIs, in minutes. |
+| `km`       | Number | Distance between the two POIs, in kilometers. |
+| `cost_vnd` | Number | Travel cost in Vietnamese dong (VND).         |
 
 ## 5. context.json
 
 Each element represents contextual information for one province in one month.
 
-| Field | Type | Description |
-|---|---|---|
-| `province_id` | String | ID of the province; must match `provinces.json`. |
-| `month` | Integer from 1 to 12 | Month represented by the record. |
-| `avg_temp_c` | Number | Average temperature in degrees Celsius. |
-| `rain_mm` | Number | Rainfall in millimeters. |
-| `season` | String | Season information. |
-| `storm_flood_risk` | String or number | Storm and flood risk information. |
-| `crowd_level` | String | Crowd level information. |
-| `price_level` | String | Price level information. |
+| Field              | Type                 | Description                                      |
+|--------------------|----------------------|--------------------------------------------------|
+| `province_id`      | String               | ID of the province; must match `provinces.json`. |
+| `month`            | Integer from 1 to 12 | Month represented by the record.                 |
+| `avg_temp_c`       | Number               | Average temperature in degrees Celsius.          |
+| `rain_mm`          | Number               | Rainfall in millimeters.                         |
+| `season`           | String               | Season information.                              |
+| `storm_flood_risk` | String or number     | Storm and flood risk information.                |
+| `crowd_level`      | String               | Crowd level information.                         |
+| `price_level`      | String               | Price level information.                         |
 
 ## 6. boundaries.geojson
 
@@ -98,19 +98,19 @@ This file contains province boundaries in standard GeoJSON format.
 
 `data/questionnaire.json` is an array of question objects (`Q1`–`Q6`) used by the game/UI to collect user input and build `TripProfile`.
 
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `id` | String | Yes | Unique question ID (`Q1`..`Q6`). |
-| `step` | Integer | Yes | Display order (`1`..`6`). |
-| `title` | String | Yes | Question label displayed to the user. |
-| `type` | String | Yes | One of `trip_dates`, `number`, `province_select`, `group_count`, `multi_select`, or `single_select`. |
-| `required` | Boolean | Yes | Whether the question must be answered before running the pipeline. |
-| `profile_field` | String or Array of strings | Yes | Target `TripProfile` field(s) populated by this question. |
-| `min` | Number | No | Minimum numeric value (when applicable). |
-| `max` | Number | No | Maximum numeric value (when applicable). |
-| `max_select` | Integer | No | Maximum number of selections for `multi_select` (e.g. `3` for `interests`). |
-| `default` | Any | No | Default value used when optional or quick-running the pipeline. |
-| `options` | Array of `{ value, label }` | Conditional | Required for `single_select`, `multi_select`, or `group_count`. |
+| Field           | Type                        | Required    | Description                                                                                          |
+|-----------------|-----------------------------|-------------|------------------------------------------------------------------------------------------------------|
+| `id`            | String                      | Yes         | Unique question ID (`Q1`..`Q6`).                                                                     |
+| `step`          | Integer                     | Yes         | Display order (`1`..`6`).                                                                            |
+| `title`         | String                      | Yes         | Question label displayed to the user.                                                                |
+| `type`          | String                      | Yes         | One of `trip_dates`, `number`, `province_select`, `group_count`, `multi_select`, or `single_select`. |
+| `required`      | Boolean                     | Yes         | Whether the question must be answered before running the pipeline.                                   |
+| `profile_field` | String or Array of strings  | Yes         | Target `TripProfile` field(s) populated by this question.                                            |
+| `min`           | Number                      | No          | Minimum numeric value (when applicable).                                                             |
+| `max`           | Number                      | No          | Maximum numeric value (when applicable).                                                             |
+| `max_select`    | Integer                     | No          | Maximum number of selections for `multi_select` (e.g. `3` for `interests`).                          |
+| `default`       | Any                         | No          | Default value used when optional or quick-running the pipeline.                                      |
+| `options`       | Array of `{ value, label }` | Conditional | Required for `single_select`, `multi_select`, or `group_count`.                                      |
 
 Mapping from Q1–Q6 to `TripProfile`:
 - `Q1` → `days` (1–14) and `startDate` (`YYYY-MM-DD`)
@@ -126,23 +126,23 @@ All pipeline steps follow `Step.run(ctx) -> ctx` via `TripPlannerFacade.plan(pro
 
 ### 9.1 Input: `TripProfile`
 
-| Field | Type | Required | Default | Source |
-|---|---|---|---|---|
-| `days` | Integer (1–14) | Yes | — | Q1 |
-| `startDate` | String (`YYYY-MM-DD`) | Yes | — | Q1 |
-| `budgetVnd` | Number (> 0) | Yes | — | Q2 |
-| `provinceIds` | Array of strings | Yes | — | Q3 |
-| `groupTypes` | Array of strings | Yes | `[]` | Q4 |
-| `headcount` | Integer (≥ 1) | Yes | `1` | Q4 |
-| `interests` | Array of strings (max 3) | Yes | `[]` | Q5 |
-| `pace` | `"relaxed" \| "balanced" \| "packed"` | No | `"balanced"` | Q6 |
-| `mustVisit` | Array of POI IDs | No | `[]` | Explorer / Q14 |
-| `mustAvoid` | Array of POI IDs | No | `[]` | Explorer / Q14 |
-| `accessibility` | Array of strings | No | `["none"]` | Q11 |
-| `allergies` | Array of strings | No | `[]` | Q9 |
-| `dietary` | Array of strings | No | `[]` | Q9 |
-| `landmarks` | `"yes" \| "few" \| "no"` | No | `"few"` | Q10 |
-| `wishlist` | Array of POI IDs | No | `[]` | Explorer |
+| Field           | Type                                  | Required | Default      | Source         |
+|-----------------|---------------------------------------|----------|--------------|----------------|
+| `days`          | Integer (1–14)                        | Yes      | —            | Q1             |
+| `startDate`     | String (`YYYY-MM-DD`)                 | Yes      | —            | Q1             |
+| `budgetVnd`     | Number (> 0)                          | Yes      | —            | Q2             |
+| `provinceIds`   | Array of strings                      | Yes      | —            | Q3             |
+| `groupTypes`    | Array of strings                      | Yes      | `[]`         | Q4             |
+| `headcount`     | Integer (≥ 1)                         | Yes      | `1`          | Q4             |
+| `interests`     | Array of strings (max 3)              | Yes      | `[]`         | Q5             |
+| `pace`          | `"relaxed" \| "balanced" \| "packed"` | No       | `"balanced"` | Q6             |
+| `mustVisit`     | Array of POI IDs                      | No       | `[]`         | Explorer / Q14 |
+| `mustAvoid`     | Array of POI IDs                      | No       | `[]`         | Explorer / Q14 |
+| `accessibility` | Array of strings                      | No       | `["none"]`   | Q11            |
+| `allergies`     | Array of strings                      | No       | `[]`         | Q9             |
+| `dietary`       | Array of strings                      | No       | `[]`         | Q9             |
+| `landmarks`     | `"yes" \| "few" \| "no"`              | No       | `"few"`      | Q10            |
+| `wishlist`      | Array of POI IDs                      | No       | `[]`         | Explorer       |
 
 ### 9.2 Shared `PipelineContext` & Step Contracts
 
@@ -155,16 +155,16 @@ Initial context created by `TripPlannerFacade`:
 
 Each step reads previous fields and writes its own output:
 
-| # | Step | Reads | Writes |
-|---|---|---|---|
-| 1 | Filter (`FilterStep`) | `pois`, `profile` | `validPois`, `rejected`, `warnings` |
-| 2 | Score (`ScoreStep`) | `validPois`, `profile`, `contextRecords` | `scores` (`Map<poiId, number>`), `scoreDetails` |
-| 3 | Select (`KnapsackSelector`) | `validPois`, `scores`, `profile` | `selected`, `selectionMeta` |
-| 4 | Group | `selected`, `profile`, `edges` | `days` (`Poi[][]`) |
-| 5 | Order | `days`, `edges`, `pois` (lodging) | `orderedDays` (ordered stops per day) |
-| 6 | Schedule | `orderedDays`, `profile`, `edges` | `scheduledDays` (`{ poi, arrive, depart, waitMinutes }[]`) |
-| 7 | Attach | `scheduledDays`, `pois`, `edges`, `contextRecords`, `profile` | `plan` (11 itinerary sections: `route`, `activities`, `food`, `lodging`, `transport`, `healthcare`, `budget`, `context`, `backup`, `practicalGuide`, `souvenirs`) |
-| 8 | Validate | `plan`, `profile` | `validation` (`{ ok, violations }`) |
+| # | Step                        | Reads                                                         | Writes                                                                                                                                                            |
+|---|-----------------------------|---------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | Filter (`FilterStep`)       | `pois`, `profile`                                             | `validPois`, `rejected`, `warnings`                                                                                                                               |
+| 2 | Score (`ScoreStep`)         | `validPois`, `profile`, `contextRecords`                      | `scores` (`Map<poiId, number>`), `scoreDetails`                                                                                                                   |
+| 3 | Select (`KnapsackSelector`) | `validPois`, `scores`, `profile`                              | `selected`, `selectionMeta`                                                                                                                                       |
+| 4 | Group                       | `selected`, `profile`, `edges`                                | `days` (`Poi[][]`)                                                                                                                                                |
+| 5 | Order                       | `days`, `edges`, `pois` (lodging)                             | `orderedDays` (ordered stops per day)                                                                                                                             |
+| 6 | Schedule                    | `orderedDays`, `profile`, `edges`                             | `scheduledDays` (`{ poi, arrive, depart, waitMinutes }[]`)                                                                                                        |
+| 7 | Attach                      | `scheduledDays`, `pois`, `edges`, `contextRecords`, `profile` | `plan` (11 itinerary sections: `route`, `activities`, `food`, `lodging`, `transport`, `healthcare`, `budget`, `context`, `backup`, `practicalGuide`, `souvenirs`) |
+| 8 | Validate                    | `plan`, `profile`                                             | `validation` (`{ ok, violations }`)                                                                                                                               |
 
 ### 9.3 Output: `FacadeResult`
 
