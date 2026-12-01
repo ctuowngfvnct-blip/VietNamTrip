@@ -92,3 +92,81 @@ This file contains province boundaries in standard GeoJSON format.
 7. Each edge must connect valid POI IDs and must be stored only once.
 8. Province boundary IDs must match province IDs exactly.
 9. Changes to this schema require team agreement.
+10. `questionnaire.json` must define valid questions Q1–Q6 whose `profile_field` values map to `TripProfile`.
+
+## 8. questionnaire.json
+
+`data/questionnaire.json` is an array of question objects (`Q1`–`Q6`) used by the game/UI to collect user input and build `TripProfile`.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | String | Yes | Unique question ID (`Q1`..`Q6`). |
+| `step` | Integer | Yes | Display order (`1`..`6`). |
+| `title` | String | Yes | Question label displayed to the user. |
+| `type` | String | Yes | One of `trip_dates`, `number`, `province_select`, `group_count`, `multi_select`, or `single_select`. |
+| `required` | Boolean | Yes | Whether the question must be answered before running the pipeline. |
+| `profile_field` | String or Array of strings | Yes | Target `TripProfile` field(s) populated by this question. |
+| `min` | Number | No | Minimum numeric value (when applicable). |
+| `max` | Number | No | Maximum numeric value (when applicable). |
+| `max_select` | Integer | No | Maximum number of selections for `multi_select` (e.g. `3` for `interests`). |
+| `default` | Any | No | Default value used when optional or quick-running the pipeline. |
+| `options` | Array of `{ value, label }` | Conditional | Required for `single_select`, `multi_select`, or `group_count`. |
+
+Mapping from Q1–Q6 to `TripProfile`:
+- `Q1` → `days` (1–14) and `startDate` (`YYYY-MM-DD`)
+- `Q2` → `budgetVnd` (positive number, VND)
+- `Q3` → `provinceIds` (array of unlocked province IDs from `provinces.json`)
+- `Q4` → `groupTypes` (array from `solo`, `couple`, `friends`, `family`, `children`, `seniors`, `pets`) and `headcount` (integer ≥ 1)
+- `Q5` → `interests` (array of 1–3 interest keys matching `config/score.json`)
+- `Q6` → `pace` (`relaxed`, `balanced`, or `packed`; default `balanced`)
+
+## 9. Pipeline Input/Output Contract
+
+All pipeline steps follow `Step.run(ctx) -> ctx` via `TripPlannerFacade.plan(profile)` (see `docs/spec.md`).
+
+### 9.1 Input: `TripProfile`
+
+| Field | Type | Required | Default | Source |
+|---|---|---|---|---|
+| `days` | Integer (1–14) | Yes | — | Q1 |
+| `startDate` | String (`YYYY-MM-DD`) | Yes | — | Q1 |
+| `budgetVnd` | Number (> 0) | Yes | — | Q2 |
+| `provinceIds` | Array of strings | Yes | — | Q3 |
+| `groupTypes` | Array of strings | Yes | `[]` | Q4 |
+| `headcount` | Integer (≥ 1) | Yes | `1` | Q4 |
+| `interests` | Array of strings (max 3) | Yes | `[]` | Q5 |
+| `pace` | `"relaxed" \| "balanced" \| "packed"` | No | `"balanced"` | Q6 |
+| `mustVisit` | Array of POI IDs | No | `[]` | Explorer / Q14 |
+| `mustAvoid` | Array of POI IDs | No | `[]` | Explorer / Q14 |
+| `accessibility` | Array of strings | No | `["none"]` | Q11 |
+| `allergies` | Array of strings | No | `[]` | Q9 |
+| `dietary` | Array of strings | No | `[]` | Q9 |
+| `landmarks` | `"yes" \| "few" \| "no"` | No | `"few"` | Q10 |
+| `wishlist` | Array of POI IDs | No | `[]` | Explorer |
+
+### 9.2 Shared `PipelineContext` & Step Contracts
+
+Initial context created by `TripPlannerFacade`:
+- `profile`: `TripProfile`
+- `pois`: `Poi[]` (loaded via `poiRepo.findByProvinces(profile.provinceIds)`)
+- `contextRecords`: `ContextRecord[]` (loaded via `contextRepo.findContextByProvinces(profile.provinceIds)`)
+- `edges`: `Edge[]` (loaded via `edgeRepo.findByPoiIds(...)` or all edges from `edges.json`)
+- `warnings`: `Warning[]`
+
+Each step reads previous fields and writes its own output:
+
+| # | Step | Reads | Writes |
+|---|---|---|---|
+| 1 | Filter (`FilterStep`) | `pois`, `profile` | `validPois`, `rejected`, `warnings` |
+| 2 | Score (`ScoreStep`) | `validPois`, `profile`, `contextRecords` | `scores` (`Map<poiId, number>`), `scoreDetails` |
+| 3 | Select (`KnapsackSelector`) | `validPois`, `scores`, `profile` | `selected`, `selectionMeta` |
+| 4 | Group | `selected`, `profile`, `edges` | `days` (`Poi[][]`) |
+| 5 | Order | `days`, `edges`, `pois` (lodging) | `orderedDays` (ordered stops per day) |
+| 6 | Schedule | `orderedDays`, `profile`, `edges` | `scheduledDays` (`{ poi, arrive, depart, waitMinutes }[]`) |
+| 7 | Attach | `scheduledDays`, `pois`, `edges`, `contextRecords`, `profile` | `plan` (11 itinerary sections: `route`, `activities`, `food`, `lodging`, `transport`, `healthcare`, `budget`, `context`, `backup`, `practicalGuide`, `souvenirs`) |
+| 8 | Validate | `plan`, `profile` | `validation` (`{ ok, violations }`) |
+
+### 9.3 Output: `FacadeResult`
+
+- On success: `{ ok: true, profile, validPois, rejected, scores, scoreDetails, selected, selectionMeta, warnings, days?, orderedDays?, scheduledDays?, plan? }`
+- On failure: `{ ok: false, error, reason, failedAt, ...partialContextFields }` (e.g. `error: "NO_FEASIBLE_SET"`).
