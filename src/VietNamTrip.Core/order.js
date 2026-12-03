@@ -31,18 +31,22 @@ function chooseLodgingForDay(dayStops, prevLodging, lodgings, profile, edgeIndex
     if (prevLodging && inProvince.some((l) => l.id === prevLodging.id)) {
         return prevLodging;
     }
+    const nightCap = Number.isFinite(profile?.budgetVnd) && profile.days > 0
+        ? (profile.budgetVnd / profile.days) * 0.7
+        : Infinity;
+    const affordable = inProvince.filter((l) => (l.price_vnd ?? 0) <= nightCap);
+    const pool = affordable.length > 0 ? affordable : inProvince;
     let best = null;
     let bestScore = Infinity;
-    for (const lodging of inProvince) {
+    for (const lodging of pool) {
         const travelSum = dayStops.reduce(
             (sum, s) => sum + getTravelInfo(lodging, s, edgeIndex, options).minutes,
             0
         );
-        const isBetter =
-            travelSum < bestScore - 1e-9 ||
-            (Math.abs(travelSum - bestScore) <= 1e-9 && (!best || lodging.id < best.id));
-        if (isBetter) {
-            bestScore = travelSum;
+        const priceTie = (lodging.price_vnd ?? 0) * 1e-6;
+        const score = travelSum + (affordable.length === 0 ? (lodging.price_vnd ?? 0) : priceTie);
+        if (score < bestScore - 1e-9 || (Math.abs(score - bestScore) <= 1e-9 && (!best || lodging.id < best.id))) {
+            bestScore = score;
             best = lodging;
         }
     }

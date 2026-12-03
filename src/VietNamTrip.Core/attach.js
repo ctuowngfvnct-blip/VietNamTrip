@@ -1,0 +1,130 @@
+// Step 7 of the pipeline: Attach (docs/spec.md, section 8; docs/schema.md, section 9.2).
+// Produces the 11 mandatory itinerary sections using MinHeap Top-K and PrefixTrie.
+
+import { buildBackupSection, buildFoodSection, buildGuideAndContext, buildHealthcareSection } from "./attachSections.js";
+import { PrefixTrie } from "./spatialStructures.js";
+import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
+
+function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options) {
+    const route = [];
+    const transport = [];
+    for (let i = 0; i < scheduledDays.length; i++) {
+        const stops = scheduledDays[i];
+        const lodging = orderedDays[i]?.lodging ?? null;
+        const segments = [];
+        let prev = lodging;
+        for (const s of stops) {
+            if (prev) segments.push({ from: prev.id, to: s.poi.id, ...getTravelInfo(prev, s.poi, edgeIndex, options) });
+            prev = s.poi;
+        }
+        if (lodging && stops.length > 0) {
+            segments.push({ from: prev.id, to: lodging.id, ...getTravelInfo(prev, lodging, edgeIndex, options) });
+        }
+        route.push({ day: i + 1, lodgingId: lodging?.id ?? null, stopIds: stops.map((s) => s.poi.id), travelMinutes: orderedDays[i]?.travelMinutes ?? segments.reduce((a, b) => a + b.minutes, 0) });
+        transport.push({ day: i + 1, segments, totalMinutes: segments.reduce((a, b) => a + b.minutes, 0), totalKm: Number(segments.reduce((a, b) => a + b.km, 0).toFixed(2)), totalCostVnd: segments.reduce((a, b) => a + b.costVnd, 0) });
+    }
+    return { route, transport };
+}
+
+function buildActivitiesSection(scheduledDays, scoreDetails) {
+    return scheduledDays.map((stops, idx) => ({
+        day: idx + 1,
+        stops: stops.map((s) => {
+            const detail = scoreDetails?.get(s.poi.id);
+            const reason = detail?.pinned ? "Được ghim ưu tiên (wishlist/must-visit)" : "Phù hợp sở thích và lịch mở cửa";
+            return {
+                poiId: s.poi.id,
+                name: s.poi.name,
+                provinceId: s.poi.province_id,
+                arrive: s.arrive,
+                depart: s.depart,
+                waitMinutes: s.waitMinutes,
+                priceVnd: s.poi.price_vnd ?? 0,
+                tags: s.poi.tags ?? [],
+                closedViolation: s.closedViolation,
+                explainReason: reason
+            };
+        })
+    }));
+}
+
+function buildLodgingSection(orderedDays) {
+    return orderedDays.map((d, idx) => ({
+        day: idx + 1,
+        lodging: d.lodging ? { id: d.lodging.id, name: d.lodging.name, provinceId: d.lodging.province_id, priceVnd: d.lodging.price_vnd ?? 0 } : null
+    }));
+}
+
+function buildBudgetSection(scheduledDays, food, lodging, transport, profile) {
+    const headcount = profile?.headcount ?? 1;
+    const perDay = scheduledDays.map((stops, idx) => {
+        const activitiesVnd = stops.reduce((sum, s) => sum + (s.poi.price_vnd ?? 0), 0);
+        const foodVnd = (food[idx]?.meals ?? []).reduce((sum, m) => sum + (m.chosen?.priceVnd ?? 0), 0);
+        const lodgingVnd = lodging[idx]?.lodging?.priceVnd ?? 0;
+        const transportVnd = transport[idx]?.totalCostVnd ?? 0;
+        return { day: idx + 1, activitiesVnd, foodVnd, lodgingVnd, transportVnd, totalVnd: activitiesVnd + foodVnd + lodgingVnd + transportVnd };
+    });
+    const totalVnd = perDay.reduce((sum, d) => sum + d.totalVnd, 0);
+    const budgetVnd = profile?.budgetVnd ?? Infinity;
+    return {
+        budgetVnd,
+        headcount,
+        totalVnd,
+        remainingVnd: Number.isFinite(budgetVnd) ? budgetVnd - totalVnd : null,
+        withinBudget: totalVnd <= budgetVnd,
+        perDay
+    };
+}
+
+/** Build an accent-insensitive PrefixTrie over all POIs for place autocomplete. */
+export function buildPoiSearchTrie(pois = []) {
+    const trie = new PrefixTrie();
+    for (const poi of pois) {
+        if (poi?.name) trie.insertWordSuffixes(poi.name, { id: poi.id, name: poi.name, provinceId: poi.province_id, type: poi.type });
+    }
+    return trie;
+}
+
+/**
+ * Assemble all 11 itinerary sections from scheduled stops and supporting POI pools.
+ * @param {Object} input
+ */
+export function attachItinerary(input) {
+    const { scheduledDays = [], orderedDays = [], pois = [], edges = [], contextRecords = [], profile = {}, scoreDetails = null, options = {} } = input;
+    const edgeIndex = buildEdgeIndex(edges);
+    const poiPool = pois.length > 0 ? pois : scheduledDays.flat().map((s) => s.poi);
+    const { route, transport } = buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options);
+    const activities = buildActivitiesSection(scheduledDays, scoreDetails);
+    const food = buildFoodSection(scheduledDays, orderedDays, poiPool, edgeIndex, options);
+    const lodging = buildLodgingSection(orderedDays);
+    const healthcare = buildHealthcareSection(orderedDays, scheduledDays, poiPool, edgeIndex, options);
+    const backup = buildBackupSection(scheduledDays, poiPool, edgeIndex, options);
+    const { context, practicalGuide, souvenirs } = buildGuideAndContext(scheduledDays, poiPool, contextRecords, profile, scoreDetails);
+    const budget = buildBudgetSection(scheduledDays, food, lodging, transport, profile);
+
+    return {
+        plan: { route, activities, food, lodging, transport, healthcare, budget, context, backup, practicalGuide, souvenirs },
+        warnings: [...healthcare.warnings, ...backup.warnings]
+    };
+}
+
+/** Pipeline step wrapper for Attach (docs/spec.md, section 9). */
+export class AttachStep {
+    constructor(options = {}) {
+        this.options = options;
+    }
+
+    run(ctx) {
+        const { plan, warnings } = attachItinerary({
+            scheduledDays: ctx.scheduledDays,
+            orderedDays: ctx.orderedDays,
+            pois: ctx.validPois?.length ? ctx.validPois : ctx.pois,
+            edges: ctx.edges ?? this.options.edges ?? [],
+            contextRecords: ctx.contextRecords ?? [],
+            profile: ctx.profile,
+            scoreDetails: ctx.scoreDetails ?? null,
+            options: this.options
+        });
+        return { ...ctx, plan, warnings: [...(ctx.warnings ?? []), ...warnings] };
+    }
+}
