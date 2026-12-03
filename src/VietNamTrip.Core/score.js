@@ -19,15 +19,18 @@ function clamp01(value) {
     return Math.min(1, Math.max(0, value));
 }
 
+function normalizeStrings(items) {
+    if (!Array.isArray(items)) return [];
+    return items.filter((item) => item != null).map((item) => String(item).trim().toLowerCase()).filter(Boolean);
+}
+
 function tagSet(poi) {
-    const tags = Array.isArray(poi.tags) ? poi.tags : [];
-    return new Set(tags.map((tag) => String(tag).trim().toLowerCase()));
+    return new Set(normalizeStrings(poi?.tags));
 }
 
 // I(p): share of the chosen interests (Q5) that this POI matches.
 export function interestMatch(poi, interests, config) {
-    const wanted = [...new Set((interests ?? []).map((item) => String(item).trim().toLowerCase()))]
-        .filter(Boolean);
+    const wanted = [...new Set(normalizeStrings(interests))];
     if (wanted.length === 0) return 1;
 
     const tags = tagSet(poi);
@@ -46,7 +49,7 @@ export function interestMatch(poi, interests, config) {
 // G(p): how well the POI suits the travel group (Q4, BR 5.2).
 // For each group: 2 or more favored tags = 1, one tag = 0.5, none = 0. Groups are averaged.
 export function groupFit(poi, groupTypes, config) {
-    const groups = [...new Set((groupTypes ?? []).map((item) => String(item).trim().toLowerCase()))]
+    const groups = [...new Set(normalizeStrings(groupTypes))]
         .filter((group) => config.groupTags[group]);
     if (groups.length === 0) return config.neutral.group;
 

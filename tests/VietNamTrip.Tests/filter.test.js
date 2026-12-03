@@ -318,9 +318,17 @@ describe("filterPois: contract", () => {
         expect(() => filterPois(null, makeProfile())).toThrow();
     });
 
-    it("does not crash on a non-object entry", () => {
-        const result = filterPois([null], makeProfile());
+    it("does not crash on a non-object entry or array opening_hours", () => {
+        const result = filterPois([null, makePoi({ id: "arr_hrs", opening_hours: [] })], makeProfile());
         expect(result.rejected[0].reasons[0].code).toBe("MISSING_FIELD");
+        expect(result.rejected[1].reasons[0]).toEqual({ code: "MISSING_FIELD", fields: ["opening_hours"] });
+    });
+
+    it("handles non-array profile lists and null tags safely", () => {
+        const poi = makePoi({ tags: [null, "Outdoor"] });
+        const result = filterPois([poi], makeProfile({ provinceIds: "lam_dong", mustAvoid: null, mustVisit: null }));
+        expect(result.validPois).toEqual([]);
+        expect(result.rejected[0].reasons).toContainEqual({ code: "WRONG_PROVINCE" });
     });
 });
 

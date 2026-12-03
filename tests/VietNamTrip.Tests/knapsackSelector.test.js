@@ -59,12 +59,14 @@ describe("selectPois - pre-filtering", () => {
         const scores = new Map([
             ["pos", 0.5],
             ["zero", 0],
-            ["neg", -0.2]
+            ["neg", -0.2],
+            ["nan_score", Number.NaN]
         ]);
+        pois.push(makePoi({ id: "nan_score", tags: ["e"] }));
 
         const { selected, meta } = selectPois(pois, scores, makeProfile());
         expect(selected.map((p) => p.id)).toEqual(["pos"]);
-        expect(meta.droppedByScore).toEqual(["zero", "neg", "missing"]);
+        expect(meta.droppedByScore).toEqual(["zero", "neg", "missing", "nan_score"]);
     });
 
     it("only selects attraction and experience types by default", () => {

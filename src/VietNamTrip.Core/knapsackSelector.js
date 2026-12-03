@@ -11,8 +11,10 @@
 //     restaurants, lodging, hospitals, etc. are handled later by Attach.
 //   - POIs with score <= 0 are dropped before knapsack.
 //   - Pinned POIs (mustVisit, wishlist) are reserved first if they fit in capacity.
-//   - Near-similar POIs of the same type are capped at `days` (1/day) unless pinned.
-//   - Ties are broken by: higher score -> higher rating/popularity -> lower price -> id.
+// - Near-similar POIs of the same type are capped at `days` (1/day) unless pinned.
+// - Ties are broken by: higher score -> higher rating/popularity -> lower price -> id.
+
+import { solveKnapsackDP } from "./knapsackDp.js";
 
 export const PACE_HOURS_PER_DAY = {
     relaxed: 7,
@@ -96,90 +98,24 @@ function getVisitMinutes(poi) {
     return Math.round(raw);
 }
 
-/**
- * Run 1D 0/1 Knapsack DP with backtracking.
- * @param {Array<{poi: object, weight: number, score: number}>} items
- * @param {number} capacity
- * @returns {object[]}
- */
-function solveKnapsackDP(items, capacity) {
-    const n = items.length;
-    if (n === 0 || capacity <= 0) return [];
-
-    const dp = new Float64Array(capacity + 1);
-    const keep = Array.from({ length: n }, () => new Uint8Array(capacity + 1));
-
-    for (let i = 0; i < n; i++) {
-        const { weight, score } = items[i];
-        if (weight > capacity) continue;
-
-        // Iterate w from high to low so each POI is considered at most once (0/1).
-        for (let w = capacity; w >= weight; w--) {
-            const take = dp[w - weight] + score;
-            if (take > dp[w] + SCORE_EPS) {
-                dp[w] = take;
-                keep[i][w] = 1;
-            }
-        }
-    }
-
-    // Pick smallest w achieving the maximum score (prefers less time on ties).
-    const bestScore = dp[capacity];
-    let bestW = capacity;
-    for (let w = 0; w <= capacity; w++) {
-        if (dp[w] >= bestScore - SCORE_EPS) {
-            bestW = w;
-            break;
-        }
-    }
-
-    const chosen = [];
-    let w = bestW;
-    for (let i = n - 1; i >= 0; i--) {
-        if (keep[i][w] === 1) {
-            chosen.push(items[i].poi);
-            w -= items[i].weight;
-        }
-    }
-    return chosen;
-}
-
-/**
- * Select optimal subset of POIs within the trip's time capacity.
- *
- * @param {object[]} validPois
- * @param {Map<string, number>} scores
- * @param {object} profile
- * @param {object} [options]
- * @returns {{ selected: object[], meta: object }}
- */
-export function selectPois(validPois, scores, profile, options = {}) {
-    if (!Array.isArray(validPois)) {
-        throw new TypeError("selectPois: validPois must be an array");
-    }
-    if (!(scores instanceof Map)) {
-        throw new TypeError("selectPois: scores must be a Map");
-    }
-
-    const capacityMinutes = computeCapacityMinutes(profile);
-    const selectableTypes = options.selectableTypes
-        ? new Set(options.selectableTypes)
-        : DEFAULT_SELECTABLE_TYPES;
-    const similarityThreshold = options.similarityThreshold ?? DEFAULT_SIMILARITY_THRESHOLD;
-    const pinnedIds = new Set([...(profile.mustVisit ?? []), ...(profile.wishlist ?? [])]);
-
+function partitionCandidates(validPois, scores, selectableTypes, pinnedIds) {
     const droppedByType = [];
     const droppedByScore = [];
     const droppedInvalidWeight = [];
+    const seenIds = new Set();
     const candidates = [];
 
     for (const poi of validPois) {
+        if (!poi || typeof poi !== "object" || typeof poi.id !== "string" || seenIds.has(poi.id)) {
+            continue;
+        }
+        seenIds.add(poi.id);
         if (!selectableTypes.has(poi.type)) {
             droppedByType.push(poi.id);
             continue;
         }
         const score = scores.get(poi.id) ?? 0;
-        if (score <= 0) {
+        if (typeof score !== "number" || !Number.isFinite(score) || score <= 0) {
             droppedByScore.push(poi.id);
             continue;
         }
@@ -190,10 +126,11 @@ export function selectPois(validPois, scores, profile, options = {}) {
         }
         candidates.push({ poi, weight, score, pinned: pinnedIds.has(poi.id) });
     }
-
-    // Sort deterministically by score + tie-break rules before pinning and deduplication.
     candidates.sort((a, b) => comparePois(a.poi, b.poi, scores));
+    return { candidates, droppedByType, droppedByScore, droppedInvalidWeight };
+}
 
+function reservePinnedPois(candidates, capacityMinutes) {
     const pinnedSelected = [];
     const pinnedDropped = [];
     const warnings = [];
@@ -209,8 +146,10 @@ export function selectPois(validPois, scores, profile, options = {}) {
             warnings.push({ code: "PINNED_OVER_CAPACITY", poiId: item.poi.id });
         }
     }
+    return { pinnedSelected, pinnedDropped, warnings, remainingCapacity };
+}
 
-    // Cap near-similar non-pinned POIs at `profile.days` (at most 1 per day on average).
+function filterSimilarCandidates(candidates, pinnedSelected, maxSimilar, threshold) {
     const keptForSimilarity = [...pinnedSelected];
     const droppedBySimilarity = [];
     const dpItems = [];
@@ -218,37 +157,53 @@ export function selectPois(validPois, scores, profile, options = {}) {
     for (const item of candidates) {
         if (item.pinned) continue;
         const similarCount = keptForSimilarity.filter((kept) =>
-            areSimilarPois(kept, item.poi, similarityThreshold)
+            areSimilarPois(kept, item.poi, threshold)
         ).length;
-
-        if (similarCount >= profile.days) {
+        if (similarCount >= maxSimilar) {
             droppedBySimilarity.push(item.poi.id);
             continue;
         }
         keptForSimilarity.push(item.poi);
         dpItems.push(item);
     }
+    return { dpItems, droppedBySimilarity };
+}
 
-    const dpSelected = solveKnapsackDP(dpItems, remainingCapacity);
-    const selected = [...pinnedSelected, ...dpSelected].sort((a, b) =>
-        comparePois(a, b, scores)
-    );
+/**
+ * Select optimal subset of POIs within the trip's time capacity.
+ *
+ * @param {object[]} validPois
+ * @param {Map<string, number>} scores
+ * @param {object} profile
+ * @param {object} [options]
+ * @returns {{ selected: object[], meta: object }}
+ */
+export function selectPois(validPois, scores, profile, options = {}) {
+    if (!Array.isArray(validPois)) throw new TypeError("selectPois: validPois must be an array");
+    if (!(scores instanceof Map)) throw new TypeError("selectPois: scores must be a Map");
 
+    const capacityMinutes = computeCapacityMinutes(profile);
+    const selectableTypes = options.selectableTypes ? new Set(options.selectableTypes) : DEFAULT_SELECTABLE_TYPES;
+    const similarityThreshold = options.similarityThreshold ?? DEFAULT_SIMILARITY_THRESHOLD;
+    const pinnedIds = new Set([...(profile.mustVisit ?? []), ...(profile.wishlist ?? [])]);
+
+    const { candidates, droppedByType, droppedByScore, droppedInvalidWeight } =
+        partitionCandidates(validPois, scores, selectableTypes, pinnedIds);
+    const { pinnedSelected, pinnedDropped, warnings, remainingCapacity } =
+        reservePinnedPois(candidates, capacityMinutes);
+    const { dpItems, droppedBySimilarity } =
+        filterSimilarCandidates(candidates, pinnedSelected, profile.days, similarityThreshold);
+
+    const selected = [...pinnedSelected, ...solveKnapsackDP(dpItems, remainingCapacity)]
+        .sort((a, b) => comparePois(a, b, scores));
     const usedMinutes = selected.reduce((sum, poi) => sum + getVisitMinutes(poi), 0);
     const totalScore = selected.reduce((sum, poi) => sum + (scores.get(poi.id) ?? 0), 0);
 
     return {
         selected,
         meta: {
-            capacityMinutes,
-            usedMinutes,
-            totalScore,
-            droppedByType,
-            droppedByScore,
-            droppedInvalidWeight,
-            droppedBySimilarity,
-            pinnedDropped,
-            warnings
+            capacityMinutes, usedMinutes, totalScore, droppedByType, droppedByScore,
+            droppedInvalidWeight, droppedBySimilarity, pinnedDropped, warnings
         }
     };
 }
