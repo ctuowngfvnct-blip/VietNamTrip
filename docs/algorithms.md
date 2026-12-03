@@ -1,0 +1,119 @@
+# Tài liệu Thuật toán & Hợp đồng Tích hợp (Giai đoạn 4)
+
+Tài liệu này mô tả chi tiết **input, output, cấu trúc dữ liệu và độ phức tạp** cho các bước thuật toán của vai trò **A** ở Giai đoạn 3–4, giúp **B (Game/Data)**, **C (GUI)** và **D (API/Integration)** kết nối trực tiếp qua `TripPlannerFacade`.
+
+---
+
+## 1. Cách tích hợp toàn bộ 8 bước qua `TripPlannerFacade`
+
+Factory dùng chung nằm tại [`src/VietNamTrip.Core/pipelineSteps.js`](../src/VietNamTrip.Core/pipelineSteps.js):
+
+```js
+import { TripPlannerFacade } from "./facade.js";
+import { createFullPipelineSteps } from "./pipelineSteps.js";
+
+const facade = new TripPlannerFacade({
+    steps: createFullPipelineSteps({ edges }) // truyền mảng cạnh từ data/edges.json
+});
+const result = facade.plan(tripProfile);
+```
+
+> **Lưu ý cho D khi nối mặc định trong `repository.js` & `facade.js`:**
+> 1. Thêm `JsonEdgeRepository` đọc `data/edges.json` và truyền `edges` vào `ctx` trong `TripPlannerFacade.plan()`.
+> 2. Trong `buildResult()` của `facade.js`, bổ sung `orderedDays`, `scheduledDays`, `validation` theo hợp đồng [schema.md](./schema.md) mục 9.3 (`plan` và `days` đã có sẵn).
+> 3. Khi một cạnh trong `edges.json` thiếu `minutes` (ví dụ `dao_co_to`), [`travelGraph.js`](../src/VietNamTrip.Core/travelGraph.js) tự động fallback sang khoảng cách Haversine (`detour = 1.3`, tốc độ ước lượng `40 km/h`) và gắn cờ `estimated: true`.
+
+---
+
+## 2. Chi tiết từng bước Giai đoạn 4 (Input / Output / Độ phức tạp)
+
+### Bước 4: `GroupStep` — Phân cụm ngày ([`group.js`](../src/VietNamTrip.Core/group.js))
+- **Hàm chính / Class:** `groupPois(selected, profile, edges, options)` · `new GroupStep(options)`
+- **Reads (`ctx`):**
+  - `selected`: `Poi[]` (từ `KnapsackSelector`)
+  - `profile`: `{ days, pace, provinceIds }`
+  - `edges`: `Edge[]` (tùy chọn)
+- **Writes (`ctx`):**
+  - `days`: `Poi[][]` (đúng `profile.days` mảng, mỗi phần tử là danh sách POI của 1 ngày)
+  - `groupMeta`: `{ clusterTravelMinutes: number[], warnings: Warning[] }`
+- **Thuật toán:**
+  1. Khởi tạo tâm cụm tất định (*Farthest-First* dựa trên Haversine, phá vỡ hòa theo `id`).
+  2. K-Means trên `(lat, lon)` tối đa 20 vòng lặp, vá cụm rỗng và sắp thứ tự cụm theo chuỗi gần nhất để hạn chế đi ngược tỉnh.
+  3. Cân bằng lại (*Rebalance*) bằng chuyển điểm biên sang ngày khác nếu cụm vượt trần `maxTravelMinutes` hoặc `maxActiveHours` của nhịp Q6 ([`paceConfig.js`](../src/VietNamTrip.Core/paceConfig.js)).
+- **Độ phức tạp:** ($n = |selected|$, $k = days$, $t \le 20$ vòng lặp)
+  - **Time:** Best $O(n \cdot k)$ · Average $O(t \cdot n \cdot k + n^2)$ (rebalance) · Worst $O(t \cdot n \cdot k + n^2 \cdot k)$
+  - **Space:** $O(n + k)$
+
+---
+
+### Bước 5: `OrderStep` — Tối ưu thứ tự trong ngày ([`order.js`](../src/VietNamTrip.Core/order.js), [`routeOptimizers.js`](../src/VietNamTrip.Core/routeOptimizers.js))
+- **Hàm chính / Class:** `orderDays(days, edges, lodgings, profile, options)` · `new OrderStep(options)` · Strategy `IRouteOptimizer` (`HeldKarpOptimizer`, `NearestNeighborTwoOptOptimizer`)
+- **Reads (`ctx`):**
+  - `days`: `Poi[][]`
+  - `edges`: `Edge[]`
+  - `validPois` / `pois`: dùng để chọn `lodging` cho từng ngày (ưu tiên giữ cùng khách sạn qua nhiều đêm trong một tỉnh theo BR 7.2.1 và hợp ngân sách `budgetVnd`).
+- **Writes (`ctx`):**
+  - `orderedDays`: Array các ngày `{ day, lodging, stops: Poi[], travelMinutes, algorithm }`
+  - `orderMeta`: `{ totalTravelMinutes, warnings }`
+- **Thuật toán (Strategy Pattern `IRouteOptimizer`):**
+  - Khi số điểm trong ngày $m \le 15$: **`HeldKarpOptimizer`** (Bitmask DP `dp[mask][last]`, nghiệm tối ưu tuyệt đối cho chu trình `lodging -> stops -> lodging`).
+  - Khi $m > 15$: **`NearestNeighborTwoOptOptimizer`** (tham lam láng giềng gần nhất + hoán đổi cạnh 2-opt cải thiện cục bộ).
+- **Độ phức tạp (cho mỗi ngày $m$ điểm):**
+  - `HeldKarpOptimizer` ($m \le 15$): Time Best/Avg/Worst **$O(m^2 \cdot 2^m)$** · Space **$O(m \cdot 2^m)$**
+  - `NearestNeighborTwoOptOptimizer`: Time Best **$O(m^2)$** · Avg/Worst **$O(m^2 \cdot p)$** ($p$ số vòng cải thiện 2-opt) · Space **$O(m)$**
+
+---
+
+### Bước 6: `ScheduleStep` — Lập lịch giờ đến / đi ([`schedule.js`](../src/VietNamTrip.Core/schedule.js))
+- **Hàm chính / Class:** `scheduleDays(orderedDays, profile, edges, options)` · `new ScheduleStep(options)`
+- **Reads (`ctx`):** `orderedDays`, `profile` (`startDate`, `days`, `pace`), `edges`
+- **Writes (`ctx`):**
+  - `scheduledDays`: `ScheduledStop[][]` — mỗi điểm gồm `{ poi, arrive, depart, arriveMinutes, departMinutes, waitMinutes, travelMinutesFromPrev, visitMinutes, date, weekday, closedViolation, violationReason }` (`arrive`/`depart` dạng `"HH:MM"`).
+  - `scheduleMeta`: `{ days: [{ day, date, weekday, lodgingId, startTime, returnTime, totalTravelMinutes, totalVisitMinutes, totalWaitMinutes, bufferMinutes, maxActiveMinutes, totalSpanMinutes, closedViolations }], warnings }`
+- **Thuật toán:**
+  - Tra thứ trong tuần từ `startDate + (day - 1)` ([`openingHours.js`](../src/VietNamTrip.Core/openingHours.js)), duyệt tham lam theo thứ tự TSP, ghi nhận `waitMinutes` nếu đến trước giờ mở cửa, đánh dấu `closedViolation` nếu `depart > openEnd` hoặc đóng cửa cả ngày.
+  - Nếu điểm đầu phải chờ $> 30$ phút, tự động dời giờ xuất phát (tối đa tới `11:00`) nếu giúp giảm tổng thời gian chờ mà không làm trễ điểm sau.
+- **Độ phức tạp** ($m$ điểm/ngày, $N$ tổng số điểm):
+  - **Time:** Best/Avg/Worst **$O(N)$** (mỗi ngày tối đa 2 lượt mô phỏng tuyến tính)
+  - **Space:** **$O(N)$**
+
+---
+
+### Bước 7: `AttachStep` — Gắn 11 thành phần lịch trình ([`attach.js`](../src/VietNamTrip.Core/attach.js), [`attachSections.js`](../src/VietNamTrip.Core/attachSections.js), [`spatialStructures.js`](../src/VietNamTrip.Core/spatialStructures.js))
+- **Hàm chính / Class:** `attachItinerary(input)` · `buildPoiSearchTrie(pois)` · `new AttachStep(options)` · `MinHeap` · `PrefixTrie`
+- **Reads (`ctx`):** `scheduledDays`, `orderedDays`, `validPois`/`pois`, `edges`, `contextRecords`, `profile`, `scoreDetails`
+- **Writes (`ctx`):**
+  - `plan`: đủ **11 thành phần** theo `docs/schema.md`:
+    1. `route` · 2. `activities` · 3. `food` · 4. `lodging` · 5. `transport`
+    6. `healthcare` · 7. `budget` · 8. `context` · 9. `backup` · 10. `practicalGuide` · 11. `souvenirs`
+- **Thuật toán & CTDL:**
+  - **`MinHeap` (`topKNearest`)**: giữ Max-Heap kích thước $K$ để tìm $K$ quán ăn (tránh lặp trùng quán trong cùng ngày, chỉ chọn quán mở trong khung bữa ăn), bệnh viện 24h/nhà thuốc gần nhất và điểm trong nhà dự phòng (*rain-plan*) cho mọi điểm `outdoor`.
+  - **`PrefixTrie` (`buildPoiSearchTrie`)**: chuẩn hóa tiếng Việt không dấu để tìm kiếm tên địa điểm theo tiền tố từ.
+- **Độ phức tạp:**
+  - `topKNearest` qua `MinHeap` ($P$ ứng viên, lấy $K$): Time **$O(P \log K)$** · Space **$O(K)$**
+  - `PrefixTrie` ($L$ độ dài chuỗi truy vấn, $M$ tổng ký tự lưu): Insert **$O(L)$**, Search **$O(L + R)$** ($R$ kết quả trả về) · Space **$O(M)$**
+
+---
+
+### Bước 8: `ValidateStep` — Kiểm tra toàn vẹn & sửa kế hoạch ([`validate.js`](../src/VietNamTrip.Core/validate.js))
+- **Hàm chính / Class:** `validateAndRepairPlan(ctx, options)` · `collectPlanViolations(...)` · `new ValidateStep(options)`
+- **Reads (`ctx`):** `plan`, `profile`, `scheduledDays`, `orderedDays`, `scheduleMeta`, `scores`, `validPois`/`pois`, `edges`, `contextRecords`
+- **Writes (`ctx`):**
+  - `validation`: `{ ok: boolean, violations: Violation[], prunedPoiIds: string[], repairActions: Action[] }`
+  - Cập nhật lại `days`, `orderedDays`, `scheduledDays`, `scheduleMeta`, `plan` nếu có tỉa bớt điểm; nếu vẫn vi phạm (hoặc không còn hoạt động hợp lệ) thì gán `ctx.error` và `ctx.errorReason` để `TripPlannerFacade` chặn trả về plan lỗi (`ok: false`).
+- **Thuật toán:**
+  - Kiểm tra đủ 11 thành phần, `mustAvoid`, giờ đóng cửa, giới hạn di chuyển & giờ hoạt động mỗi ngày, và trần ngân sách `budgetVnd`.
+  - Khi vi phạm ở điểm không bị ghim (`mustVisit`/`wishlist`), loại bỏ lần lượt điểm gây lỗi/điểm thấp nhất, tự phân cụm lại nếu sinh ngày trống, và chạy lại `Order -> Schedule -> Attach`.
+- **Độ phức tạp** ($r$ số lần cắt sửa tối đa $\le n$):
+  - **Time:** Best **$O(N)$** (hợp lệ ngay lần đầu) · Worst **$O(r \cdot (T_{\text{Order}} + T_{\text{Schedule}} + T_{\text{Attach}}))$**
+  - **Space:** **$O(N + \text{Order})$**
+
+---
+
+## 3. Tóm tắt độ phức tạp các bước GĐ3 (tham chiếu nhanh)
+
+| Bước | Module | Time (Best / Avg / Worst) | Space |
+|---|---|---|---|
+| 1. Filter | [`filter.js`](../src/VietNamTrip.Core/filter.js) | $O(P)$ / $O(P)$ / $O(P \cdot d)$ ($d$: ngày đi) | $O(P)$ |
+| 2. Score | [`score.js`](../src/VietNamTrip.Core/score.js) | $O(P)$ / $O(P \cdot d)$ / $O(P \cdot d)$ | $O(P)$ |
+| 3. Select | [`knapsackSelector.js`](../src/VietNamTrip.Core/knapsackSelector.js), [`knapsackDp.js`](../src/VietNamTrip.Core/knapsackDp.js) | $O(n)$ / $O(n \cdot W)$ / $O(n^2 + n \cdot W)$ ($W$: phút) | $O(n \cdot W)$ (`keep` bit) + $O(W)$ (`dp`) |
