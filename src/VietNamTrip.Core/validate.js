@@ -1,0 +1,199 @@
+// Step 8 of the pipeline: Validate (docs/spec.md, sections 8 & 10; docs/schema.md, section 9.2).
+// Verifies opening hours, daily active/travel caps, budget ceiling, mustAvoid, and 11-section completeness.
+// Attempts deterministic pruning of lowest-scoring non-pinned stops when repairable; rejects unfeasible plans.
+
+import { attachItinerary } from "./attach.js";
+import { groupPois } from "./group.js";
+import { comparePois } from "./knapsackSelector.js";
+import { orderDays } from "./order.js";
+import { getPaceRule } from "./paceConfig.js";
+import { scheduleDays } from "./schedule.js";
+import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
+
+const REQUIRED_SECTIONS = [
+    "route", "activities", "food", "lodging", "transport",
+    "healthcare", "budget", "context", "backup", "practicalGuide", "souvenirs"
+];
+
+function collectScheduleViolations(scheduledDays, scheduleMeta, plan, paceRule) {
+    const violations = [];
+    scheduledDays.forEach((dayStops, idx) => {
+        for (const stop of dayStops) {
+            if (stop.closedViolation) {
+                violations.push({ code: "CLOSED_VIOLATION", day: idx + 1, poiId: stop.poi.id, reason: stop.violationReason });
+            }
+        }
+        const meta = scheduleMeta?.days?.[idx];
+        const maxActive = paceRule.maxActiveHours * 60;
+        if (meta && meta.totalSpanMinutes > maxActive) {
+            violations.push({ code: "DAY_ACTIVE_TIME_EXCEEDED", day: idx + 1, spanMinutes: meta.totalSpanMinutes, limitMinutes: maxActive });
+        }
+        const routeTravel = plan.route?.[idx]?.travelMinutes ?? 0;
+        if (routeTravel > paceRule.maxTravelMinutes) {
+            violations.push({ code: "DAY_TRAVEL_EXCEEDED", day: idx + 1, travelMinutes: routeTravel, limitMinutes: paceRule.maxTravelMinutes });
+        }
+    });
+    return violations;
+}
+
+export function collectPlanViolations(plan, scheduledDays, scheduleMeta, profile) {
+    if (!plan || typeof plan !== "object") {
+        return [{ code: "MISSING_PLAN_SECTION", section: "plan" }];
+    }
+    const violations = [];
+    for (const key of REQUIRED_SECTIONS) {
+        if (plan[key] === undefined) violations.push({ code: "MISSING_PLAN_SECTION", section: key });
+    }
+    const mustAvoid = new Set(profile?.mustAvoid ?? []);
+    for (const day of plan.activities ?? []) {
+        for (const act of day.stops ?? []) {
+            if (mustAvoid.has(act.poiId)) violations.push({ code: "MUST_AVOID_PRESENT", day: day.day, poiId: act.poiId });
+        }
+    }
+    const paceRule = getPaceRule(profile?.pace ?? "balanced");
+    violations.push(...collectScheduleViolations(scheduledDays ?? [], scheduleMeta, plan, paceRule));
+    const totalVnd = plan.budget?.totalVnd ?? 0;
+    const budgetVnd = profile?.budgetVnd ?? Infinity;
+    if (totalVnd > budgetVnd) {
+        violations.push({ code: "BUDGET_EXCEEDED", totalVnd, budgetVnd });
+    }
+    return violations;
+}
+
+function pickLowestScoring(pois, scores) {
+    if (pois.length === 0) return null;
+    // Reverse tie-break order: lowest score -> lowest rating -> highest price -> largest id.
+    const sorted = [...pois].sort((a, b) => comparePois(b, a, scores));
+    return sorted[0];
+}
+
+function pickTravelOutlier(dayStops, lodging, scores, pinnedIds, edgeIndex, options) {
+    const removable = dayStops.filter((s) => !pinnedIds.has(s.poi.id));
+    if (removable.length === 0) return null;
+    const anchor = lodging ?? dayStops[0]?.poi;
+    return [...removable].sort((a, b) => {
+        const ta = getTravelInfo(anchor, a.poi, edgeIndex, options).minutes;
+        const tb = getTravelInfo(anchor, b.poi, edgeIndex, options).minutes;
+        if (Math.abs(tb - ta) > 15) return tb - ta;
+        return comparePois(b.poi, a.poi, scores);
+    })[0].poi;
+}
+
+function pickPruneCandidate(violations, scheduledDays, orderedDays, scores, pinnedIds, edgeIndex, options) {
+    const removable = (stop) => !pinnedIds.has(stop.poi.id);
+    const overTravelDays = violations.filter((v) => v.code === "DAY_TRAVEL_EXCEEDED").map((v) => v.day);
+    for (const dayNum of overTravelDays) {
+        const pick = pickTravelOutlier(scheduledDays[dayNum - 1] ?? [], orderedDays?.[dayNum - 1]?.lodging, scores, pinnedIds, edgeIndex, options);
+        if (pick) return { poi: pick, reason: "DAY_TRAVEL_EXCEEDED" };
+    }
+    const overActiveDays = new Set(violations.filter((v) => v.code === "DAY_ACTIVE_TIME_EXCEEDED").map((v) => v.day));
+    if (overActiveDays.size > 0) {
+        const pool = scheduledDays.flatMap((d, idx) => (overActiveDays.has(idx + 1) ? d : [])).filter(removable).map((s) => s.poi);
+        const pick = pickLowestScoring(pool, scores);
+        if (pick) return { poi: pick, reason: "DAY_ACTIVE_TIME_EXCEEDED" };
+    }
+    const closedIds = new Set(violations.filter((v) => v.code === "CLOSED_VIOLATION").map((v) => v.poiId));
+    if (closedIds.size > 0) {
+        const pool = scheduledDays.flat().filter((s) => removable(s) && closedIds.has(s.poi.id)).map((s) => s.poi);
+        const pick = pickLowestScoring(pool, scores);
+        if (pick) return { poi: pick, reason: "CLOSED_VIOLATION" };
+    }
+    if (violations.some((v) => v.code === "BUDGET_EXCEEDED")) {
+        const paid = scheduledDays.flat().filter((s) => removable(s) && (s.poi.price_vnd ?? 0) > 0).map((s) => s.poi);
+        const pick = pickLowestScoring(paid, scores);
+        if (pick) return { poi: pick, reason: "BUDGET_EXCEEDED" };
+    }
+    return null;
+}
+
+function recomputePlanFromDays(days, ctx, options, regroup = false) {
+    const edges = ctx.edges ?? options.edges ?? [];
+    const pois = ctx.validPois?.length ? ctx.validPois : ctx.pois ?? [];
+    const lodgings = options.lodgings ?? pois.filter((p) => p?.type === "lodging");
+    const nextDays = regroup ? groupPois(days.flat(), ctx.profile, edges, options).days : days;
+    const ord = orderDays(nextDays, edges, lodgings, ctx.profile, options);
+    const sch = scheduleDays(ord.orderedDays, ctx.profile, edges, options);
+    const att = attachItinerary({
+        scheduledDays: sch.scheduledDays,
+        orderedDays: ord.orderedDays,
+        pois,
+        edges,
+        contextRecords: ctx.contextRecords ?? [],
+        profile: ctx.profile,
+        scoreDetails: ctx.scoreDetails ?? null,
+        options
+    });
+    return { days: nextDays, orderedDays: ord.orderedDays, scheduledDays: sch.scheduledDays, scheduleMeta: sch.meta, plan: att.plan };
+}
+
+function primaryFailureInfo(violations, remainingStops) {
+    if (remainingStops === 0) {
+        return { error: "NO_FEASIBLE_SET", errorReason: "Không còn hoạt động hợp lệ sau khi kiểm tra ràng buộc" };
+    }
+    const first = violations[0];
+    const reasons = {
+        BUDGET_EXCEEDED: `Tổng chi phí (${first.totalVnd} VND) vượt ngân sách (${first.budgetVnd} VND)`,
+        CLOSED_VIOLATION: `Điểm ${first.poiId} vi phạm giờ mở cửa ở ngày ${first.day}`,
+        DAY_TRAVEL_EXCEEDED: `Ngày ${first.day} vượt trần di chuyển (${first.travelMinutes} > ${first.limitMinutes} phút)`,
+        DAY_ACTIVE_TIME_EXCEEDED: `Ngày ${first.day} vượt quỹ giờ hoạt động (${first.spanMinutes} > ${first.limitMinutes} phút)`
+    };
+    return { error: first.code, errorReason: reasons[first.code] ?? `Vi phạm ràng buộc: ${first.code}` };
+}
+
+function initialState(ctx) {
+    return {
+        days: ctx.days ?? (ctx.scheduledDays ?? []).map((d) => d.map((s) => s.poi)),
+        orderedDays: ctx.orderedDays,
+        scheduledDays: ctx.scheduledDays ?? [],
+        scheduleMeta: ctx.scheduleMeta,
+        plan: ctx.plan
+    };
+}
+
+/**
+ * Validate and repair a complete itinerary plan.
+ * @param {Object} ctx
+ * @param {Object} [options]
+ */
+export function validateAndRepairPlan(ctx, options = {}) {
+    const scores = ctx.scores instanceof Map ? ctx.scores : new Map();
+    const pinnedIds = new Set([...(ctx.profile?.mustVisit ?? []), ...(ctx.profile?.wishlist ?? [])]);
+    const edgeIndex = buildEdgeIndex(ctx.edges ?? options.edges ?? []);
+    let state = initialState(ctx);
+    const prunedPoiIds = [];
+    const repairActions = [];
+    const maxRepairs = state.scheduledDays.flat().length;
+
+    for (let step = 0; step <= maxRepairs; step++) {
+        const violations = collectPlanViolations(state.plan, state.scheduledDays, state.scheduleMeta, ctx.profile);
+        if (violations.length === 0) return { ...state, validation: { ok: true, violations: [], prunedPoiIds, repairActions } };
+        const candidate = pickPruneCandidate(violations, state.scheduledDays, state.orderedDays, scores, pinnedIds, edgeIndex, options);
+        if (!candidate) {
+            const fail = primaryFailureInfo(violations, state.scheduledDays.flat().length);
+            return { ...state, ...fail, validation: { ok: false, violations, prunedPoiIds, repairActions } };
+        }
+        prunedPoiIds.push(candidate.poi.id);
+        repairActions.push({ action: "PRUNED_POI", poiId: candidate.poi.id, reason: candidate.reason });
+        const nextDays = state.days.map((d) => d.filter((p) => p.id !== candidate.poi.id));
+        const flatLeft = nextDays.flat();
+        if (flatLeft.length === 0) {
+            const fail = primaryFailureInfo(violations, 0);
+            return { ...state, days: nextDays, ...fail, validation: { ok: false, violations: [...violations, { code: "NO_FEASIBLE_SET" }], prunedPoiIds, repairActions } };
+        }
+        state = recomputePlanFromDays(nextDays, ctx, options, nextDays.some((d) => d.length === 0) && flatLeft.length >= nextDays.length);
+    }
+    const finalViolations = collectPlanViolations(state.plan, state.scheduledDays, state.scheduleMeta, ctx.profile);
+    return { ...state, validation: { ok: finalViolations.length === 0, violations: finalViolations, prunedPoiIds, repairActions } };
+}
+
+/** Pipeline step wrapper for Validate (docs/spec.md, section 9). */
+export class ValidateStep {
+    constructor(options = {}) {
+        this.options = options;
+    }
+
+    run(ctx) {
+        const outcome = validateAndRepairPlan(ctx, this.options);
+        return { ...ctx, ...outcome };
+    }
+}

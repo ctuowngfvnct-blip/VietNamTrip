@@ -48,17 +48,20 @@ export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, op
         const weekday = dayStops[0]?.weekday ?? "mon";
         const provinceId = dayStops[0]?.poi?.province_id ?? dayInfo.lodging?.province_id;
         const inProv = restaurants.filter((r) => !provinceId || r.province_id === provinceId);
+        const usedToday = new Set();
         const meals = [];
 
         for (const slot of MEAL_WINDOWS) {
             const anchor = anchorNearTime(dayStops, dayInfo.lodging ?? inProv[0], slot.startMin);
             const openOnes = inProv.filter((r) => isOpenDuring(r, weekday, slot.startMin, slot.endMin));
-            const nearest = topKNearest(anchor, openOnes, 3, travelFn);
+            const nearest = topKNearest(anchor, openOnes, 5, travelFn);
+            const fresh = nearest.find((x) => !usedToday.has(x.poi.id)) ?? nearest[0] ?? null;
+            if (fresh) usedToday.add(fresh.poi.id);
             meals.push({
                 meal: slot.meal,
                 window: slot.window,
-                chosen: nearest[0] ? { id: nearest[0].poi.id, name: nearest[0].poi.name, priceVnd: nearest[0].poi.price_vnd ?? 0, travelMinutes: nearest[0].minutes } : null,
-                alternatives: nearest.slice(1).map((x) => ({ id: x.poi.id, name: x.poi.name, travelMinutes: x.minutes }))
+                chosen: fresh ? { id: fresh.poi.id, name: fresh.poi.name, priceVnd: fresh.poi.price_vnd ?? 0, travelMinutes: fresh.minutes } : null,
+                alternatives: nearest.filter((x) => x.poi.id !== fresh?.poi.id).slice(0, 2).map((x) => ({ id: x.poi.id, name: x.poi.name, travelMinutes: x.minutes }))
             });
         }
         return { day: idx + 1, meals };
