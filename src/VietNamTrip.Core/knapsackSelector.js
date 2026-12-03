@@ -15,12 +15,9 @@
 // - Ties are broken by: higher score -> higher rating/popularity -> lower price -> id.
 
 import { solveKnapsackDP } from "./knapsackDp.js";
+import { PACE_HOURS_PER_DAY, getPaceRule } from "./paceConfig.js";
 
-export const PACE_HOURS_PER_DAY = {
-    relaxed: 7,
-    balanced: 9,
-    packed: 11
-};
+export { PACE_HOURS_PER_DAY };
 
 const DEFAULT_SELECTABLE_TYPES = new Set(["attraction", "experience"]);
 const SCORE_EPS = 1e-12;
@@ -38,12 +35,8 @@ export function computeCapacityMinutes(profile) {
     if (!Number.isInteger(profile.days) || profile.days < 1) {
         throw new RangeError(`days must be a positive integer: ${profile.days}`);
     }
-    const pace = profile.pace ?? "balanced";
-    const hours = PACE_HOURS_PER_DAY[pace];
-    if (hours === undefined) {
-        throw new RangeError(`pace must be one of ${Object.keys(PACE_HOURS_PER_DAY).join(", ")}: ${pace}`);
-    }
-    return profile.days * hours * 60;
+    const rule = getPaceRule(profile.pace ?? "balanced");
+    return profile.days * rule.maxActiveHours * 60;
 }
 
 /**
