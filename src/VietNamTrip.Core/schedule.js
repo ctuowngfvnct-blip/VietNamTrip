@@ -1,0 +1,174 @@
+// Step 6 of the pipeline: Schedule (docs/spec.md, section 7 & Appendix A; docs/schema.md, section 9.2).
+// Assigns concrete arrival/departure times and waiting durations respecting opening hours,
+// pace buffers, and smart start-time shifting to avoid long morning waits.
+
+import { parseOpeningRanges, tripDates, tripWeekdayKeys } from "./openingHours.js";
+import { getPaceRule } from "./paceConfig.js";
+import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
+
+const DEFAULT_START_MINUTES = 8 * 60;
+const MAX_SHIFT_MINUTES = 11 * 60;
+
+export function formatMinutesAsHHMM(totalMinutes) {
+    const mins = Math.max(0, Math.round(totalMinutes));
+    const h = Math.floor(mins / 60) % 24;
+    const m = mins % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function resolveOpeningWindow(poi, weekday, rawArrive) {
+    const rawHours = poi?.opening_hours?.[weekday];
+    const ranges = parseOpeningRanges(rawHours);
+    if (!ranges || ranges.length === 0) {
+        return { openStart: rawArrive, openEnd: rawArrive, closedAllDay: true };
+    }
+    const matching = ranges.find((r) => r.end > rawArrive) ?? ranges[ranges.length - 1];
+    return { openStart: matching.start, openEnd: matching.end, closedAllDay: false };
+}
+
+function buildScheduledStop(poi, prev, cursor, weekday, dateIso, edgeIndex, options) {
+    const travel = prev ? getTravelInfo(prev, poi, edgeIndex, options).minutes : 0;
+    const rawArrive = cursor + travel;
+    const win = resolveOpeningWindow(poi, weekday, rawArrive);
+    const waitMinutes = !win.closedAllDay && rawArrive < win.openStart ? win.openStart - rawArrive : 0;
+    const visitMinutes = poi.visit_minutes?.short ?? 60;
+    const depart = rawArrive + waitMinutes + visitMinutes;
+    const closedViolation = win.closedAllDay || depart > win.openEnd;
+    const violationReason = win.closedAllDay ? "CLOSED_ON_DAY" : closedViolation ? "CLOSES_BEFORE_DEPART" : null;
+    return {
+        poi,
+        arrive: formatMinutesAsHHMM(rawArrive),
+        depart: formatMinutesAsHHMM(depart),
+        arriveMinutes: rawArrive,
+        departMinutes: depart,
+        waitMinutes,
+        travelMinutesFromPrev: travel,
+        visitMinutes,
+        date: dateIso,
+        weekday,
+        closedViolation,
+        violationReason
+    };
+}
+
+function scheduleStopsFromStart(stops, lodging, weekday, dateIso, startMinutes, edgeIndex, options) {
+    let cursor = startMinutes;
+    let prev = lodging;
+    let totalTravel = 0;
+    let totalVisit = 0;
+    let totalWait = 0;
+    let closedViolations = 0;
+    const scheduled = [];
+
+    for (const poi of stops) {
+        const entry = buildScheduledStop(poi, prev, cursor, weekday, dateIso, edgeIndex, options);
+        if (entry.closedViolation) closedViolations++;
+        totalTravel += entry.travelMinutesFromPrev;
+        totalVisit += entry.visitMinutes;
+        totalWait += entry.waitMinutes;
+        scheduled.push(entry);
+        cursor = entry.departMinutes;
+        prev = poi;
+    }
+    const returnTravel = stops.length > 0 && lodging ? getTravelInfo(prev, lodging, edgeIndex, options).minutes : 0;
+    return { scheduled, returnMinutes: cursor + returnTravel, totalTravel: totalTravel + returnTravel, totalVisit, totalWait, closedViolations };
+}
+
+function chooseBestStartSchedule(stops, lodging, weekday, dateIso, paceRule, edgeIndex, options) {
+    const defaultStart = options.startMinutes ?? DEFAULT_START_MINUTES;
+    const base = scheduleStopsFromStart(stops, lodging, weekday, dateIso, defaultStart, edgeIndex, options);
+    if (stops.length === 0 || base.scheduled[0].waitMinutes <= 30) {
+        return { ...base, startMinutes: defaultStart };
+    }
+    const firstTravel = base.scheduled[0].travelMinutesFromPrev;
+    const win = resolveOpeningWindow(stops[0], weekday, defaultStart + firstTravel);
+    if (win.closedAllDay) return { ...base, startMinutes: defaultStart };
+    const candidateStart = Math.min(MAX_SHIFT_MINUTES, Math.max(defaultStart, win.openStart - firstTravel));
+    if (candidateStart <= defaultStart) return { ...base, startMinutes: defaultStart };
+    const shifted = scheduleStopsFromStart(stops, lodging, weekday, dateIso, candidateStart, edgeIndex, options);
+    const fitsWindow = shifted.closedViolations <= base.closedViolations && shifted.totalWait < base.totalWait;
+    return fitsWindow ? { ...shifted, startMinutes: candidateStart } : { ...base, startMinutes: defaultStart };
+}
+
+function normalizeDayInputs(orderedDays) {
+    return orderedDays.map((entry, idx) =>
+        Array.isArray(entry)
+            ? { day: idx + 1, lodging: null, stops: entry }
+            : { day: entry.day ?? idx + 1, lodging: entry.lodging ?? null, stops: entry.stops ?? [] }
+    );
+}
+
+function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes) {
+    const spanMinutes = run.scheduled.length > 0 ? run.returnMinutes - run.startMinutes : 0;
+    const maxActiveMinutes = paceRule.maxActiveHours * 60;
+    const dayWarnings = [];
+    if (run.closedViolations > 0) dayWarnings.push({ code: "STOP_CLOSED_VIOLATION", day, count: run.closedViolations });
+    if (spanMinutes > maxActiveMinutes) dayWarnings.push({ code: "DAY_ACTIVE_TIME_EXCEEDED", day, spanMinutes, limitMinutes: maxActiveMinutes });
+    return {
+        warnings: dayWarnings,
+        summary: {
+            day, date: dateIso, weekday, lodgingId: lodging?.id ?? null,
+            startTime: formatMinutesAsHHMM(run.startMinutes),
+            returnTime: formatMinutesAsHHMM(run.returnMinutes),
+            totalTravelMinutes: run.totalTravel, totalVisitMinutes: run.totalVisit,
+            totalWaitMinutes: run.totalWait, bufferMinutes, maxActiveMinutes,
+            totalSpanMinutes: spanMinutes, closedViolations: run.closedViolations
+        }
+    };
+}
+
+/**
+ * Schedule arrival and departure times for each ordered day.
+ * @param {Array<Object|Object[]>} orderedDays
+ * @param {Object} profile
+ * @param {Object[]} [edges]
+ * @param {Object} [options]
+ */
+export function scheduleDays(orderedDays, profile, edges = [], options = {}) {
+    if (!Array.isArray(orderedDays)) throw new TypeError("scheduleDays: orderedDays must be an array");
+    const paceRule = getPaceRule(profile?.pace ?? "balanced");
+    const dates = tripDates(profile.startDate, profile.days);
+    const weekdays = tripWeekdayKeys(profile.startDate, profile.days);
+    const edgeIndex = buildEdgeIndex(edges);
+    const normalized = normalizeDayInputs(orderedDays);
+    const bufferMinutes = Math.round(paceRule.maxActiveHours * 60 * paceRule.bufferRatio);
+
+    const scheduledDays = [];
+    const daysMeta = [];
+    const warnings = [];
+
+    for (let i = 0; i < normalized.length; i++) {
+        const { day, lodging, stops } = normalized[i];
+        const dateIso = dates[i]?.toISOString().slice(0, 10) ?? profile.startDate;
+        const weekday = weekdays[i] ?? weekdays[0];
+        const run = chooseBestStartSchedule(stops, lodging, weekday, dateIso, paceRule, edgeIndex, options);
+        const built = buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes);
+        scheduledDays.push(run.scheduled);
+        daysMeta.push(built.summary);
+        warnings.push(...built.warnings);
+    }
+    return { scheduledDays, meta: { days: daysMeta, warnings } };
+}
+
+/** Pipeline step wrapper for Schedule (docs/spec.md, section 9). */
+export class ScheduleStep {
+    constructor(options = {}) {
+        this.options = options;
+    }
+
+    run(ctx) {
+        const sourceDays = ctx.orderedDays ?? ctx.days;
+        const { scheduledDays, meta } = scheduleDays(
+            sourceDays,
+            ctx.profile,
+            ctx.edges ?? this.options.edges ?? [],
+            this.options
+        );
+        return {
+            ...ctx,
+            scheduledDays,
+            scheduleMeta: meta,
+            warnings: [...(ctx.warnings ?? []), ...meta.warnings]
+        };
+    }
+}
