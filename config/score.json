@@ -23,16 +23,16 @@
   },
 
   "interestTags": {
-    "nature": ["nature", "national-park", "forest", "wildlife", "bay", "mountain", "cave", "viewpoint", "lake-view"],
-    "culture": ["culture", "history", "heritage", "museum", "architecture", "pagoda", "temple"],
-    "food": ["local-food", "street-food", "seafood", "specialty", "vietnamese-food", "bbq", "grilled-food"],
-    "beach": ["beach", "beachfront", "island", "bay"],
-    "adventure": ["hiking", "trekking", "cave", "cable-car", "amusement-park", "boat-tour", "cruise"],
+    "nature": ["nature", "national-park", "forest", "wildlife", "bay", "mountain", "cave", "viewpoint", "lake-view", "ecological-tourism", "lake", "waterfall", "stream", "garden", "flower-garden"],
+    "culture": ["culture", "history", "heritage", "museum", "architecture", "pagoda", "temple", "ethnic-culture", "exhibition", "education"],
+    "food": ["local-food", "street-food", "seafood", "specialty", "vietnamese-food", "bbq", "grilled-food", "dining", "buffet", "hotpot", "thai-food", "korean-bbq", "korean-food", "fresh-rolls", "grilled-meat", "tteokbokki", "spicy-food"],
+    "beach": ["beach", "beachfront", "island", "bay", "swimming"],
+    "adventure": ["hiking", "trekking", "cave", "cable-car", "amusement-park", "boat-tour", "cruise", "water-park", "recreation", "swimming"],
     "spiritual": ["spiritual", "pagoda", "temple"],
     "photography": ["photography", "viewpoint"],
-    "wellness": ["wellness", "spa", "healthy-food", "eco-resort"],
+    "wellness": ["wellness", "spa", "healthy-food", "eco-resort", "relaxation"],
     "nightlife": ["nightlife", "walking-street"],
-    "shopping": ["shopping", "market"]
+    "shopping": ["shopping", "market", "shopping-mall"]
   },
 
   "interestTypes": {
@@ -43,10 +43,10 @@
   "groupTags": {
     "solo": ["social", "hostel", "walking-tour", "walking-street", "local-food"],
     "couple": ["scenic", "quiet", "romantic", "viewpoint", "lake-view", "spa"],
-    "friends": ["adventure", "nightlife", "group-activity", "hiking", "boat-tour", "amusement-park", "entertainment"],
-    "family": ["family-friendly", "family-dining", "spacious", "easy"],
-    "children": ["park", "farm", "animal-farm", "aquarium", "interactive-museum", "amusement-park", "family-friendly", "puppy"],
-    "seniors": ["culture", "heritage", "garden", "flower-garden", "cable-car", "museum"],
+    "friends": ["adventure", "nightlife", "group-activity", "group-friendly", "team-building", "hiking", "boat-tour", "amusement-park", "entertainment", "recreation", "water-park"],
+    "family": ["family-friendly", "family-dining", "spacious", "easy", "group-friendly", "recreation", "park", "water-park", "lake", "garden", "flower-garden", "sightseeing"],
+    "children": ["park", "farm", "animal-farm", "aquarium", "interactive-museum", "amusement-park", "family-friendly", "puppy", "water-park", "swimming", "garden", "flower-garden"],
+    "seniors": ["culture", "heritage", "garden", "flower-garden", "cable-car", "museum", "relaxation", "lake-view", "lake", "sightseeing"],
     "pets": ["outdoor", "park", "pet-friendly"]
   }
 }

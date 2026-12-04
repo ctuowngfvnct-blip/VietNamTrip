@@ -91,6 +91,22 @@ describe("interestMatch (I)", () => {
         const poi = makePoi({ tags: ["Nature"] });
         expect(interestMatch(poi, ["NATURE", "nature"], config)).toBe(1);
     });
+
+    it("matches real dataset tags from pois.json across provinces", () => {
+        const eco = makePoi({ tags: ["ecological-tourism", "stream"] });
+        const museum = makePoi({ tags: ["ethnic-culture", "exhibition"] });
+        const resort = makePoi({ tags: ["relaxation"] });
+        expect(interestMatch(eco, ["nature"], config)).toBe(1);
+        expect(interestMatch(museum, ["culture"], config)).toBe(1);
+        expect(interestMatch(resort, ["wellness"], config)).toBe(1);
+        expect(groupFit(makePoi({ tags: ["group-friendly", "team-building"] }), ["friends"], config)).toBe(1);
+    });
+
+    it("ignores null items in tags, interests, and groupTypes", () => {
+        const poi = makePoi({ tags: [null, "nature"] });
+        expect(interestMatch(poi, [null, "nature"], config)).toBe(1);
+        expect(groupFit(poi, [null], config)).toBe(config.neutral.group);
+    });
 });
 
 describe("groupFit (G)", () => {

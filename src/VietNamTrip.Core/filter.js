@@ -59,7 +59,7 @@ export function findMissingFields(poi) {
     if (!POI_TYPES.includes(poi.type)) missing.push("type");
     if (typeof poi.lat !== "number" || !Number.isFinite(poi.lat)) missing.push("lat");
     if (typeof poi.lon !== "number" || !Number.isFinite(poi.lon)) missing.push("lon");
-    if (poi.opening_hours === null || typeof poi.opening_hours !== "object") {
+    if (poi.opening_hours === null || typeof poi.opening_hours !== "object" || Array.isArray(poi.opening_hours)) {
         missing.push("opening_hours");
     }
     if (!isNonNegativeNumber(poi.price_vnd)) missing.push("price_vnd");
@@ -81,7 +81,11 @@ export function findMissingFields(poi) {
 
 function normalizeList(list) {
     if (!Array.isArray(list)) return [];
-    return list.map((item) => String(item).trim().toLowerCase()).filter(Boolean);
+    return list.filter((item) => item != null).map((item) => String(item).trim().toLowerCase()).filter(Boolean);
+}
+
+function asArray(value) {
+    return Array.isArray(value) ? value : [];
 }
 
 function normalizeProfile(profile) {
@@ -92,9 +96,9 @@ function normalizeProfile(profile) {
     return {
         // Throws when startDate or days are invalid.
         tripDays: new Set(tripWeekdayKeys(profile.startDate, profile.days)),
-        provinceIds: new Set(profile.provinceIds ?? []),
-        mustAvoid: new Set(profile.mustAvoid ?? []),
-        mustVisit: profile.mustVisit ?? [],
+        provinceIds: new Set(asArray(profile.provinceIds)),
+        mustAvoid: new Set(asArray(profile.mustAvoid)),
+        mustVisit: asArray(profile.mustVisit),
         groups: new Set(normalizeList(profile.groupTypes)),
         accessibility: new Set(normalizeList(profile.accessibility)),
         allergies: normalizeList(profile.allergies),
@@ -126,36 +130,24 @@ function hasAnyTag(tags, wanted) {
     return wanted.some((tag) => tags.includes(tag));
 }
 
-// Reasons of one POI that already has all mandatory fields.
-function collectReasons(poi, p) {
+function collectDietaryReasons(poi, tags, p) {
+    if (poi.type !== "restaurant") return [];
     const reasons = [];
-    const tags = normalizeList(poi.tags);
-
-    if (!p.provinceIds.has(poi.province_id)) {
-        reasons.push({ code: "WRONG_PROVINCE" });
-    }
-
-    if (p.mustAvoid.has(poi.id)) {
-        reasons.push({ code: "MUST_AVOID" });
-    }
-
-    const hoursProblem = checkOpeningHours(poi, p.tripDays);
-    if (hoursProblem) reasons.push(hoursProblem);
-
-    if (poi.type === "restaurant") {
-        for (const allergen of p.allergies) {
-            if (!tags.includes(ALLERGY_SAFE_PREFIX + allergen)) {
-                reasons.push({ code: "ALLERGY_UNCONFIRMED", allergen });
-            }
-        }
-        for (const diet of p.dietary) {
-            if (!tags.includes(DIET_TAGS[diet] ?? diet)) {
-                reasons.push({ code: "DIET_UNCONFIRMED", diet });
-            }
+    for (const allergen of p.allergies) {
+        if (!tags.includes(ALLERGY_SAFE_PREFIX + allergen)) {
+            reasons.push({ code: "ALLERGY_UNCONFIRMED", allergen });
         }
     }
+    for (const diet of p.dietary) {
+        if (!tags.includes(DIET_TAGS[diet] ?? diet)) {
+            reasons.push({ code: "DIET_UNCONFIRMED", diet });
+        }
+    }
+    return reasons;
+}
 
-    // Accessibility (Q11). "hard" difficulty is out for anyone who cannot walk freely.
+function collectSafetyReasons(poi, tags, p) {
+    const reasons = [];
     const limitedMobility = ["wheelchair", "limited-walking", "stroller"].some((need) =>
         p.accessibility.has(need)
     );
@@ -165,71 +157,61 @@ function collectReasons(poi, p) {
     if (p.accessibility.has("wheelchair") && hasAnyTag(tags, ROUGH_TERRAIN_TAGS)) {
         reasons.push({ code: "ACCESSIBILITY", detail: "steep-or-stairs" });
     }
-
-    // Group safety (BR 5.2, 11.11). When several groups apply, every rule applies.
     if (p.groups.has("children") && hasAnyTag(tags, HIGH_RISK_TAGS)) {
         reasons.push({ code: "CHILD_SAFETY" });
     }
-    if (p.groups.has("seniors")) {
-        if (
-            poi.difficulty === "hard" ||
-            hasAnyTag(tags, HIGH_RISK_TAGS) ||
-            hasAnyTag(tags, ROUGH_TERRAIN_TAGS)
-        ) {
-            reasons.push({ code: "SENIOR_SAFETY" });
-        }
+    if (
+        p.groups.has("seniors") &&
+        (poi.difficulty === "hard" || hasAnyTag(tags, HIGH_RISK_TAGS) || hasAnyTag(tags, ROUGH_TERRAIN_TAGS))
+    ) {
+        reasons.push({ code: "SENIOR_SAFETY" });
     }
-    if (p.groups.has("pets") && PET_RULE_TYPES.includes(poi.type)) {
-        if (!tags.includes(PET_FRIENDLY_TAG)) reasons.push({ code: "PET_UNFRIENDLY" });
+    if (p.groups.has("pets") && PET_RULE_TYPES.includes(poi.type) && !tags.includes(PET_FRIENDLY_TAG)) {
+        reasons.push({ code: "PET_UNFRIENDLY" });
     }
-
     return reasons;
 }
 
-export function filterPois(pois, profile) {
-    if (!Array.isArray(pois)) {
-        throw new TypeError("filterPois: pois must be an array");
-    }
+// Reasons of one POI that already has all mandatory fields.
+function collectReasons(poi, p) {
+    const reasons = [];
+    const tags = normalizeList(poi.tags);
+    if (!p.provinceIds.has(poi.province_id)) reasons.push({ code: "WRONG_PROVINCE" });
+    if (p.mustAvoid.has(poi.id)) reasons.push({ code: "MUST_AVOID" });
+    const hoursProblem = checkOpeningHours(poi, p.tripDays);
+    if (hoursProblem) reasons.push(hoursProblem);
+    return [...reasons, ...collectDietaryReasons(poi, tags, p), ...collectSafetyReasons(poi, tags, p)];
+}
 
+function collectMustVisitWarnings(mustVisit, rejected, pois) {
+    const warnings = [];
+    const rejectedById = new Map(rejected.map((entry) => [entry.poiId, entry]));
+    const knownIds = new Set(pois.map((poi) => poi?.id));
+    for (const id of mustVisit) {
+        if (rejectedById.has(id)) {
+            warnings.push({ code: "MUST_VISIT_DROPPED", poiId: id, reasons: rejectedById.get(id).reasons });
+        } else if (!knownIds.has(id)) {
+            warnings.push({ code: "MUST_VISIT_NOT_FOUND", poiId: id });
+        }
+    }
+    return warnings;
+}
+
+export function filterPois(pois, profile) {
+    if (!Array.isArray(pois)) throw new TypeError("filterPois: pois must be an array");
     const p = normalizeProfile(profile);
     const validPois = [];
     const rejected = [];
 
     for (const poi of pois) {
         const missing = poi && typeof poi === "object" ? findMissingFields(poi) : ["id"];
-
         // Without mandatory fields the other rules cannot be evaluated (BR 7.1).
-        const reasons =
-            missing.length > 0
-                ? [{ code: "MISSING_FIELD", fields: missing }]
-                : collectReasons(poi, p);
-
-        if (reasons.length === 0) {
-            validPois.push(poi);
-        } else {
-            rejected.push({ poiId: poi?.id ?? null, reasons });
-        }
+        const reasons = missing.length > 0 ? [{ code: "MISSING_FIELD", fields: missing }] : collectReasons(poi, p);
+        if (reasons.length === 0) validPois.push(poi);
+        else rejected.push({ poiId: poi?.id ?? null, reasons });
     }
-
     // BR 8.1: pinned POIs are kept unless a hard constraint makes them impossible.
-    // If one is dropped, the user must be told which one and why.
-    const warnings = [];
-    const rejectedById = new Map(rejected.map((entry) => [entry.poiId, entry]));
-    const knownIds = new Set(pois.map((poi) => poi?.id));
-
-    for (const id of p.mustVisit) {
-        if (rejectedById.has(id)) {
-            warnings.push({
-                code: "MUST_VISIT_DROPPED",
-                poiId: id,
-                reasons: rejectedById.get(id).reasons
-            });
-        } else if (!knownIds.has(id)) {
-            warnings.push({ code: "MUST_VISIT_NOT_FOUND", poiId: id });
-        }
-    }
-
-    return { validPois, rejected, warnings };
+    return { validPois, rejected, warnings: collectMustVisitWarnings(p.mustVisit, rejected, pois) };
 }
 
 // Pipeline step wrapper (docs/spec.md, section 9).
