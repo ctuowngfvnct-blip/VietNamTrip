@@ -6,6 +6,7 @@ import { FilterStep } from "./filter.js";
 import { ScoreStep } from "./score.js";
 import { KnapsackSelector } from "./knapsackSelector.js";
 import { createRepositories } from "./repository.js";
+import { createFullPipelineSteps} from "./pipelineSteps.js";
 
 /**
  * @typedef {Object} PipelineContext
@@ -104,12 +105,7 @@ export class TripPlannerFacade {
         this.edgeRepo = options.edgeRepo ?? defaults?.edgeRepo ?? null;
         this.steps = Array.isArray(options.steps)
             ? [...options.steps]
-            : [
-                new FilterStep(),
-                new ScoreStep(),
-                new KnapsackSelector()
-                // Giai đoạn 4 (khi A hoàn thành): thêm GroupStep, OrderStep, ScheduleStep, AttachStep, ValidateStep tại đây
-            ];
+            : createFullPipelineSteps()
     }
 
     /**

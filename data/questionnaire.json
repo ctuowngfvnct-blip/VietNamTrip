@@ -22,7 +22,7 @@
     "profile_field": "budgetVnd",
     "min": 500000,
     "max": 100000000,
-    "default": 3000000
+    "default": 6000000
   },
   {
     "id": "Q3",
