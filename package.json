@@ -8,7 +8,8 @@
  "scripts": {
   "start": "node src/VietNamTrip.Api/server.js",
   "test": "vitest run",
-  "validate:data": "node scripts/validate-data.js"
+  "validate:data": "node scripts/validate-data.js",
+  "e2e": "node scripts/run-e2e.js"
  },
  "dependencies": {
   "express": "^5.3.0"

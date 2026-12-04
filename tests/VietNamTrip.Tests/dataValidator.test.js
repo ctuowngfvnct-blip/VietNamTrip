@@ -142,13 +142,7 @@ describe("validateData: toạ độ (BR-11.3)", () => {
 });
 
 describe("validateData: giá (BR-11.3)", () => {
-    it("chấp nhận khi price_vnd = 0", () => {
-        const data = makeData();
-        data.pois[0].price_vnd = 0;
-        expect(codes(run(data).errors)).not.toContain("BAD_PRICE");
-    });
-
-    it.each([-5000, "120000", NaN])("báo lỗi khi price_vnd = %s", (value) => {
+    it.each([0, -5000, "120000", NaN])("báo lỗi khi price_vnd = %s", (value) => {
         const data = makeData();
         data.pois[0].price_vnd = value;
         expect(codes(run(data).errors)).toContain("BAD_PRICE");
@@ -256,16 +250,12 @@ describe("validateData: cạnh (edges)", () => {
         expect(codes(run(data).errors)).toContain("EDGE_CONFLICT");
     });
 
-    it("chỉ cảnh báo khi minutes, km hoặc cost_vnd chưa biết (null)", () => {
+    it("báo lỗi khi cạnh nối POI với chính nó hoặc có số âm", () => {
         const data = makeData();
-        data.edges[0].minutes = null;
-        data.edges[0].km = null;
-        data.edges[0].cost_vnd = null;
-
-        const result = run(data);
-
-        expect(result.errors).toEqual([]);
-        expect(codes(result.warnings)).toContain("NULL_VALUE");
+        data.edges.push({ from: "puppy_farm", to: "puppy_farm", minutes: -1, km: 1, cost_vnd: 0 });
+        const found = codes(run(data).errors);
+        expect(found).toContain("SELF_EDGE");
+        expect(found).toContain("BAD_VALUE");
     });
 });
 
@@ -420,6 +410,46 @@ describe("hàm phụ", () => {
     });
 });
 
+describe("validateData: questionnaire.json", () => {
+    function makeQuestion(overrides = {}) {
+        return {
+            id: "Q6",
+            step: 6,
+            title: "Nhịp độ chuyến đi?",
+            type: "single_select",
+            required: true,
+            profile_field: "pace",
+            default: "balanced",
+            options: [
+                { value: "relaxed", label: "Thong thả" },
+                { value: "balanced", label: "Cân bằng" }
+            ],
+            ...overrides
+        };
+    }
+
+    it("chấp nhận questionnaire hợp lệ", () => {
+        const data = { ...makeData(), questionnaire: [makeQuestion()] };
+        const result = run(data, { fileExists: () => true });
+        expect(result.errors).toEqual([]);
+        expect(result.warnings).toEqual([]);
+    });
+
+    it("báo lỗi khi questionnaire sai type, thiếu options hoặc trùng id", () => {
+        const data = {
+            ...makeData(),
+            questionnaire: [
+                makeQuestion({ id: "Q1", type: "invalid_type", profile_field: "unknown_field" }),
+                makeQuestion({ id: "Q1", type: "single_select", options: [] })
+            ]
+        };
+        const result = run(data);
+        expect(codes(result.errors)).toContain("BAD_TYPE");
+        expect(codes(result.errors)).toContain("BAD_VALUE");
+        expect(codes(result.errors)).toContain("DUPLICATE_ID");
+    });
+});
+
 describe("dữ liệu thật trong data/", () => {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
     const read = (name) => {
@@ -427,17 +457,19 @@ describe("dữ liệu thật trong data/", () => {
         return fs.existsSync(full) ? JSON.parse(fs.readFileSync(full, "utf8")) : null;
     };
 
-    it("không có lỗi (cảnh báo thì được)", () => {
+    it("không có lỗi và không có cảnh báo ở chế độ strict", () => {
         const result = validateData(
             {
                 provinces: read("provinces.json"),
                 pois: read("pois.json"),
                 edges: read("edges.json"),
                 context: read("context.json"),
-                boundaries: read("boundaries.geojson")
+                boundaries: read("boundaries.geojson"),
+                questionnaire: read("questionnaire.json")
             },
-            { today: new Date(), fileExists: (p) => fs.existsSync(path.join(root, p)) }
+            { today: new Date(), strict: true, fileExists: (p) => fs.existsSync(path.join(root, p)) }
         );
         expect(result.errors).toEqual([]);
+        expect(result.warnings).toEqual([]);
     });
 });

@@ -2,21 +2,40 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createApp } from "../../src/VietNamTrip.Api/app.js";
 import { loadDataStore } from "../../src/VietNamTrip.Api/dataStore.js";
 
+const DAILY_HOURS = Object.fromEntries(
+    ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, "07:00-18:00"])
+);
+
 // Dữ liệu giả, để test không hỏng mỗi khi nhóm sửa dữ liệu thật.
 const store = {
     provinces: [{ id: "lam_dong" }, { id: "ninh_binh" }],
     pois: [
-        { id: "a", province_id: "lam_dong", type: "attraction" },
+        {
+            id: "a",
+            name: "Điểm A",
+            province_id: "lam_dong",
+            type: "attraction",
+            lat: 11.9,
+            lon: 108.4,
+            opening_hours: DAILY_HOURS,
+            visit_minutes: { short: 60, long: 90 },
+            price_vnd: 50000,
+            tags: ["nature", "outdoor"],
+            difficulty: "easy",
+            popularity: 0.8,
+            last_verified: "2026-11-20"
+        },
         { id: "b", province_id: "lam_dong", type: "lodging" },
         { id: "c", province_id: "ninh_binh", type: "attraction" }
     ],
-    edges: [{ from: "a", to: "b" }],
+    edges: [{ from: "a", to: "b", minutes: 10, km: 5, cost_vnd: 0 }],
     context: [
         { province_id: "lam_dong", month: 1 },
         { province_id: "lam_dong", month: 2 },
         { province_id: "ninh_binh", month: 1 }
     ],
-    boundaries: [{ type: "FeatureCollection", features: [] }]
+    boundaries: [{ type: "FeatureCollection", features: [] }],
+    questionnaire: [{ id: "Q1", step: 1, title: "Số ngày", type: "trip_dates", required: true, profile_field: ["days", "startDate"] }]
 };
 
 let server;
@@ -50,7 +69,8 @@ describe("API", () => {
         ["/api/provinces", store.provinces],
         ["/api/provinces/lam_dong", { id: "lam_dong" }],
         ["/api/edges", store.edges],
-        ["/api/boundaries", store.boundaries]
+        ["/api/boundaries", store.boundaries],
+        ["/api/questionnaire", store.questionnaire]
     ])("GET %s", async (url, expected) => {
         expect(await getJson(url)).toEqual(expected);
     });
@@ -91,6 +111,7 @@ describe("file tĩnh", () => {
     // Các đường mà trang web đang cần.
     it.each([
         "/",
+        "/planner.html",
         "/map.js",
         "/data/boundaries.geojson",
         "/picture/hanoi.webp",
@@ -111,6 +132,41 @@ describe("file tĩnh", () => {
         "/picture/%2e%2e%2fpackage.json"
     ])("không tải được %s", async (url) => {
         expect((await get(url)).ok).toBe(false);
+    });
+    it("POST /api/plan chạy pipeline và kiểm tra đầu vào", async () => {
+        const okRes = await fetch(base + "/api/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                days: 1,
+                startDate: "2026-12-10",
+                budgetVnd: 1000000,
+                provinceIds: ["lam_dong"],
+                interests: ["nature"],
+                groupTypes: ["friends"],
+                headcount: 2,
+                pace: "balanced"
+            })
+        });
+        expect(okRes.status).toBe(200);
+        const body = await okRes.json();
+        expect(body.ok).toBe(true);
+        expect(body.selected.map((p) => p.id)).toEqual(["a"]);
+        expect(body.scores.a).toBeGreaterThan(0);
+
+        const badRes = await fetch(base + "/api/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ provinceIds: [] })
+        });
+        expect(badRes.status).toBe(400);
+
+        const unknownRes = await fetch(base + "/api/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ provinceIds: ["khong_co"] })
+        });
+        expect(unknownRes.status).toBe(404);
     });
 });
 

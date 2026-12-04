@@ -12,6 +12,7 @@ import { createRepositories } from "./repository.js";
  * @property {Object} profile
  * @property {Object[]} pois
  * @property {Object[]} contextRecords
+ * @property {Object[]} [edges]
  * @property {Object[]} [validPois]
  * @property {Object[]} [rejected]
  * @property {Object[]} [warnings]
@@ -19,6 +20,11 @@ import { createRepositories } from "./repository.js";
  * @property {Map<string, Object>} [scoreDetails]
  * @property {Object[]} [selected]
  * @property {Object} [selectionMeta]
+ * @property {Object[][]} [days]
+ * @property {Object[][]} [orderedDays]
+ * @property {Object[][]} [scheduledDays]
+ * @property {Object} [plan]
+ * @property {Object} [validation]
  * @property {string} [error]
  * @property {string} [errorReason]
  */
@@ -52,7 +58,10 @@ function buildResult(ctx, status) {
         selectionMeta: ctx.selectionMeta ?? null,
         warnings: collectWarnings(ctx),
         ...(ctx.days !== undefined && { days: ctx.days }),
-        ...(ctx.plan !== undefined && { plan: ctx.plan })
+        ...(ctx.orderedDays !== undefined && { orderedDays: ctx.orderedDays }),
+        ...(ctx.scheduledDays !== undefined && { scheduledDays: ctx.scheduledDays }),
+        ...(ctx.plan !== undefined && { plan: ctx.plan }),
+        ...(ctx.validation !== undefined && { validation: ctx.validation })
     };
 }
 
@@ -80,6 +89,7 @@ export class TripPlannerFacade {
      * @param {import("./repository.js").IPoiRepository} [options.poiRepo]
      * @param {import("./repository.js").IProvinceRepository} [options.provinceRepo]
      * @param {import("./repository.js").JsonContextRepository} [options.contextRepo]
+     * @param {import("./repository.js").IEdgeRepository} [options.edgeRepo]
      * @param {Step[]} [options.steps]
      */
     constructor(options = {}) {
@@ -91,9 +101,15 @@ export class TripPlannerFacade {
         this.provinceRepo = options.provinceRepo ?? defaults.provinceRepo;
         this.poiRepo = options.poiRepo ?? defaults.poiRepo;
         this.contextRepo = options.contextRepo ?? defaults.contextRepo;
+        this.edgeRepo = options.edgeRepo ?? defaults?.edgeRepo ?? null;
         this.steps = Array.isArray(options.steps)
             ? [...options.steps]
-            : [new FilterStep(), new ScoreStep(), new KnapsackSelector()];
+            : [
+                new FilterStep(),
+                new ScoreStep(),
+                new KnapsackSelector()
+                // Giai đoạn 4 (khi A hoàn thành): thêm GroupStep, OrderStep, ScheduleStep, AttachStep, ValidateStep tại đây
+            ];
     }
 
     /**
@@ -124,11 +140,16 @@ export class TripPlannerFacade {
             typeof this.contextRepo?.findContextByProvinces === "function"
                 ? this.contextRepo.findContextByProvinces(provinceIds)
                 : [];
+        const edges =
+            typeof this.edgeRepo?.findByPoiIds === "function"
+                ? this.edgeRepo.findByPoiIds(pois.map((p) => p.id))
+                : [];
 
         let ctx = {
             profile,
             pois,
             contextRecords,
+            edges,
             warnings: []
         };
 

@@ -40,6 +40,15 @@ export const DEFAULT_DATA_DIR = fileURLToPath(new URL("../../data", import.meta.
  */
 
 /**
+ * @typedef {Object} Edge
+ * @property {string} from
+ * @property {string} to
+ * @property {number} minutes
+ * @property {number} km
+ * @property {number} cost_vnd
+ */
+
+/**
  * Giao diện kho dữ liệu tỉnh (IProvinceRepository).
  * @interface
  */
@@ -168,6 +177,25 @@ export class JsonPoiRepository extends IPoiRepository {
     }
 }
 
+/**
+ * Giao diện kho dữ liệu cạnh di chuyển giữa các POI (IEdgeRepository).
+ * @interface
+ */
+export class IEdgeRepository {
+    /** @returns {Edge[]} */
+    findAll() {
+        throw new Error("IEdgeRepository.findAll() chưa được cài đặt");
+    }
+
+    /**
+     * @param {string[]} poiIds
+     * @returns {Edge[]}
+     */
+    findByPoiIds(poiIds) {
+        throw new Error("IEdgeRepository.findByPoiIds() chưa được cài đặt");
+    }
+}
+
 /** Đọc dữ liệu thời tiết/mùa vụ theo tỉnh và tháng từ data/context.json cho ScoreStep. */
 export class JsonContextRepository {
     /** @param {string|ContextRecord[]} [source] */
@@ -191,6 +219,31 @@ export class JsonContextRepository {
     }
 }
 
+/** Đọc danh sách cạnh di chuyển từ data/edges.json cho các bước Group/Order/Schedule. */
+export class JsonEdgeRepository extends IEdgeRepository {
+    /** @param {string|Edge[]} [source] */
+    constructor(source = path.join(DEFAULT_DATA_DIR, "edges.json")) {
+        super();
+        this._source = new JsonArraySource(source);
+    }
+
+    /** @returns {Edge[]} */
+    findAll() {
+        return [...this._source._getAll()];
+    }
+
+    /**
+     * Trả về các cạnh có cả hai đầu nằm trong danh sách poiIds.
+     * @param {string[]} poiIds
+     * @returns {Edge[]}
+     */
+    findByPoiIds(poiIds) {
+        const wanted = normalizeIdSet(poiIds);
+        if (wanted.size === 0) return [];
+        return this._source._getAll().filter((edge) => wanted.has(edge.from) && wanted.has(edge.to));
+    }
+}
+
 /**
  * Tạo trọn bộ repository đọc từ một thư mục dữ liệu (mặc định là data/).
  * @param {string} [dataDir]
@@ -199,6 +252,7 @@ export function createRepositories(dataDir = DEFAULT_DATA_DIR) {
     return {
         provinceRepo: new JsonProvinceRepository(path.join(dataDir, "provinces.json")),
         poiRepo: new JsonPoiRepository(path.join(dataDir, "pois.json")),
-        contextRepo: new JsonContextRepository(path.join(dataDir, "context.json"))
+        contextRepo: new JsonContextRepository(path.join(dataDir, "context.json")),
+        edgeRepo: new JsonEdgeRepository(path.join(dataDir, "edges.json"))
     };
 }

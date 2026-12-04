@@ -8,7 +8,8 @@ const FILES = {
     pois: "pois.json",
     edges: "edges.json",
     context: "context.json",
-    boundaries: "boundaries.geojson"
+    boundaries: "boundaries.geojson",
+    questionnaire: "questionnaire.json"
 };
 
 export function loadDataStore(dataDir) {

@@ -15,7 +15,8 @@ const files = {
     pois: "data/pois.json",
     edges: "data/edges.json",
     context: "data/context.json",
-    boundaries: "data/boundaries.geojson"
+    boundaries: "data/boundaries.geojson",
+    questionnaire: "data/questionnaire.json"
 };
 
 const data = {};

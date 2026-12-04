@@ -1,0 +1,98 @@
+[
+  {
+    "id": "Q1",
+    "step": 1,
+    "title": "Bạn dự định đi bao nhiêu ngày và bắt đầu từ ngày nào?",
+    "type": "trip_dates",
+    "required": true,
+    "profile_field": ["days", "startDate"],
+    "min": 1,
+    "max": 14,
+    "default": {
+      "days": 2,
+      "startDate": "2026-12-10"
+    }
+  },
+  {
+    "id": "Q2",
+    "step": 2,
+    "title": "Ngân sách tối đa cho chuyến đi là bao nhiêu (VND)?",
+    "type": "number",
+    "required": true,
+    "profile_field": "budgetVnd",
+    "min": 500000,
+    "max": 100000000,
+    "default": 3000000
+  },
+  {
+    "id": "Q3",
+    "step": 3,
+    "title": "Bạn muốn đi những tỉnh đã mở khoá nào?",
+    "type": "province_select",
+    "required": true,
+    "profile_field": "provinceIds",
+    "min": 1,
+    "max": 7,
+    "default": ["lam_dong"]
+  },
+  {
+    "id": "Q4",
+    "step": 4,
+    "title": "Bạn đi cùng ai và tổng cộng có mấy người?",
+    "type": "group_count",
+    "required": true,
+    "profile_field": ["groupTypes", "headcount"],
+    "min": 1,
+    "max": 20,
+    "default": {
+      "groupTypes": ["friends"],
+      "headcount": 2
+    },
+    "options": [
+      { "value": "solo", "label": "Đi một mình" },
+      { "value": "couple", "label": "Cặp đôi" },
+      { "value": "friends", "label": "Nhóm bạn" },
+      { "value": "family", "label": "Gia đình" },
+      { "value": "children", "label": "Có trẻ nhỏ" },
+      { "value": "seniors", "label": "Có người lớn tuổi" },
+      { "value": "pets", "label": "Mang theo thú cưng" }
+    ]
+  },
+  {
+    "id": "Q5",
+    "step": 5,
+    "title": "Sở thích chính của bạn là gì? (Chọn tối đa 3)",
+    "type": "multi_select",
+    "required": true,
+    "profile_field": "interests",
+    "min": 1,
+    "max_select": 3,
+    "default": ["nature", "culture"],
+    "options": [
+      { "value": "nature", "label": "Thiên nhiên" },
+      { "value": "culture", "label": "Văn hoá - Lịch sử" },
+      { "value": "food", "label": "Ẩm thực" },
+      { "value": "beach", "label": "Biển - Đảo" },
+      { "value": "adventure", "label": "Khám phá - Trải nghiệm" },
+      { "value": "spiritual", "label": "Tâm linh" },
+      { "value": "photography", "label": "Chụp ảnh" },
+      { "value": "wellness", "label": "Nghỉ dưỡng" },
+      { "value": "nightlife", "label": "Phố đêm" },
+      { "value": "shopping", "label": "Mua sắm - Chợ" }
+    ]
+  },
+  {
+    "id": "Q6",
+    "step": 6,
+    "title": "Nhịp độ chuyến đi bạn mong muốn?",
+    "type": "single_select",
+    "required": true,
+    "profile_field": "pace",
+    "default": "balanced",
+    "options": [
+      { "value": "relaxed", "label": "Thong thả (2-3 điểm/ngày)" },
+      { "value": "balanced", "label": "Cân bằng (3-4 điểm/ngày)" },
+      { "value": "packed", "label": "Dày đặc (5-6 điểm/ngày)" }
+    ]
+  }
+]
