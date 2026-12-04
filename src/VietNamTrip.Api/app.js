@@ -5,6 +5,13 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { loadDataStore } from "./dataStore.js";
 import { POI_TYPES } from "../VietNamTrip.Core/filter.js";
+import { TripPlannerFacade } from "../VietNamTrip.Core/facade.js";
+import {
+    JsonProvinceRepository,
+    JsonPoiRepository,
+    JsonContextRepository,
+    JsonEdgeRepository
+} from "../VietNamTrip.Core/repository.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -28,7 +35,15 @@ function toList(value) {
 
 export function createApp(store = loadDataStore(path.join(ROOT, "data"))) {
     const app = express();
+    app.use(express.json());
+
     const provinceIds = new Set(store.provinces.map((p) => p.id));
+    const planner = new TripPlannerFacade({
+        provinceRepo: new JsonProvinceRepository(store.provinces ?? []),
+        poiRepo: new JsonPoiRepository(store.pois ?? []),
+        contextRepo: new JsonContextRepository(store.context ?? []),
+        edgeRepo: new JsonEdgeRepository(store.edges ?? [])
+    });
 
     // ---------- file tĩnh ----------
     app.use(express.static(path.join(ROOT, "web")));
@@ -97,6 +112,30 @@ export function createApp(store = loadDataStore(path.join(ROOT, "data"))) {
     });
 
     app.get("/api/boundaries", (req, res) => res.json(store.boundaries));
+
+    app.get("/api/questionnaire", (req, res) => res.json(store.questionnaire ?? []));
+
+    app.post("/api/plan", (req, res) => {
+        const profile = req.body;
+        if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+            return res.status(400).json({ error: "Body phải là một JSON object TripProfile" });
+        }
+        if (!Array.isArray(profile.provinceIds) || profile.provinceIds.length === 0) {
+            return res.status(400).json({ error: "provinceIds phải là mảng chứa ít nhất 1 tỉnh" });
+        }
+        if (rejectUnknownProvince(res, profile.provinceIds)) return;
+
+        try {
+            const result = planner.plan(profile);
+            return res.json({
+                ...result,
+                scores: Object.fromEntries(result.scores ?? []),
+                scoreDetails: Object.fromEntries(result.scoreDetails ?? [])
+            });
+        } catch (err) {
+            return res.status(400).json({ error: err.message });
+        }
+    });
 
     // Mọi đường /api khác: trả lỗi dạng JSON.
     app.use("/api", (req, res) => res.status(404).json({ error: "Không có đường dẫn API này" }));

@@ -5,9 +5,11 @@ import path from "node:path";
 import {
     IProvinceRepository,
     IPoiRepository,
+    IEdgeRepository,
     JsonProvinceRepository,
     JsonPoiRepository,
     JsonContextRepository,
+    JsonEdgeRepository,
     createRepositories
 } from "../../src/VietNamTrip.Core/repository.js";
 
@@ -15,11 +17,14 @@ describe("Repository interfaces", () => {
     it("báo lỗi rõ ràng khi chưa cài đặt method trên interface", () => {
         const prov = new IProvinceRepository();
         const poi = new IPoiRepository();
+        const edge = new IEdgeRepository();
 
         expect(() => prov.findAll()).toThrow(/findAll/);
         expect(() => prov.findById("lam_dong")).toThrow(/findById/);
         expect(() => poi.findAll()).toThrow(/findAll/);
         expect(() => poi.findByProvinces(["lam_dong"])).toThrow(/findByProvinces/);
+        expect(() => edge.findAll()).toThrow(/findAll/);
+        expect(() => edge.findByPoiIds(["p1"])).toThrow(/findByPoiIds/);
     });
 });
 
@@ -62,6 +67,17 @@ describe("Json repositories với dữ liệu in-memory", () => {
         expect(repo.findContextByProvinces([])).toEqual([]);
     });
 
+    it("JsonEdgeRepository lọc cạnh theo tập POI", () => {
+        const repo = new JsonEdgeRepository([
+            { from: "p1", to: "p2", minutes: 10, km: 5, cost_vnd: 0 },
+            { from: "p2", to: "p3", minutes: 20, km: 10, cost_vnd: 0 }
+        ]);
+        expect(repo).toBeInstanceOf(IEdgeRepository);
+        expect(repo.findAll()).toHaveLength(2);
+        expect(repo.findByPoiIds(["p1", "p2"])).toHaveLength(1);
+        expect(repo.findByPoiIds([])).toEqual([]);
+    });
+
     it("trả về bản sao mảng ở findAll để tránh sửa nhầm cache", () => {
         const repo = new JsonProvinceRepository(provinces);
         const list = repo.findAll();
@@ -72,10 +88,11 @@ describe("Json repositories với dữ liệu in-memory", () => {
 
 describe("Json repositories đọc từ file", () => {
     it("createRepositories đọc được các file JSON thật trong data/", () => {
-        const { provinceRepo, poiRepo, contextRepo } = createRepositories();
+        const { provinceRepo, poiRepo, contextRepo, edgeRepo } = createRepositories();
         expect(provinceRepo.findAll().length).toBeGreaterThan(0);
         expect(poiRepo.findAll().length).toBeGreaterThan(0);
         expect(contextRepo.findAll().length).toBeGreaterThan(0);
+        expect(edgeRepo.findAll().length).toBeGreaterThan(0);
     });
 
     it("báo lỗi rõ khi file không tồn tại hoặc không phải mảng JSON", () => {

@@ -9,6 +9,13 @@ const POI_TYPES = [
 const TERRAINS = ["forest", "coast", "island", "delta", "mountain", "urban", "karst"];
 const DIFFICULTIES = ["easy", "moderate", "hard"];
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const QUESTIONNAIRE_TYPES = [
+    "trip_dates", "number", "province_select", "group_count", "multi_select", "single_select"
+];
+const PROFILE_FIELDS = [
+    "days", "startDate", "budgetVnd", "provinceIds", "groupTypes", "headcount", "interests", "pace"
+];
+const QUESTIONNAIRE_REQUIRED = ["id", "step", "title", "type", "required", "profile_field"];
 
 const PROVINCE_REQUIRED = [
     "id", "name", "terrain_primary", "map_color", "center", "bbox",
@@ -21,7 +28,7 @@ const POI_REQUIRED = [
 
 const ID_PATTERN = /^[a-z0-9_]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RANGES_PATTERN = /^\d{2}:\d{2}\s*-\s*\d{2}:\d{2}(\s*,\s*\d{2}:\d{2}\s*-\s*\d{2}:\d{2})*$/;
+const TIME_RANGES_PATTERN = /^\d{2}:\d{2}-\d{2}:\d{2}(,\d{2}:\d{2}-\d{2}:\d{2})*$/;
 
 const DUPLICATE_POI_METERS = 100;
 const STALE_DAYS = 365;
@@ -223,10 +230,9 @@ export function validateData(data, options = {}) {
 
             // Giá: BR-11.3, số dương.
             if ("price_vnd" in p) {
-                if (p.price_vnd === null) {
-                    soft("NULL_VALUE", where, "Chưa có giá (price_vnd).");
-                } else if (!isNum(p.price_vnd) || p.price_vnd < 0) {
-                error("BAD_PRICE", where, `price_vnd "${p.price_vnd}" phải là số không âm (VND).`);
+                if (p.price_vnd === null) soft("NULL_VALUE", where, "Chưa có giá (price_vnd).");
+                else if (!isNum(p.price_vnd) || p.price_vnd <= 0) {
+                    error("BAD_PRICE", where, `price_vnd "${p.price_vnd}" phải là số dương (VND).`);
                 }
             }
 
@@ -253,7 +259,7 @@ export function validateData(data, options = {}) {
                                 error("BAD_HOURS", where, `Giờ ${day} "${v}" sai dạng (ví dụ 07:00-17:00).`);
                             } else {
                                 for (const range of v.split(",")) {
-                                    const [from, to] = range.trim().split("-").map((part) => part.trim());
+                                    const [from, to] = range.split("-");
                                     const f = toMinutes(from);
                                     const t = toMinutes(to);
                                     if (f >= t || t > 24 * 60 || f < 0) {
@@ -331,9 +337,7 @@ export function validateData(data, options = {}) {
                 error("SELF_EDGE", where, `Cạnh nối "${e.from}" với chính nó.`);
             }
             for (const field of ["minutes", "km", "cost_vnd"]) {
-                if (field in e && e[field] === null) {
-                    soft("NULL_VALUE", where, `${field} chưa có dữ liệu.`);
-                } else if (field in e && !(isNum(e[field]) && e[field] >= 0)) {
+                if (field in e && !(isNum(e[field]) && e[field] >= 0)) {
                     error("BAD_VALUE", where, `${field} "${e[field]}" phải là số không âm.`);
                 }
             }
@@ -421,6 +425,68 @@ export function validateData(data, options = {}) {
                     error("BOUNDARY_ID_MISMATCH", "boundaries", `Tỉnh "${id}" không có ranh giới trong boundaries.geojson.`);
                 }
             }
+        }
+    }
+
+    // ---------- questionnaire ----------
+    if ("questionnaire" in data && data.questionnaire !== undefined) {
+        const questionnaire = data.questionnaire;
+        if (questionnaire === null) {
+            soft("FILE_MISSING", "questionnaire", 'Chưa có dữ liệu "questionnaire" nên bỏ qua phần kiểm tra này.');
+        } else if (!Array.isArray(questionnaire)) {
+            error("NOT_ARRAY", "questionnaire", '"questionnaire" phải là một mảng.');
+        } else {
+            const seenQuestions = new Set();
+            questionnaire.forEach((q, i) => {
+                const where = `questionnaire[${i}]${isStr(q?.id) ? ` (${q.id})` : ""}`;
+                if (!isObj(q)) {
+                    error("NOT_OBJECT", where, "Phần tử phải là object.");
+                    return;
+                }
+                for (const field of QUESTIONNAIRE_REQUIRED) {
+                    if (!(field in q)) error("MISSING_FIELD", where, `Thiếu trường bắt buộc "${field}".`);
+                }
+                if ("id" in q) {
+                    if (!isStr(q.id)) {
+                        error("BAD_ID", where, "id câu hỏi phải là chuỗi không rỗng.");
+                    } else if (seenQuestions.has(q.id)) {
+                        error("DUPLICATE_ID", where, `id câu hỏi "${q.id}" bị trùng.`);
+                    } else {
+                        seenQuestions.add(q.id);
+                    }
+                }
+                if ("step" in q && !(Number.isInteger(q.step) && q.step >= 1)) {
+                    error("BAD_VALUE", where, "step phải là số nguyên dương.");
+                }
+                if ("title" in q && !isStr(q.title)) {
+                    error("BAD_VALUE", where, "title phải là chuỗi không rỗng.");
+                }
+                if ("type" in q && !QUESTIONNAIRE_TYPES.includes(q.type)) {
+                    error("BAD_TYPE", where, `type "${q.type}" không hợp lệ (${QUESTIONNAIRE_TYPES.join(", ")}).`);
+                }
+                if ("required" in q && typeof q.required !== "boolean") {
+                    error("BAD_VALUE", where, "required phải là true hoặc false.");
+                }
+                if ("profile_field" in q) {
+                    const fields = Array.isArray(q.profile_field) ? q.profile_field : [q.profile_field];
+                    const ok = fields.length > 0 && fields.every((f) => isStr(f) && PROFILE_FIELDS.includes(f));
+                    if (!ok) {
+                        error("BAD_VALUE", where, `profile_field phải thuộc danh sách: ${PROFILE_FIELDS.join(", ")}.`);
+                    }
+                }
+                if (isNum(q.min) && isNum(q.max) && q.min > q.max) {
+                    error("BAD_VALUE", where, "min không được lớn hơn max.");
+                }
+                if (["single_select", "multi_select", "group_count"].includes(q.type)) {
+                    const optsOk =
+                        Array.isArray(q.options) &&
+                        q.options.length > 0 &&
+                        q.options.every((o) => isObj(o) && isStr(o.value) && isStr(o.label));
+                    if (!optsOk) {
+                        error("BAD_VALUE", where, "options phải là mảng { value, label } không rỗng.");
+                    }
+                }
+            });
         }
     }
 

@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { buildDefaultProfile } from "../../scripts/run-e2e.js";
 import {
     JsonProvinceRepository,
     JsonPoiRepository,
@@ -160,5 +164,38 @@ describe("TripPlannerFacade", () => {
         const facade = makeFacade({});
         expect(() => facade.plan(null)).toThrow(TypeError);
         expect(() => facade.addStep({})).toThrow(TypeError);
+    });
+
+    it("chạy được trên dữ liệu thật của đủ 7 tỉnh demo và truyền edges vào context", () => {
+        const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+        const questionnaire = JSON.parse(
+            fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8")
+        );
+
+        let receivedEdgesCount = 0;
+        const facade = new TripPlannerFacade().addStep({
+            run(ctx) {
+                receivedEdgesCount = Array.isArray(ctx.edges) ? ctx.edges.length : 0;
+                return ctx;
+            }
+        });
+
+        const demoProvinces = [
+            "lam_dong",
+            "thai_nguyen",
+            "bac_ninh",
+            "quang_ninh",
+            "ninh_binh",
+            "ho_chi_minh_city",
+            "can_tho"
+        ];
+
+        for (const provinceId of demoProvinces) {
+            const profile = buildDefaultProfile(questionnaire, { provinceIds: [provinceId] });
+            const result = facade.plan(profile);
+            expect(result.ok).toBe(true);
+            expect(result.selected.length).toBeGreaterThan(0);
+            expect(receivedEdgesCount).toBeGreaterThan(0);
+        }
     });
 });
