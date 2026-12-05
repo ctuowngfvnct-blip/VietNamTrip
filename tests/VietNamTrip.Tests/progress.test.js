@@ -1,3 +1,4 @@
+
 import {
     describe,
     it,
@@ -11,7 +12,8 @@ import {
     getUnlockedProvinceIds,
     completeProvince,
     saveProgress,
-    loadProgress
+    loadProgress,
+    loadExploredProgress
 } from "../../src/VietNamTrip.Core/progress.js";
 
 beforeEach(() => {
@@ -41,9 +43,11 @@ afterEach(() => {
 });
 
 const provinces = [
-    { id: "lam_dong", name: "Lâm Đồng" },
-    { id: "tuyen_quang", name: "Tuyên Quang" },
-    { id: "cao_bang", name: "Cao Bằng" }
+    { id: "lam_dong", name: "Lam Dong" },
+    { id: "thai_nguyen", name: "Thai Nguyen" },
+    { id: "bac_ninh", name: "Bac Ninh" },
+    { id: "quang_ninh", name: "Quang Ninh" },
+    { id: "ninh_binh", name: "Ninh Binh" }
 ];
 
 describe("Province Progress Tests", () => {
@@ -54,41 +58,59 @@ describe("Province Progress Tests", () => {
         expect(unlocked).toEqual(["lam_dong"]);
     });
 
-    it("should unlock Tuyen Quang after completing Lam Dong", () => {
+    it("should unlock Thai Nguyen after completing Lam Dong", () => {
         const unlocked = getUnlockedProvinceIds(
             provinces,
             ["lam_dong"]
         );
 
-        expect(unlocked).toEqual(["lam_dong", "tuyen_quang"]);
+        expect(unlocked).toEqual([
+            "lam_dong",
+            "thai_nguyen"
+        ]);
     });
 
-    it("should unlock Cao Bang after completing Tuyen Quang", () => {
+    it("should unlock Bac Ninh after completing Thai Nguyen", () => {
         const unlocked = getUnlockedProvinceIds(
             provinces,
-            ["lam_dong", "tuyen_quang"]
+            ["lam_dong", "thai_nguyen"]
         );
 
         expect(unlocked).toEqual([
             "lam_dong",
-            "tuyen_quang",
-            "cao_bang"
+            "thai_nguyen",
+            "bac_ninh"
+        ]);
+    });
+
+    it("should unlock all five provinces after completing the previous ones", () => {
+        const unlocked = getUnlockedProvinceIds(
+            provinces,
+            [
+                "lam_dong",
+                "thai_nguyen",
+                "bac_ninh",
+                "quang_ninh"
+            ]
+        );
+
+        expect(unlocked).toEqual([
+            "lam_dong",
+            "thai_nguyen",
+            "bac_ninh",
+            "quang_ninh",
+            "ninh_binh"
         ]);
     });
 
     it("should not unlock the next province before completing the current one", () => {
-        const unlocked = getUnlockedProvinceIds(
-            provinces,
-            []
-        );
+        const unlocked = getUnlockedProvinceIds(provinces, []);
 
         expect(unlocked).toEqual(["lam_dong"]);
     });
+
     it("should add a completed province", () => {
-        const completed = completeProvince(
-            "lam_dong",
-            []
-        );
+        const completed = completeProvince("lam_dong", []);
 
         expect(completed).toEqual(["lam_dong"]);
     });
@@ -103,7 +125,7 @@ describe("Province Progress Tests", () => {
     });
 
     it("should save and load completed provinces", () => {
-        const completed = ["lam_dong", "tuyen_quang"];
+        const completed = ["lam_dong", "thai_nguyen"];
 
         saveProgress(completed);
 
@@ -112,28 +134,37 @@ describe("Province Progress Tests", () => {
         expect(loaded).toEqual(completed);
     });
 
-    it("should return an empty array when no progress is saved", () => {
-        const loaded = loadProgress();
+    it("should save and load explored provinces", () => {
+        saveProgress(
+            ["lam_dong"],
+            ["lam_dong", "thai_nguyen"]
+        );
 
-        expect(loaded).toEqual([]);
+        expect(loadExploredProgress()).toEqual([
+            "lam_dong",
+            "thai_nguyen"
+        ]);
+    });
+
+    it("should return an empty array when no progress is saved", () => {
+        expect(loadProgress()).toEqual([]);
     });
 
     it("should return an empty array when saved data is invalid", () => {
-        localStorage.setItem("vietnamtrip_progress", "invalid-json");
+        localStorage.setItem(
+            "vietnamtrip_progress",
+            "invalid-json"
+        );
 
-        const loaded = loadProgress();
-
-        expect(loaded).toEqual([]);
+        expect(loadProgress()).toEqual([]);
     });
 
-    it("should return an empty array when saved data is not an array", () => {
+    it("should return an empty array when saved data has no completed provinces", () => {
         localStorage.setItem(
             "vietnamtrip_progress",
             JSON.stringify({ progress: "hello" })
         );
 
-        const loaded = loadProgress();
-
-        expect(loaded).toEqual([]);
+        expect(loadProgress()).toEqual([]);
     });
 });

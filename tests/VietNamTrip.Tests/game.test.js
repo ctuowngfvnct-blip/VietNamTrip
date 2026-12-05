@@ -1,3 +1,4 @@
+
 import {
     describe,
     it,
@@ -39,9 +40,11 @@ afterEach(() => {
 });
 
 const provinces = [
-    { id: "lam_dong", name: "Lâm Đồng" },
-    { id: "tuyen_quang", name: "Tuyên Quang" },
-    { id: "cao_bang", name: "Cao Bằng" }
+    { id: "lam_dong", name: "Lam Dong" },
+    { id: "thai_nguyen", name: "Thai Nguyen" },
+    { id: "bac_ninh", name: "Bac Ninh" },
+    { id: "quang_ninh", name: "Quang Ninh" },
+    { id: "ninh_binh", name: "Ninh Binh" }
 ];
 
 describe("Game Tests", () => {
@@ -56,7 +59,7 @@ describe("Game Tests", () => {
     });
 
     it("should not start a game for a locked province", () => {
-        const game = startGame(provinces, "tuyen_quang");
+        const game = startGame(provinces, "thai_nguyen");
 
         expect(game).toBeNull();
     });
@@ -77,8 +80,6 @@ describe("Game Tests", () => {
         const game = startGame(provinces, "lam_dong", 12345);
 
         const emptyIndex = game.puzzle.indexOf(0);
-
-    // Choose a tile that is not next to the empty tile
         const invalidIndex = (emptyIndex + 4) % 9;
 
         const updatedGame = playMove(game, invalidIndex);
@@ -90,19 +91,19 @@ describe("Game Tests", () => {
     it("should complete the province when the puzzle is solved", () => {
         const game = startGame(provinces, "lam_dong");
 
-    // Create a puzzle that needs only one move to solve
         game.puzzle = [1, 2, 3, 4, 5, 6, 7, 0, 8];
 
         const updatedGame = playMove(game, 8);
 
         expect(updatedGame.isSolved).toBe(true);
         expect(updatedGame.completedProvinceIds).toContain("lam_dong");
-        expect(updatedGame.unlockedProvinceIds).toContain("tuyen_quang");
+        expect(updatedGame.unlockedProvinceIds).toContain("thai_nguyen");
 
-    // Check whether progress was saved
-        expect(
-            JSON.parse(localStorage.getItem("vietnamtrip_progress"))
-        ).toContain("lam_dong");
+        const saved = JSON.parse(
+            localStorage.getItem("vietnamtrip_progress")
+        );
+
+        expect(saved.completedProvinceIds).toContain("lam_dong");
     });
 
     it("should not allow moves after the puzzle is solved", () => {
@@ -111,7 +112,6 @@ describe("Game Tests", () => {
         game.puzzle = [1, 2, 3, 4, 5, 6, 7, 0, 8];
 
         const solvedGame = playMove(game, 8);
-
         const updatedGame = playMove(solvedGame, 7);
 
         expect(updatedGame).toBe(solvedGame);
