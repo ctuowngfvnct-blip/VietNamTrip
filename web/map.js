@@ -1,194 +1,268 @@
-const map = L.map('map').setView([16.0, 106.0], 6);
 
-import { playMove } from '../src/VietNamTrip.Core/game.js';
-import { shufflePuzzle } from '../src/VietNamTrip.Core/puzzle.js';
-import { loadProgress } from '../src/VietNamTrip.Core/progress.js';
+import {
+    startGame,
+    playMove
+} from "../src/VietNamTrip.Core/game.js";
+
+import {
+    loadProgress,
+    loadExploredProgress
+} from "../src/VietNamTrip.Core/progress.js";
+
+const map = L.map("map").setView([16.0, 106.0], 6);
+
+const MAU_MAC_DINH = "#bdbdbd";
 
 let gameState = null;
 let tinhDangChoi = null;
-let danhSachTinh = [];   // thứ tự tỉnh, dùng cho việc mở khóa lần lượt
+let danhSachTinh = [];
+let lopBanDo = null;
+let lopTheoId = new Map();
 
-const MAU_TINH = {
-  lam_dong: '#708090',
-  tuyen_quang: '#708090',
-  cao_bang: '#708090',
-  lai_chau: '#708090',
-  lao_cai: '#708090',
-  thai_nguyen: '#056608',
-  dien_bien: '#708090',
-  lang_son: '#708090',
-  son_la: '#708090',
-  phu_tho: '#056608',
-  bac_ninh: '#ffcc00',
-  quang_ninh: '#0077BE',
-  ha_noi: '#ffa600',
-  hai_phong: '#0077BE',
-  hung_yen: '#ffcc00',
-  ninh_binh: '#918E85',
-  thanh_hoa: '#ffcc00',
-  nghe_an: '#708090',
-  ha_tinh: '#0077BE',
-  quang_tri: '#056608',
-  hue: '#0077BE',
-  da_nang: '#0077BE',
-  quang_ngai: '#0077BE',
-  gia_lai: '#708090',
-  dak_lak: '#708090',
-  khanh_hoa: '#0077BE',
-  dong_nai: '#056608',
-  tay_ninh: '#056608',
-  ho_chi_minh_city: '#ffa600',
-  dong_thap: '#ffcc00',
-  an_giang: '#ffcc00',
-  vinh_long: '#ffcc00',
-  can_tho: '#ffcc00',
-  ca_mau: '#0077BE'
-};
-const MAU_MAC_DINH = '#81c784';  // dùng khi tỉnh chưa có màu trong bảng
 
-fetch('../data/boundaries.geojson')
-  .then(res => res.json())
-  .then(data => {
-    // File là mảng nhiều FeatureCollection → gộp lại thành 1 mảng feature
-    const features = Array.isArray(data)
-      ? data.flatMap(fc => fc.features)
-      : data.features;
+// Load province data and map boundaries
+async function khoiTaoBanDo() {
+    try {
+        const [provinceResponse, boundaryResponse] = await Promise.all([
+            fetch("../data/provinces.json"),
+            fetch("../data/boundaries.geojson")
+        ]);
 
-    danhSachTinh = features.map(f => ({ id: f.properties.id, name: f.properties.name }));
+        if (!provinceResponse.ok || !boundaryResponse.ok) {
+            throw new Error("Không thể tải dữ liệu bản đồ.");
+        }
 
-    const provincesLayer = L.geoJSON(features, {
-      style: {
-        fillColor: '#bdbdbd',  // xám
-        fillOpacity: 1,
-        color: '#ffffff',      // viền trắng
-        weight: 1
-      },
+        const allProvinces = await provinceResponse.json();
+        const boundaryData = await boundaryResponse.json();
 
-      onEachFeature: (feature, layer) => {
-      // 1. Nhãn tên tỉnh
-      L.marker(viTriTenTinh(feature), {
-        icon: L.divIcon({
-        className: 'nhan-tinh',
-        html: feature.properties.name
-      }),
-      interactive: false
-      }).addTo(map);
+        // Only use the 5 demo provinces, preserving their order
+        danhSachTinh = allProvinces.filter(p => p.is_demo);
 
-      // 2. Bấm vào tỉnh → mở game
-      layer.on('click', () => moGame(feature, layer));
+        const features = Array.isArray(boundaryData)
+            ? boundaryData.flatMap(fc => fc.features)
+            : boundaryData.features;
 
-      if (loadProgress().includes(feature.properties.id)) moKhoa(feature.properties.id, layer);
+        const demoIds = new Set(danhSachTinh.map(p => p.id));
+
+        const demoFeatures = features.filter(
+            feature => demoIds.has(feature.properties.id)
+        );
+
+        const featureById = new Map(
+            demoFeatures.map(feature => [
+                feature.properties.id,
+                feature
+            ])
+        );
+
+        lopBanDo = L.geoJSON(features, {
+            style: feature => ({
+                fillColor: MAU_MAC_DINH,
+                fillOpacity: 1,
+                color: "#ffffff",
+                weight: 1
+            }),
+
+            onEachFeature: (feature, layer) => {
+                const id = feature.properties.id;
+                const province = danhSachTinh.find(p => p.id === id);
+
+                if (province) {
+                    lopTheoId.set(id, layer);
+
+                    L.marker(viTriTenTinh(feature), {
+                        icon: L.divIcon({
+                            className: "nhan-tinh",
+                            html: province.name
+                        }),
+                        interactive: false
+                    }).addTo(map);
+
+                    layer.on("click", () => moGame(province));
+                }
+            }
+        }).addTo(map);
+
+        map.fitBounds(lopBanDo.getBounds());
+
+        capNhatMauBanDo();
+
+    } catch (error) {
+        console.error("Lỗi khởi tạo bản đồ:", error);
+        alert("Không thể tải bản đồ. Vui lòng kiểm tra dữ liệu.");
     }
-    }).addTo(map);
+}
 
-    map.fitBounds(provincesLayer.getBounds());
-  });
 
+// Find a suitable position for province labels
 function viTriTenTinh(feature) {
-  let vung = feature;
+    let vung = feature;
 
-  if (feature.geometry.type === 'MultiPolygon') {
-    // Tách từng mảnh ra, chọn mảnh có diện tích lớn nhất
-    let lonNhat = null;
-    let dienTichMax = 0;
-    for (const toaDo of feature.geometry.coordinates) {
-      const manh = turf.polygon(toaDo);
-      const s = turf.area(manh);
-      if (s > dienTichMax) {
-        dienTichMax = s;
-        lonNhat = manh;
-      }
+    if (feature.geometry.type === "MultiPolygon") {
+        let lonNhat = null;
+        let dienTichMax = 0;
+
+        for (const toaDo of feature.geometry.coordinates) {
+            const manh = turf.polygon(toaDo);
+            const dienTich = turf.area(manh);
+
+            if (dienTich > dienTichMax) {
+                dienTichMax = dienTich;
+                lonNhat = manh;
+            }
+        }
+
+        vung = lonNhat;
     }
-    vung = lonNhat;
-  }
 
-  const [lng, lat] = turf.pointOnFeature(vung).geometry.coordinates;
-  return [lat, lng];  // Turf trả [lng, lat], Leaflet cần [lat, lng]
+    const [lng, lat] = turf.pointOnFeature(vung).geometry.coordinates;
+    return [lat, lng];
 }
 
-function moGame(feature, layer) {
-  console.log('Bấm vào:', feature.properties.id, feature.properties.name);
-  const id = feature.properties.id;
 
-  gameState = {
-    provinces: danhSachTinh,
-    provinceId: id,
-    puzzle: shufflePuzzle(seedNgauNhien()),
-    completedProvinceIds: loadProgress(),
-    unlockedProvinceIds: [],
-    isSolved: false
-  };
+// Update province colors using map_color
+function capNhatMauBanDo() {
+    const completed = loadProgress();
+    const unlocked = getUnlockedIds(completed);
+    const explored = loadExploredProgress();
 
-  tinhDangChoi = { id, layer, anh: `../picture/${id.replace(/_/g, '')}.webp` };
+    for (const province of danhSachTinh) {
+        const layer = lopTheoId.get(province.id);
 
-  document.getElementById('tieu-de').textContent = feature.properties.name;
-  veManhGhep();
-  document.getElementById('cua-so').classList.remove('an');
+        if (!layer) continue;
+
+        if (unlocked.includes(province.id)) {
+            layer.setStyle({
+                fillColor: province.map_color || MAU_MAC_DINH,
+                fillOpacity: 1,
+                color: explored.includes(province.id)
+                    ? "#333333"
+                    : "#ffffff",
+                weight: explored.includes(province.id) ? 2 : 1
+            });
+        } else {
+            layer.setStyle({
+                fillColor: MAU_MAC_DINH,
+                fillOpacity: 1,
+                color: "#ffffff",
+                weight: 1
+            });
+        }
+    }
 }
 
-// Seed cố định 12345 thì tỉnh nào cũng bị xáo giống hệt nhau
+
+// Get unlocked provinces
+function getUnlockedIds(completed) {
+    const unlocked = [];
+
+    if (danhSachTinh.length === 0) return unlocked;
+
+    unlocked.push(danhSachTinh[0].id);
+
+    for (let i = 1; i < danhSachTinh.length; i++) {
+        if (completed.includes(danhSachTinh[i - 1].id)) {
+            unlocked.push(danhSachTinh[i].id);
+        } else {
+            break;
+        }
+    }
+
+    return unlocked;
+}
+
+
+// Start puzzle for an unlocked province
+function moGame(province) {
+    const id = province.id;
+
+    gameState = startGame(
+        danhSachTinh,
+        id,
+        seedNgauNhien()
+    );
+
+    if (!gameState) {
+        alert("Tỉnh này chưa được mở khóa. Hãy hoàn thành puzzle tỉnh trước đó nhé!");
+        return;
+    }
+
+    tinhDangChoi = {
+        id,
+        province,
+        layer: lopTheoId.get(id),
+        anh: `../${province.puzzle_image}`
+    };
+
+    capNhatMauBanDo();
+
+    document.getElementById("tieu-de").textContent = province.name;
+
+    veManhGhep();
+
+    document.getElementById("cua-so").classList.remove("an");
+}
+
+
+// Generate a random puzzle seed
 function seedNgauNhien() {
-  return Math.floor(Math.random() * 2147483645) + 1;  // không được = 0
+    return Math.floor(Math.random() * 2147483645) + 1;
 }
 
-document.getElementById('nut-dong').onclick = () => {
-  document.getElementById('cua-so').classList.add('an');
+
+// Close puzzle modal
+document.getElementById("nut-dong").onclick = () => {
+    document.getElementById("cua-so").classList.add("an");
 };
 
-function moKhoa(id, layer) {
-  layer.setStyle({ fillColor: MAU_TINH[id] || MAU_MAC_DINH });
-}
 
-document.getElementById('nut-thang').onclick = () => {
-  if (!tinhDangChoi) return;
-  moKhoa(tinhDangChoi.id, tinhDangChoi.layer);
-  luuTienDo(tinhDangChoi.id);
-  document.getElementById('cua-so').classList.add('an');
-};
-
-function docTienDo() {
-  try { return JSON.parse(localStorage.getItem('tinhDaMo')) || []; }
-  catch { return []; }
-}
-
-function luuTienDo(id) {
-  const ds = docTienDo();
-  if (!ds.includes(id)) ds.push(id);
-  localStorage.setItem('tinhDaMo', JSON.stringify(ds));
-}
-
+// Draw puzzle tiles
 function veManhGhep() {
-  const khu = document.getElementById('khu-ghep');
-  khu.innerHTML = '';
+    const khu = document.getElementById("khu-ghep");
+    khu.innerHTML = "";
 
-  gameState.puzzle.forEach((giaTri, viTri) => {
-    const o = document.createElement('div');
-    o.className = 'manh';
+    gameState.puzzle.forEach((giaTri, viTri) => {
+        const o = document.createElement("div");
+        o.className = "manh";
 
-    if (giaTri === 0) {
-      o.classList.add('trong');
-    } else {
-      // Mảnh số giaTri thuộc hàng/cột nào trong ảnh gốc?
-      const hang = Math.floor((giaTri - 1) / 3);
-      const cot  = (giaTri - 1) % 3;
-      o.style.backgroundImage = `url(${tinhDangChoi.anh})`;
-      o.style.backgroundPosition = `${cot * 50}% ${hang * 50}%`;
-    }
+        if (giaTri === 0) {
+            o.classList.add("trong");
+        } else {
+            const hang = Math.floor((giaTri - 1) / 3);
+            const cot = (giaTri - 1) % 3;
 
-    o.onclick = () => bamManh(viTri);
-    khu.appendChild(o);
-  });
+            o.style.backgroundImage = `url("${tinhDangChoi.anh}")`;
+            o.style.backgroundPosition =
+                `${cot * 50}% ${hang * 50}%`;
+        }
+
+        o.onclick = () => bamManh(viTri);
+        khu.appendChild(o);
+    });
 }
 
+
+// Handle tile movement
 function bamManh(viTri) {
-  gameState = playMove(gameState, viTri);  // game.js lo hết: di chuyển, kiểm tra thắng, lưu
-  veManhGhep();
+    if (!gameState || gameState.isSolved) return;
 
-  if (gameState.isSolved) {
-    moKhoa(tinhDangChoi.id, tinhDangChoi.layer);
-    setTimeout(() => {
-      alert(`Chúc mừng! Bạn đã mở khóa ${document.getElementById('tieu-de').textContent}`);
-      document.getElementById('cua-so').classList.add('an');
-    }, 300);
-  }
+    gameState = playMove(gameState, viTri);
+
+    veManhGhep();
+
+    if (gameState.isSolved) {
+        capNhatMauBanDo();
+
+        setTimeout(() => {
+            alert(
+                `Chúc mừng! Bạn đã hoàn thành ${tinhDangChoi.province.name}!`
+            );
+
+            document.getElementById("cua-so").classList.add("an");
+        }, 300);
+    }
 }
+
+
+// Initialize the map
+khoiTaoBanDo();

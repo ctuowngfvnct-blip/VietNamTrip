@@ -37,7 +37,7 @@
       23.393308
     ],
     "puzzle_image": "picture/tuyenquang.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -58,7 +58,7 @@
       23.119536
     ],
     "puzzle_image": "picture/caobang.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -79,7 +79,7 @@
       22.812316
     ],
     "puzzle_image": "picture/laichau.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -100,7 +100,7 @@
       22.845533
     ],
     "puzzle_image": "picture/laocai.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -142,7 +142,7 @@
       22.54864
     ],
     "puzzle_image": "picture/dienbien.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -163,7 +163,7 @@
       22.460922
     ],
     "puzzle_image": "picture/langson.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -184,7 +184,7 @@
       22.030847
     ],
     "puzzle_image": "picture/sonla.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -205,7 +205,7 @@
       21.720641
     ],
     "puzzle_image": "picture/phutho.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -268,7 +268,7 @@
       21.384203
     ],
     "puzzle_image": "picture/hanoi.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -289,7 +289,7 @@
       21.234481
     ],
     "puzzle_image": "picture/haiphong.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -310,7 +310,7 @@
       21.007844
     ],
     "puzzle_image": "picture/hungyen.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -352,7 +352,7 @@
       20.670899
     ],
     "puzzle_image": "picture/thanhhoa.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -373,7 +373,7 @@
       19.997322
     ],
     "puzzle_image": "picture/nghean.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -394,7 +394,7 @@
       18.806728
     ],
     "puzzle_image": "picture/hatinh.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -415,7 +415,7 @@
       18.090919
     ],
     "puzzle_image": "picture/quangtri.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -436,7 +436,7 @@
       16.743931
     ],
     "puzzle_image": "picture/hue.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -457,7 +457,7 @@
       17.120279
     ],
     "puzzle_image": "picture/danang.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -478,7 +478,7 @@
       15.433333
     ],
     "puzzle_image": "picture/quangngai.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -499,7 +499,7 @@
       14.703668
     ],
     "puzzle_image": "picture/gialai.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -520,7 +520,7 @@
       13.695583
     ],
     "puzzle_image": "picture/daklak.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -541,7 +541,7 @@
       12.869092
     ],
     "puzzle_image": "picture/khanhhoa.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -562,7 +562,7 @@
       12.300009
     ],
     "puzzle_image": "picture/dongnai.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -583,7 +583,7 @@
       11.783892
     ],
     "puzzle_image": "picture/tayninh.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -604,7 +604,7 @@
       11.502677
     ],
     "puzzle_image": "picture/hochiminhcity.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -625,7 +625,7 @@
       10.974078
     ],
     "puzzle_image": "picture/dongthap.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -646,7 +646,7 @@
       10.963408
     ],
     "puzzle_image": "picture/angiang.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -667,7 +667,7 @@
       10.341755
     ],
     "puzzle_image": "picture/vinhlong.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -688,7 +688,7 @@
       10.326026
     ],
     "puzzle_image": "picture/cantho.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   },
@@ -709,7 +709,7 @@
       9.637633
     ],
     "puzzle_image": "picture/camau.webp",
-    "is_demo": true,
+    "is_demo": false,
     "source": "https://github.com/thanglequoc/vietnamese-provinces-database.git",
     "last_verified": "2026-10-18"
   }
