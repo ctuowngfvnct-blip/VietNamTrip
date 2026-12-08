@@ -1,11 +1,4 @@
-// Tạm hard-code 5 tỉnh demo, sau này đọc từ provinces.json (is_demo = true)
-const DEMO_PROVINCES = [
-  { id: "lam_dong", name: "Lâm Đồng" },
-  { id: "quang_ninh", name: "Quảng Ninh" },
-  { id: "ninh_binh", name: "Ninh Bình" },
-  { id: "thai_nguyen", name: "Thái Nguyên" },
-  { id: "bac_ninh", name: "Bắc Ninh" },
-];
+import { getUnlockedProvinceIds, loadProgress } from "../src/VietNamTrip.Core/progress.js";
 
 const QUESTIONS = [
   // Q1. Trip dates
@@ -145,7 +138,10 @@ function renderQuestion(q) {
   }
 
   if (q.type === "province_select") {
-    for (const p of DEMO_PROVINCES) {
+    if (AVAILABLE_PROVINCES.length === 0) {
+      box.appendChild(el("p", "No province unlocked yet. Solve a puzzle on the map first."));
+    }
+    for (const p of AVAILABLE_PROVINCES) {
       box.appendChild(makeCheckbox(q.profile_field, p.id, p.name));
     }
   }
@@ -181,6 +177,26 @@ function renderQuestion(q) {
   }
 
   return box;
+}
+
+let ALL_PROVINCES = [];
+let AVAILABLE_PROVINCES = [];
+
+try {
+  const provincesResponse = await fetch("/api/provinces");
+  ALL_PROVINCES = await provincesResponse.json();
+
+  // Thêm ?all=1 vào địa chỉ trang để xem mọi tỉnh khi thử nghiệm
+  const showAll = new URLSearchParams(location.search).has("all");
+  const unlockedIds = getUnlockedProvinceIds(ALL_PROVINCES, loadProgress());
+  AVAILABLE_PROVINCES = showAll
+    ? ALL_PROVINCES
+    : ALL_PROVINCES.filter((p) => unlockedIds.includes(p.id));
+  console.log("unlocked provinces:", unlockedIds);
+} catch (err) {
+  // Nếu lấy tiến độ bị lỗi, vẫn cho chọn mọi tỉnh để form không bị chết
+  console.error("Could not load unlocked provinces:", err);
+  AVAILABLE_PROVINCES = ALL_PROVINCES;
 }
 
 for (const q of QUESTIONS) {
