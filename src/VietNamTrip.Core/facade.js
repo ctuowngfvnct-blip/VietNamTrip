@@ -7,6 +7,9 @@ import { ScoreStep } from "./score.js";
 import { KnapsackSelector } from "./knapsackSelector.js";
 import { createRepositories } from "./repository.js";
 import { createFullPipelineSteps} from "./pipelineSteps.js";
+import { createLogger } from "./logger.js";
+
+const log = createLogger("facade");
 
 /**
  * @typedef {Object} PipelineContext
@@ -38,6 +41,20 @@ import { createFullPipelineSteps} from "./pipelineSteps.js";
 function stepNameOf(step) {
     return step?.constructor?.name || "AnonymousStep";
 }
+
+// Chỉ lấy số đếm (không log nguyên mảng) cho các field đã có trong context.
+function countsOf(ctx) {
+    const counts = {};
+    for (const key of ["validPois", "rejected", "selected", "days"]) {
+        if (Array.isArray(ctx[key])) counts[key] = ctx[key].length;
+    }
+    if (Array.isArray(ctx.scheduledDays)) {
+        counts.stops = ctx.scheduledDays.reduce((sum, day) => sum + (Array.isArray(day) ? day.length : 0), 0);
+    }
+    return counts;
+}
+
+const elapsedMs = (start) => Math.round(performance.now() - start);
 
 function collectWarnings(ctx) {
     const filterWarnings = Array.isArray(ctx.warnings) ? ctx.warnings : [];
@@ -149,25 +166,32 @@ export class TripPlannerFacade {
             warnings: []
         };
 
+        const planStart = performance.now();
         for (const step of this.steps) {
             const prevCtx = ctx;
+            const stepStart = performance.now();
             const nextCtx = step.run(ctx);
             if (!nextCtx || typeof nextCtx !== "object") {
                 throw new Error(`${stepNameOf(step)}.run() phải trả về PipelineContext`);
             }
             ctx = nextCtx;
+            const stepName = stepNameOf(step);
+            log.info("pipeline.step_done", { step: stepName, ms: elapsedMs(stepStart), counts: countsOf(ctx) });
 
             const stop = detectStopReason(prevCtx, ctx);
             if (stop) {
+                log.warn("pipeline.stopped", { step: stepName, error: stop.error });
+                log.info("pipeline.done", { ok: false, totalMs: elapsedMs(planStart), failedAt: stepName });
                 return buildResult(ctx, {
                     ok: false,
                     error: stop.error,
                     reason: stop.reason,
-                    failedAt: stepNameOf(step)
+                    failedAt: stepName
                 });
             }
         }
 
+        log.info("pipeline.done", { ok: true, totalMs: elapsedMs(planStart) });
         return buildResult(ctx, { ok: true });
     }
 }

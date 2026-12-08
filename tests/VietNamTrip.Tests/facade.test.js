@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
+import { setLogLevel, setLogSink } from "../../src/VietNamTrip.Core/logger.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -197,5 +198,63 @@ describe("TripPlannerFacade", () => {
             expect(result.selected.length).toBeGreaterThan(0);
             expect(receivedEdgesCount).toBeGreaterThan(0);
         }
+    });
+});
+
+describe("TripPlannerFacade – log thời gian từng bước", () => {
+    afterEach(() => {
+        setLogSink();
+        setLogLevel("silent");
+    });
+
+    function captureFacadeLogs() {
+        const records = [];
+        setLogLevel("info");
+        setLogSink((r) => records.push(r));
+        return records.filter.bind(records);
+    }
+
+    it("phát đúng 8 pipeline.step_done + 1 pipeline.done cho profile hợp lệ", () => {
+        const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+        const questionnaire = JSON.parse(
+            fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8")
+        );
+        const logsWhere = captureFacadeLogs();
+        const result = new TripPlannerFacade().plan(
+            buildDefaultProfile(questionnaire, { provinceIds: ["lam_dong"] })
+        );
+        expect(result.ok).toBe(true);
+
+        const steps = logsWhere((r) => r.event === "pipeline.step_done");
+        expect(steps.map((r) => r.data.step)).toEqual([
+            "FilterStep", "ScoreStep", "KnapsackSelector", "GroupStep",
+            "OrderStep", "ScheduleStep", "AttachStep", "ValidateStep"
+        ]);
+        for (const r of steps) {
+            expect(r.scope).toBe("facade");
+            expect(typeof r.data.ms).toBe("number");
+        }
+        expect(steps[0].data.counts).toEqual({ validPois: result.validPois.length, rejected: result.rejected.length });
+        expect(steps[7].data.counts.stops).toBeGreaterThan(0);
+
+        const done = logsWhere((r) => r.event === "pipeline.done");
+        expect(done).toHaveLength(1);
+        expect(done[0].data).toMatchObject({ ok: true });
+        expect(typeof done[0].data.totalMs).toBe("number");
+        expect(logsWhere((r) => r.event === "pipeline.stopped")).toEqual([]);
+    });
+
+    it("log warn pipeline.stopped và pipeline.done có failedAt khi dừng sớm", () => {
+        const logsWhere = captureFacadeLogs();
+        const facade = makeFacade({ pois: [makePoi({ id: "closed_poi", opening_hours: { mon: "closed" } })] });
+        const result = facade.plan(makeProfile());
+        expect(result.ok).toBe(false);
+
+        const stopped = logsWhere((r) => r.event === "pipeline.stopped");
+        expect(stopped).toHaveLength(1);
+        expect(stopped[0]).toMatchObject({ level: "warn", data: { step: "FilterStep", error: "NO_FEASIBLE_SET" } });
+        const done = logsWhere((r) => r.event === "pipeline.done");
+        expect(done).toHaveLength(1);
+        expect(done[0].data).toMatchObject({ ok: false, failedAt: "FilterStep" });
     });
 });

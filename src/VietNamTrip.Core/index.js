@@ -1,1 +1,1 @@
-console.log('VietNamTrip.Core module loaded');
+// Điểm vào của VietNamTrip.Core (hiện chưa re-export gì; log dùng logger.js).
