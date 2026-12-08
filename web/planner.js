@@ -1,4 +1,4 @@
-import { getUnlockedProvinceIds, loadProgress } from "../src/VietNamTrip.Core/progress.js";
+import { getUnlockedProvinceIds, loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
 
 const QUESTIONS = [
   // Q1. Trip dates
@@ -315,7 +315,7 @@ function renderAttach(result) {
     el(
       "p",
       `Total ${vnd(b.totalVnd)} of ${vnd(b.budgetVnd)}, remaining ${vnd(b.remainingVnd)} ` +
-        (b.withinBudget ? "(within budget)" : "(OVER BUDGET)")
+      (b.withinBudget ? "(within budget)" : "(OVER BUDGET)")
     )
   );
 
@@ -388,7 +388,7 @@ function showScreen(name) {
       el(
         "p",
         `⚠ ${warnings.length} warning(s): ` +
-          warnings.map((w) => w.code + (w.day ? ` (day ${w.day})` : "")).join(", ")
+        warnings.map((w) => w.code + (w.day ? ` (day ${w.day})` : "")).join(", ")
       )
     );
   }
@@ -403,6 +403,57 @@ function showScreen(name) {
   resultBox.appendChild(nav);
   resultBox.appendChild(SCREENS[name].render(currentResult));
 }
+
+// ===== Explorer =====
+const explorerBox = el("div", "");
+explorerBox.style.marginTop = "12px";
+root.appendChild(explorerBox);
+
+function toIds(value, key) {
+  if (Array.isArray(value)) return value;
+  if (value && Array.isArray(value[key])) return value[key];
+  return [];
+}
+
+function renderExplorer() {
+  explorerBox.replaceChildren();
+  explorerBox.appendChild(el("h3", "Explorer"));
+
+  const completed = toIds(loadProgress(), "completedProvinceIds");
+  const explored = toIds(loadExploredProgress(), "exploredProvinceIds");
+  const unlocked = getUnlockedProvinceIds(ALL_PROVINCES, completed);
+
+  let tripIds = [];
+  try {
+    tripIds = collectProfile().provinceIds || [];
+  } catch (err) {
+    tripIds = [];
+  }
+
+  const table = document.createElement("table");
+  table.style.borderCollapse = "collapse";
+  table.style.fontSize = "13px";
+
+  for (const p of ALL_PROVINCES) {
+    let status = "Còn khóa";
+    if (completed.includes(p.id)) status = "Đã hoàn thành";
+    else if (explored.includes(p.id)) status = "Đã khám phá";
+    else if (unlocked.includes(p.id)) status = "Đã mở";
+
+    const row = document.createElement("tr");
+    const nameCell = el("td", (tripIds.includes(p.id) ? "★ " : "") + p.name);
+    const statusCell = el("td", status);
+    nameCell.style.padding = "2px 8px 2px 0";
+    statusCell.style.color = status === "Còn khóa" ? "#999" : "#1a7f37";
+    row.appendChild(nameCell);
+    row.appendChild(statusCell);
+    table.appendChild(row);
+  }
+  explorerBox.appendChild(table);
+}
+
+renderExplorer();
+form.addEventListener("change", renderExplorer);
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -424,13 +475,14 @@ form.addEventListener("submit", async (event) => {
     console.log("plan result", result);
     window.lastResult = result; // để xem trong Console
 
-      if (!res.ok || result.ok === false) {
+    if (!res.ok || result.ok === false) {
       output.textContent = `Error: ${result.error ?? "unknown"} ${result.reason ?? ""}`;
       return;
-      }
-      output.textContent = `Done. ${result.warnings?.length ?? 0} warning(s).`;
-      currentResult = result;
-      showScreen("group");
+    }
+    output.textContent = `Done. ${result.warnings?.length ?? 0} warning(s).`;
+    currentResult = result;
+    showScreen("group");
+    renderExplorer();
   } catch (err) {
     output.textContent = "Request failed: " + err.message;
   }
