@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildShortestPathEdges } from "./shortestPaths.js";
 
 export const DEFAULT_DATA_DIR = fileURLToPath(new URL("../../data", import.meta.url));
 
@@ -249,10 +250,13 @@ export class JsonEdgeRepository extends IEdgeRepository {
  * @param {string} [dataDir]
  */
 export function createRepositories(dataDir = DEFAULT_DATA_DIR) {
+    // Đọc ngay POI và cạnh để thay thời gian đi thẳng bằng đường ngắn nhất (Dijkstra, task D1).
+    const pois = readJsonArray(path.join(dataDir, "pois.json"));
+    const rawEdges = readJsonArray(path.join(dataDir, "edges.json"));
     return {
         provinceRepo: new JsonProvinceRepository(path.join(dataDir, "provinces.json")),
-        poiRepo: new JsonPoiRepository(path.join(dataDir, "pois.json")),
+        poiRepo: new JsonPoiRepository(pois),
         contextRepo: new JsonContextRepository(path.join(dataDir, "context.json")),
-        edgeRepo: new JsonEdgeRepository(path.join(dataDir, "edges.json"))
+        edgeRepo: new JsonEdgeRepository(buildShortestPathEdges(rawEdges, pois))
     };
 }

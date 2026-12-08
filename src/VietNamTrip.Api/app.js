@@ -12,6 +12,7 @@ import {
     JsonContextRepository,
     JsonEdgeRepository
 } from "../VietNamTrip.Core/repository.js";
+import { buildShortestPathEdges } from "../VietNamTrip.Core/shortestPaths.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -42,7 +43,8 @@ export function createApp(store = loadDataStore(path.join(ROOT, "data"))) {
         provinceRepo: new JsonProvinceRepository(store.provinces ?? []),
         poiRepo: new JsonPoiRepository(store.pois ?? []),
         contextRepo: new JsonContextRepository(store.context ?? []),
-        edgeRepo: new JsonEdgeRepository(store.edges ?? [])
+        // Thời gian đường ngắn nhất (Dijkstra, task D1); /api/edges vẫn trả dữ liệu gốc.
+        edgeRepo: new JsonEdgeRepository(buildShortestPathEdges(store.edges ?? [], store.pois ?? []))
     });
 
     // ---------- file tĩnh ----------
