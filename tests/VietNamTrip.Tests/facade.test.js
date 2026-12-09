@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { createFullPipelineSteps } from "../../src/VietNamTrip.Core/pipelineSteps.js";
 import { buildDefaultProfile } from "../../scripts/run-e2e.js";
 import {
     JsonProvinceRepository,
@@ -166,10 +167,13 @@ describe("TripPlannerFacade", () => {
         expect(() => facade.addStep({})).toThrow(TypeError);
     });
 
-    it("chạy được trên dữ liệu thật của đủ 7 tỉnh demo và truyền edges vào context", () => {
+    it("chạy được trên dữ liệu thật của đủ 34 tỉnh và truyền edges vào context", () => {
         const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
         const questionnaire = JSON.parse(
             fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8")
+        );
+        const provinces = JSON.parse(
+            fs.readFileSync(path.join(root, "data", "provinces.json"), "utf8")
         );
 
         let receivedEdgesCount = 0;
@@ -180,22 +184,83 @@ describe("TripPlannerFacade", () => {
             }
         });
 
-        const demoProvinces = [
-            "lam_dong",
-            "thai_nguyen",
-            "bac_ninh",
-            "quang_ninh",
-            "ninh_binh",
-            "ho_chi_minh_city",
-            "can_tho"
-        ];
-
-        for (const provinceId of demoProvinces) {
-            const profile = buildDefaultProfile(questionnaire, { provinceIds: [provinceId] });
+        expect(provinces).toHaveLength(34);
+        for (const province of provinces) {
+            const profile = buildDefaultProfile(questionnaire, { provinceIds: [province.id] });
             const result = facade.plan(profile);
-            expect(result.ok).toBe(true);
+            expect(result.ok, `Tỉnh ${province.id} thất bại: ${result.error}`).toBe(true);
             expect(result.selected.length).toBeGreaterThan(0);
             expect(receivedEdgesCount).toBeGreaterThan(0);
         }
+    });
+
+    it("bất biến pipeline giữ vững với 20 bộ TripProfile sinh ngẫu nhiên (không dùng bộ default cố định)", () => {
+        const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+        const provinces = JSON.parse(fs.readFileSync(path.join(root, "data", "provinces.json"), "utf8"));
+        const edges = JSON.parse(fs.readFileSync(path.join(root, "data", "edges.json"), "utf8"));
+        const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8"));
+
+        const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+        let state = seed;
+        const rand = () => {
+            state = (state + 0x6d2b79f5) >>> 0;
+            let t = Math.imul(state ^ (state >>> 15), 1 | state);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+        const pickMany = (arr, min, max) => {
+            const count = min + Math.floor(rand() * (max - min + 1));
+            const copy = [...arr];
+            const out = [];
+            while (out.length < count && copy.length > 0) {
+                out.push(copy.splice(Math.floor(rand() * copy.length), 1)[0]);
+            }
+            return out;
+        };
+
+        const q4Opts = questionnaire.find((q) => q.id === "Q4").options.map((o) => o.id ?? o.value ?? o);
+        const q5Opts = questionnaire.find((q) => q.id === "Q5").options.map((o) => o.id ?? o.value ?? o);
+        const q6Opts = questionnaire.find((q) => q.id === "Q6").options.map((o) => o.id ?? o.value ?? o);
+        const provinceIdsPool = provinces.map((p) => p.id);
+
+        const facade = new TripPlannerFacade({ steps: createFullPipelineSteps({ edges }) });
+        let okCount = 0;
+
+        for (let i = 0; i < 20; i++) {
+            const month = String(1 + Math.floor(rand() * 12)).padStart(2, "0");
+            const day = String(1 + Math.floor(rand() * 28)).padStart(2, "0");
+            const profile = {
+                days: 1 + Math.floor(rand() * 5),
+                startDate: `2026-${month}-${day}`,
+                budgetVnd: (3 + Math.floor(rand() * 18)) * 1000000,
+                provinceIds: pickMany(provinceIdsPool, 1, 2),
+                groupTypes: [pick(q4Opts)],
+                headcount: 1 + Math.floor(rand() * 4),
+                interests: pickMany(q5Opts, 1, 3),
+                pace: pick(q6Opts),
+                mustVisit: [],
+                mustAvoid: [],
+                accessibility: ["none"],
+                landmarks: pick(["yes", "few", "no"]),
+                wishlist: []
+            };
+
+            const result = facade.plan(profile);
+            if (result.ok) {
+                okCount++;
+                expect(result.selected.length, `seed=${seed} case=${i}`).toBeGreaterThan(0);
+                expect(result.selected.every((p) => profile.provinceIds.includes(p.province_id)), `seed=${seed}`).toBe(true);
+                expect(result.plan.budget.withinBudget, `seed=${seed} case=${i}`).toBe(true);
+                expect(Object.keys(result.plan).sort()).toEqual([
+                    "activities", "backup", "budget", "context", "food",
+                    "healthcare", "lodging", "practicalGuide", "route", "souvenirs", "transport"
+                ]);
+            } else {
+                expect(["NO_FEASIBLE_SET", "BUDGET_EXCEEDED", "VALIDATION_FAILED"], `seed=${seed} case=${i}`).toContain(result.error);
+            }
+        }
+
+        expect(okCount, `seed=${seed}`).toBeGreaterThan(0);
     });
 });

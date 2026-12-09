@@ -167,6 +167,42 @@ describe("file tĩnh", () => {
             body: JSON.stringify({ provinceIds: ["khong_co"] })
         });
         expect(unknownRes.status).toBe(404);
+
+        const arrayBodyRes = await fetch(base + "/api/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify([])
+        });
+        expect(arrayBodyRes.status).toBe(400);
+
+        const badDateRes = await fetch(base + "/api/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                days: 1,
+                startDate: "invalid-date",
+                budgetVnd: 1000000,
+                provinceIds: ["lam_dong"]
+            })
+        });
+        expect(badDateRes.status).toBe(400);
+        expect((await badDateRes.json()).error).toBeTypeOf("string");
+
+        const noFeasibleRes = await fetch(base + "/api/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                days: 1,
+                startDate: "2026-12-10",
+                budgetVnd: 1000000,
+                provinceIds: ["lam_dong"],
+                mustAvoid: ["a"]
+            })
+        });
+        expect(noFeasibleRes.status).toBe(200);
+        const noFeasibleBody = await noFeasibleRes.json();
+        expect(noFeasibleBody.ok).toBe(false);
+        expect(noFeasibleBody.error).toBe("NO_FEASIBLE_SET");
     });
 });
 
