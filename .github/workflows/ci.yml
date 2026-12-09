@@ -14,7 +14,7 @@ permissions:
 # Có commit mới trên cùng một nhánh thì huỷ lần chạy cũ cho đỡ tốn thời gian.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -37,5 +37,11 @@ jobs:
       - name: Chạy test
         run: npm test
 
-      - name: Kiểm tra dữ liệu
-        run: npm run validate:data
+      - name: Kiểm tra dữ liệu (strict)
+        run: npm run validate:data:strict
+
+      - name: Chạy E2E pipeline
+        run: npm run e2e
+
+      - name: Kiểm tra cú pháp frontend
+        run: node --check web/map.js && node --check web/planner.js

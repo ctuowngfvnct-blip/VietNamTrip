@@ -9,6 +9,7 @@
   "start": "node src/VietNamTrip.Api/server.js",
   "test": "vitest run",
   "validate:data": "node scripts/validate-data.js",
+  "validate:data:strict": "node scripts/validate-data.js --strict",
   "e2e": "node scripts/run-e2e.js"
  },
  "dependencies": {
