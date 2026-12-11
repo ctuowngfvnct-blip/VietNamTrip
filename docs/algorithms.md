@@ -1,16 +1,22 @@
 # Tài liệu Thuật toán & Hợp đồng Tích hợp (Giai đoạn 4)
 
+
 Tài liệu này mô tả chi tiết **input, output, cấu trúc dữ liệu và độ phức tạp** cho các bước thuật toán của vai trò **A** ở Giai đoạn 3–4, giúp **B (Game/Data)**, **C (GUI)** và **D (API/Integration)** kết nối trực tiếp qua `TripPlannerFacade`.
+
 
 ---
 
+
 ## 1. Cách tích hợp toàn bộ 8 bước qua `TripPlannerFacade`
 
+
 Factory dùng chung nằm tại [`src/VietNamTrip.Core/pipelineSteps.js`](../src/VietNamTrip.Core/pipelineSteps.js):
+
 
 ```js
 import { TripPlannerFacade } from "./facade.js";
 import { createFullPipelineSteps } from "./pipelineSteps.js";
+
 
 const facade = new TripPlannerFacade({
     steps: createFullPipelineSteps({ edges }) // truyền mảng cạnh từ data/edges.json
@@ -18,14 +24,18 @@ const facade = new TripPlannerFacade({
 const result = facade.plan(tripProfile);
 ```
 
+
 > **Lưu ý cho D khi nối mặc định trong `repository.js` & `facade.js`:**
 > 1. Thêm `JsonEdgeRepository` đọc `data/edges.json` và truyền `edges` vào `ctx` trong `TripPlannerFacade.plan()`.
 > 2. Trong `buildResult()` của `facade.js`, bổ sung `orderedDays`, `scheduledDays`, `validation` theo hợp đồng [schema.md](./schema.md) mục 9.3 (`plan` và `days` đã có sẵn).
 > 3. Khi một cạnh trong `edges.json` thiếu `minutes` (ví dụ `dao_co_to`), [`travelGraph.js`](../src/VietNamTrip.Core/travelGraph.js) tự động fallback sang khoảng cách Haversine (`detour = 1.3`, tốc độ ước lượng `40 km/h`) và gắn cờ `estimated: true`.
 
+
 ---
 
+
 ## 2. Chi tiết từng bước Giai đoạn 4 (Input / Output / Độ phức tạp)
+
 
 ### Bước 4: `GroupStep` — Phân cụm ngày ([`group.js`](../src/VietNamTrip.Core/group.js))
 - **Hàm chính / Class:** `groupPois(selected, profile, edges, options)` · `new GroupStep(options)`
@@ -44,7 +54,9 @@ const result = facade.plan(tripProfile);
   - **Time:** Best $O(n \cdot k)$ · Average $O(t \cdot n \cdot k + n^2)$ (rebalance) · Worst $O(t \cdot n \cdot k + n^2 \cdot k)$
   - **Space:** $O(n + k)$
 
+
 ---
+
 
 ### Bước 5: `OrderStep` — Tối ưu thứ tự trong ngày ([`order.js`](../src/VietNamTrip.Core/order.js), [`routeOptimizers.js`](../src/VietNamTrip.Core/routeOptimizers.js))
 - **Hàm chính / Class:** `orderDays(days, edges, lodgings, profile, options)` · `new OrderStep(options)` · Strategy `IRouteOptimizer` (`HeldKarpOptimizer`, `NearestNeighborTwoOptOptimizer`)
@@ -62,7 +74,9 @@ const result = facade.plan(tripProfile);
   - `HeldKarpOptimizer` ($m \le 15$): Time Best/Avg/Worst **$O(m^2 \cdot 2^m)$** · Space **$O(m \cdot 2^m)$**
   - `NearestNeighborTwoOptOptimizer`: Time Best **$O(m^2)$** · Avg/Worst **$O(m^2 \cdot p)$** ($p$ số vòng cải thiện 2-opt) · Space **$O(m)$**
 
+
 ---
+
 
 ### Bước 6: `ScheduleStep` — Lập lịch giờ đến / đi ([`schedule.js`](../src/VietNamTrip.Core/schedule.js))
 - **Hàm chính / Class:** `scheduleDays(orderedDays, profile, edges, options)` · `new ScheduleStep(options)`
@@ -77,7 +91,9 @@ const result = facade.plan(tripProfile);
   - **Time:** Best/Avg/Worst **$O(N)$** (mỗi ngày tối đa 2 lượt mô phỏng tuyến tính)
   - **Space:** **$O(N)$**
 
+
 ---
+
 
 ### Bước 7: `AttachStep` — Gắn 11 thành phần lịch trình ([`attach.js`](../src/VietNamTrip.Core/attach.js), [`attachSections.js`](../src/VietNamTrip.Core/attachSections.js), [`spatialStructures.js`](../src/VietNamTrip.Core/spatialStructures.js))
 - **Hàm chính / Class:** `attachItinerary(input)` · `buildPoiSearchTrie(pois)` · `new AttachStep(options)` · `MinHeap` · `PrefixTrie`
@@ -93,7 +109,9 @@ const result = facade.plan(tripProfile);
   - `topKNearest` qua `MinHeap` ($P$ ứng viên, lấy $K$): Time **$O(P \log K)$** · Space **$O(K)$**
   - `PrefixTrie` ($L$ độ dài chuỗi truy vấn, $M$ tổng ký tự lưu): Insert **$O(L)$**, Search **$O(L + R)$** ($R$ kết quả trả về) · Space **$O(M)$**
 
+
 ---
+
 
 ### Bước 8: `ValidateStep` — Kiểm tra toàn vẹn & sửa kế hoạch ([`validate.js`](../src/VietNamTrip.Core/validate.js))
 - **Hàm chính / Class:** `validateAndRepairPlan(ctx, options)` · `collectPlanViolations(...)` · `new ValidateStep(options)`
@@ -108,12 +126,102 @@ const result = facade.plan(tripProfile);
   - **Time:** Best **$O(N)$** (hợp lệ ngay lần đầu) · Worst **$O(r \cdot (T_{\text{Order}} + T_{\text{Schedule}} + T_{\text{Attach}}))$**
   - **Space:** **$O(N + \text{Order})$**
 
+
 ---
+
 
 ## 3. Tóm tắt độ phức tạp các bước GĐ3 (tham chiếu nhanh)
 
+
 | Bước | Module | Time (Best / Avg / Worst) | Space |
 |---|---|---|---|
-| 1. Filter | [`filter.js`](../src/VietNamTrip.Core/filter.js) | $O(P)$ / $O(P)$ / $O(P \cdot d)$ ($d$: ngày đi) | $O(P)$ |
-| 2. Score | [`score.js`](../src/VietNamTrip.Core/score.js) | $O(P)$ / $O(P \cdot d)$ / $O(P \cdot d)$ | $O(P)$ |
-| 3. Select | [`knapsackSelector.js`](../src/VietNamTrip.Core/knapsackSelector.js), [`knapsackDp.js`](../src/VietNamTrip.Core/knapsackDp.js) | $O(n)$ / $O(n \cdot W)$ / $O(n^2 + n \cdot W)$ ($W$: phút) | $O(n \cdot W)$ (`keep` bit) + $O(W)$ (`dp`) |
+| 1. Filter | [`filter.js`](../src/VietNamTrip.Core/filter.js) | O(P) / O(P) / O(Pd) (d: ngày đi) | O(P) |
+| 2. Score | [`score.js`](../src/VietNamTrip.Core/score.js) | O(P) / O(Pd) / O(Pd) | O(P) |
+| 3. Select | [`knapsackSelector.js`](../src/VietNamTrip.Core/knapsackSelector.js), [`knapsackDp.js`](../src/VietNamTrip.Core/knapsackDp.js) | O(n) / O(nW) / O(n2+nW) (W: phút) | O(nW) (`keep` bit) + O(W) (`dp`) |
+
+
+
+
+---
+
+
+## 4. B (Game/Data) — Planner Gate
+
+### 4.1. Planner Gate — Cổng mở lập kế hoạch
+
+**Module:** `src/VietNamTrip.Core/progress.js`
+
+**Hàm:** `getPlannerGate(provinces, completedProvinceIds)`
+
+**Mục đích:** Chỉ mở chức năng lập kế hoạch khi người chơi đã mở khóa đủ 5 tỉnh demo.
+
+**Input:**
+- `provinces`: danh sách tỉnh.
+- `completedProvinceIds`: danh sách ID tỉnh đã hoàn thành.
+
+**Output:**
+```js
+{
+    open: boolean,
+    unlockedCount: number,
+    remaining: number,
+    plannableProvinceIds: string[]
+}
+```
+
+**Quy tắc:**
+- Chỉ xét 5 tỉnh demo theo thứ tự `DEMO_PROVINCE_IDS`.
+- Lam Đồng được mở khóa mặc định.
+- Hoàn thành một tỉnh sẽ mở khóa tỉnh tiếp theo.
+- Planner mở khi `unlockedCount >= PLANNER_GATE`.
+- Khi Planner chưa mở, `plannableProvinceIds` là mảng rỗng.
+
+**Danh sách 5 tỉnh demo:**
+```js
+[
+    "lam_dong",
+    "thai_nguyen",
+    "bac_ninh",
+    "quang_ninh",
+    "ninh_binh"
+]
+```
+
+**Ví dụ thủ công:**
+
+Trường hợp 1 — Chưa hoàn thành tỉnh nào:
+```js
+completedProvinceIds = [];
+
+unlockedCount = 1;
+remaining = 4;
+open = false;
+plannableProvinceIds = [];
+```
+
+Trường hợp 2 — Hoàn thành 4 tỉnh đầu tiên:
+```js
+completedProvinceIds = [
+    "lam_dong",
+    "thai_nguyen",
+    "bac_ninh",
+    "quang_ninh"
+];
+
+unlockedCount = 5;
+remaining = 0;
+open = true;
+plannableProvinceIds = [
+    "lam_dong",
+    "thai_nguyen",
+    "bac_ninh",
+    "quang_ninh",
+    "ninh_binh"
+];
+```
+
+**Độ phức tạp:**
+- Time: O(n + p), với n là số ID hoàn thành và p là số tỉnh demo.
+- Space: O(p), với Set chứa các ID tỉnh demo đã hoàn thành.
+
+---
