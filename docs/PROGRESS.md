@@ -73,3 +73,38 @@ Current test coverage includes:
 - Preventing moves after the puzzle is solved.
 
 Latest test result: 25 tests passed.
+
+## 7. Wishlist
+
+The Wishlist system allows players to save their favorite Points of Interest (POIs).
+
+Wishlist data is stored in browser `localStorage` using the key:
+
+`vietnamtrip_wishlist`
+
+The Wishlist system supports:
+
+- Adding a POI to the wishlist by starring it.
+- Removing a POI by starring it again.
+- Saving and loading wishlist POI IDs.
+- Removing duplicate POI IDs.
+- Limiting the wishlist to a maximum of 30 POIs.
+- Returning an empty array when stored data is corrupted.
+- Notifying subscribed listeners when the wishlist changes using the Observer pattern.
+- Unsubscribing listeners from wishlist updates.
+- Converting wishlist IDs into a TripProfile wishlist using `toProfileWishlist()`.
+- Including only existing POIs belonging to plannable provinces.
+- Removing duplicate IDs and sorting the resulting POI IDs.
+
+Main functions in `src/VietNamTrip.Core/wishlist.js`:
+
+- `loadWishlist()` – loads saved wishlist IDs.
+- `saveWishlist()` – saves and deduplicates wishlist IDs.
+- `toggleStar()` – adds or removes a POI and notifies listeners.
+- `isStarred()` – checks whether a POI is starred.
+- `subscribeWishlist()` – subscribes to wishlist updates.
+- `toProfileWishlist()` – converts valid starred POIs into a TripProfile wishlist.
+
+Tests are located in `tests/VietNamTrip.Tests/wishlist.test.js`.
+
+Wishlist test result: 15 tests passed.
