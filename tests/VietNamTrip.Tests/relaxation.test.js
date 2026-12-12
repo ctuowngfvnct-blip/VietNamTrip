@@ -4,10 +4,32 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { buildDefaultProfile } from "../../scripts/run-e2e.js";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
-import { estimateMinFeasibleBudget } from "../../src/VietNamTrip.Core/relaxation.js";
+import { estimateMinFeasibleBudget, planWithRelaxation } from "../../src/VietNamTrip.Core/relaxation.js";
+import {
+    JsonContextRepository,
+    JsonEdgeRepository,
+    JsonPoiRepository,
+    JsonProvinceRepository
+} from "../../src/VietNamTrip.Core/repository.js";
+import { buildShortestPathEdges } from "../../src/VietNamTrip.Core/shortestPaths.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const readJson = (relPath) => JSON.parse(fs.readFileSync(path.join(ROOT, relPath), "utf8"));
+
+function makeScopedFacade(provinceIds) {
+    const wanted = new Set(provinceIds);
+    const provinces = readJson("data/provinces.json").filter((p) => wanted.has(p.id));
+    const pois = readJson("data/pois.json").filter((p) => wanted.has(p.province_id));
+    const poiIds = new Set(pois.map((p) => p.id));
+    const context = readJson("data/context.json").filter((c) => wanted.has(c.province_id));
+    const edges = readJson("data/edges.json").filter((e) => poiIds.has(e.from) && poiIds.has(e.to));
+    return new TripPlannerFacade({
+        provinceRepo: new JsonProvinceRepository(provinces),
+        poiRepo: new JsonPoiRepository(pois),
+        contextRepo: new JsonContextRepository(context),
+        edgeRepo: new JsonEdgeRepository(buildShortestPathEdges(edges, pois))
+    });
+}
 
 function makePoi(id, type, priceVnd, provinceId = "p1") {
     return { id, name: id, province_id: provinceId, type, price_vnd: priceVnd };
@@ -85,7 +107,7 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
         const pois = readJson("data/pois.json");
         const provinces = readJson("data/provinces.json").filter((p) => p.is_demo);
         const questionnaire = readJson("data/questionnaire.json");
-        const facade = new TripPlannerFacade();
+        const facade = makeScopedFacade(provinces.map((p) => p.id));
 
         for (const prov of provinces) {
             const profile = buildDefaultProfile(questionnaire, {
@@ -210,5 +232,161 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
             suggestedDays: 0,
             warnings: [{ code: "INSUFFICIENT_RESTAURANTS", provinceIds: ["p1"], found: 1, required: 3 }]
         });
+    });
+});
+
+function makeRelaxationProfile(overrides = {}) {
+    return {
+        days: 3,
+        startDate: "2026-12-10",
+        budgetVnd: 1000000,
+        provinceIds: ["ha_noi"],
+        groupTypes: ["friends"],
+        headcount: 2,
+        allergies: ["peanut"],
+        accessibility: ["wheelchair"],
+        mustAvoid: ["poi_avoid"],
+        mustVisit: ["poi_must"],
+        wishlist: ["poi_wish"],
+        dietary: ["vegetarian"],
+        pace: "packed",
+        interests: ["nature", "culture", "food"],
+        ...overrides
+    };
+}
+
+describe("planWithRelaxation (A1b)", () => {
+    it("trả kết quả ngay ở lần đầu khi planFn thành công và không sửa profile gốc", () => {
+        const profile = makeRelaxationProfile();
+        const snapshot = JSON.stringify(profile);
+        let calls = 0;
+        const planFn = (p) => {
+            calls++;
+            return { ok: true, usedPace: p.pace };
+        };
+
+        const res = planWithRelaxation(planFn, profile, { pois: [] });
+
+        expect(calls).toBe(1);
+        expect(res).toEqual({ ok: true, usedPace: "packed", relaxations: [], budgetAdvice: null });
+        expect(JSON.stringify(profile)).toBe(snapshot);
+    });
+
+    it("nới lỏng cộng dồn đúng thứ tự dietary -> lodging_type(skipped) -> pace -> interests và dừng khi thành công", () => {
+        const seen = [];
+        const planFn = (p) => {
+            seen.push({
+                dietary: [...p.dietary],
+                pace: p.pace,
+                interests: [...p.interests],
+                allergies: [...p.allergies]
+            });
+            return seen.length <= 4
+                ? { ok: false, error: "NO_FEASIBLE_SET", reason: `fail-${seen.length}` }
+                : { ok: true, tag: "rescued-at-5" };
+        };
+
+        const res = planWithRelaxation(planFn, makeRelaxationProfile(), { pois: [] });
+
+        expect(res.ok).toBe(true);
+        expect(res.tag).toBe("rescued-at-5");
+        expect(res.budgetAdvice).toBeNull();
+        expect(seen).toEqual([
+            { dietary: ["vegetarian"], pace: "packed", interests: ["nature", "culture", "food"], allergies: ["peanut"] },
+            { dietary: [], pace: "packed", interests: ["nature", "culture", "food"], allergies: ["peanut"] },
+            { dietary: [], pace: "balanced", interests: ["nature", "culture", "food"], allergies: ["peanut"] },
+            { dietary: [], pace: "relaxed", interests: ["nature", "culture", "food"], allergies: ["peanut"] },
+            { dietary: [], pace: "relaxed", interests: ["nature", "culture"], allergies: ["peanut"] }
+        ]);
+        expect(res.relaxations).toEqual([
+            { rule: "dietary", from: ["vegetarian"], to: [] },
+            { rule: "lodging_type", skipped: true },
+            { rule: "pace", from: "packed", to: "balanced" },
+            { rule: "pace", from: "balanced", to: "relaxed" },
+            { rule: "interests", dropped: "food", from: ["nature", "culture", "food"], to: ["nature", "culture"] }
+        ]);
+    });
+
+    it("không bao giờ đổi 11 trường cấm và gọi planFn tối đa 6 lần dù có nhiều sở thích", () => {
+        const forbidden = [
+            "days", "startDate", "budgetVnd", "provinceIds", "groupTypes",
+            "headcount", "allergies", "accessibility", "mustAvoid", "mustVisit", "wishlist"
+        ];
+        const profile = makeRelaxationProfile({ interests: ["a", "b", "c", "d", "e"] });
+        const snapshots = [];
+        const planFn = (p) => {
+            snapshots.push(p);
+            return { ok: false, error: "BUDGET_EXCEEDED", reason: "luôn lỗi" };
+        };
+
+        const res = planWithRelaxation(planFn, profile, {
+            pois: [
+                makePoi("l1", "lodging", 420000, "ha_noi"),
+                makePoi("r1", "restaurant", 55000, "ha_noi"),
+                makePoi("r2", "restaurant", 55000, "ha_noi"),
+                makePoi("r3", "restaurant", 120000, "ha_noi")
+            ]
+        });
+
+        expect(snapshots).toHaveLength(6);
+        for (const sent of snapshots) {
+            for (const key of forbidden) {
+                expect(sent[key]).toEqual(profile[key]);
+            }
+        }
+        expect(res.ok).toBe(false);
+        expect(res.error).toBe("BUDGET_EXCEEDED");
+        expect(res.reason).toBe("luôn lỗi");
+        expect(res.budgetAdvice).toEqual({
+            perDayVnd: 650000,
+            minBudgetVnd: 1950000,
+            suggestedDays: 1
+        });
+    });
+
+    it("trả lỗi của lần chạy đầu tiên và không gắn budgetAdvice nếu lỗi không phải BUDGET_EXCEEDED / NO_FEASIBLE_SET", () => {
+        let count = 0;
+        const planFn = () => {
+            count++;
+            return count === 1
+                ? { ok: false, error: "CLOSED_VIOLATION", reason: "lỗi gốc lần 1" }
+                : { ok: false, error: "NO_FEASIBLE_SET", reason: "lỗi sau khi nới" };
+        };
+
+        const res = planWithRelaxation(planFn, makeRelaxationProfile({ dietary: ["halal"], pace: "relaxed", interests: ["nature"] }));
+
+        expect(count).toBe(2);
+        expect(res.ok).toBe(false);
+        expect(res.error).toBe("CLOSED_VIOLATION");
+        expect(res.reason).toBe("lỗi gốc lần 1");
+        expect(res.budgetAdvice).toBeNull();
+        expect(res.relaxations).toEqual([
+            { rule: "dietary", from: ["halal"], to: [] },
+            { rule: "lodging_type", skipped: true }
+        ]);
+    });
+
+    it("tích hợp TripPlannerFacade trên dữ liệu thật Hà Nội 3 ngày 1.000.000đ trả budgetAdvice > 1.000.000đ", () => {
+        const pois = readJson("data/pois.json");
+        const questionnaire = readJson("data/questionnaire.json");
+        const facade = makeScopedFacade(["ha_noi"]);
+        const profile = buildDefaultProfile(questionnaire, {
+            days: 3,
+            budgetVnd: 1000000,
+            provinceIds: ["ha_noi"],
+            pace: "packed",
+            interests: ["nature", "culture", "food"]
+        });
+
+        const res = planWithRelaxation((p) => facade.plan(p), profile, { pois });
+
+        expect(res.ok).toBe(false);
+        expect(["BUDGET_EXCEEDED", "NO_FEASIBLE_SET"]).toContain(res.error);
+        expect(res.budgetAdvice).toEqual({
+            perDayVnd: 650000,
+            minBudgetVnd: 1950000,
+            suggestedDays: 1
+        });
+        expect(res.relaxations.length).toBeGreaterThanOrEqual(4);
     });
 });
