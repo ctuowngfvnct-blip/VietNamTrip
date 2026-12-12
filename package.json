@@ -10,7 +10,8 @@
   "test": "vitest run",
   "validate:data": "node scripts/validate-data.js",
   "validate:data:strict": "node scripts/validate-data.js --strict",
-  "e2e": "node scripts/run-e2e.js"
+  "e2e": "node scripts/run-e2e.js",
+  "benchmark": "node scripts/benchmark.js"
  },
  "dependencies": {
   "express": "^5.3.0"
