@@ -96892,5 +96892,236 @@
     "minutes": 1,
     "km": 0.7,
     "cost_vnd": 10000
+  },
+  {
+    "from": "crazy_house",
+    "to": "puppy_farm",
+    "minutes": 15,
+    "km": 7.7,
+    "cost_vnd": 92400
+  },
+  {
+    "from": "crazy_house",
+    "to": "vuon_hoa_da_lat",
+    "minutes": 10,
+    "km": 5.2,
+    "cost_vnd": 62400
+  },
+  {
+    "from": "crazy_house",
+    "to": "langbiang",
+    "minutes": 20,
+    "km": 12.5,
+    "cost_vnd": 150000
+  },
+  {
+    "from": "crazy_house",
+    "to": "nam_nuong",
+    "minutes": 5,
+    "km": 1.4,
+    "cost_vnd": 16800
+  },
+  {
+    "from": "crazy_house",
+    "to": "bina_bina",
+    "minutes": 4,
+    "km": 0.35,
+    "cost_vnd": 4200
+  },
+  {
+    "from": "crazy_house",
+    "to": "peach_valley_hotel",
+    "minutes": 8,
+    "km": 2.9,
+    "cost_vnd": 34800
+  },
+  {
+    "from": "crazy_house",
+    "to": "ngoc_phat_hotel",
+    "minutes": 5,
+    "km": 1.6,
+    "cost_vnd": 19200
+  },
+  {
+    "from": "crazy_house",
+    "to": "huyen_179_hotel",
+    "minutes": 6,
+    "km": 2.1,
+    "cost_vnd": 25200
+  },
+  {
+    "from": "crazy_house",
+    "to": "hoan_my_hospital",
+    "minutes": 13,
+    "km": 5.5,
+    "cost_vnd": 66000
+  },
+  {
+    "from": "crazy_house",
+    "to": "lam_dong_general_hospital",
+    "minutes": 7,
+    "km": 1.7,
+    "cost_vnd": 20400
+  },
+  {
+    "from": "crazy_house",
+    "to": "dinh_bao_dai",
+    "minutes": 11,
+    "km": 4.7,
+    "cost_vnd": 56400
+  },
+  {
+    "from": "crazy_house",
+    "to": "thac_datanla",
+    "minutes": 11,
+    "km": 6.0,
+    "cost_vnd": 72000
+  },
+  {
+    "from": "crazy_house",
+    "to": "benh_vien_y_hoc_co_truyen_pham_ngoc_thach",
+    "minutes": 10,
+    "km": 3.9,
+    "cost_vnd": 46800
+  },
+  {
+    "from": "crazy_house",
+    "to": "bao_tang_lam_dong",
+    "minutes": 8,
+    "km": 3.4,
+    "cost_vnd": 40800
+  },
+  {
+    "from": "crazy_house",
+    "to": "bao_tang_luc_luong_vu_trang",
+    "minutes": 298,
+    "km": 317,
+    "cost_vnd": 3804000
+  },
+  {
+    "from": "crazy_house",
+    "to": "ca_phe_hoa_phuong",
+    "minutes": 324,
+    "km": 332,
+    "cost_vnd": 3984000
+  },
+  {
+    "from": "crazy_house",
+    "to": "ca_phe_nguyen_chat_trang_capuchino_da_lat",
+    "minutes": 136,
+    "km": 112,
+    "cost_vnd": 1344000
+  },
+  {
+    "from": "crazy_house",
+    "to": "nhat_nang_ca_phe_mi_chay",
+    "minutes": 5,
+    "km": 1.9,
+    "cost_vnd": 22800
+  },
+  {
+    "from": "crazy_house",
+    "to": "bao_tang_lich_su_phan_thiet",
+    "minutes": 177,
+    "km": 156,
+    "cost_vnd": 1872000
+  },
+  {
+    "from": "crazy_house",
+    "to": "bao_tang_ho_chi_minh",
+    "minutes": 291,
+    "km": 312,
+    "cost_vnd": 3744000
+  },
+  {
+    "from": "crazy_house",
+    "to": "chua_linh_son",
+    "minutes": 9,
+    "km": 2.8,
+    "cost_vnd": 33600
+  },
+  {
+    "from": "crazy_house",
+    "to": "thien_vuong_co_sat_chua_tau",
+    "minutes": 11,
+    "km": 4.9,
+    "cost_vnd": 58800
+  },
+  {
+    "from": "crazy_house",
+    "to": "cho_da_lat",
+    "minutes": 9,
+    "km": 1.8,
+    "cost_vnd": 21600
+  },
+  {
+    "from": "crazy_house",
+    "to": "cho_di_linh",
+    "minutes": 85,
+    "km": 73.8,
+    "cost_vnd": 880800
+  },
+  {
+    "from": "crazy_house",
+    "to": "cho_hoa_ninh",
+    "minutes": 108,
+    "km": 93.5,
+    "cost_vnd": 1116000
+  },
+  {
+    "from": "crazy_house",
+    "to": "nha_hang_nhu_ngoc",
+    "minutes": 4,
+    "km": 1.2,
+    "cost_vnd": 14400
+  },
+  {
+    "from": "crazy_house",
+    "to": "khach_san_ngan_thong",
+    "minutes": 6,
+    "km": 2.1,
+    "cost_vnd": 25200
+  },
+  {
+    "from": "crazy_house",
+    "to": "nha_thuoc_tue_thien",
+    "minutes": 13,
+    "km": 0.75,
+    "cost_vnd": 9000
+  },
+  {
+    "from": "crazy_house",
+    "to": "nha_thuoc_lam_ngoc",
+    "minutes": 9,
+    "km": 3.4,
+    "cost_vnd": 40800
+  },
+  {
+    "from": "crazy_house",
+    "to": "sieu_thi_coop_mart_phan_thiet",
+    "minutes": 177,
+    "km": 156,
+    "cost_vnd": 1872000
+  },
+  {
+    "from": "crazy_house",
+    "to": "sieu_thi_bach_hoa_xanh_cho_km28",
+    "minutes": 190,
+    "km": 180,
+    "cost_vnd": 2160000
+  },
+  {
+    "from": "crazy_house",
+    "to": "ben_xe_thanh_buoi",
+    "minutes": 11,
+    "km": 4.6,
+    "cost_vnd": 55200
+  },
+  {
+    "from": "crazy_house",
+    "to": "ben_xe_di_linh",
+    "minutes": 85,
+    "km": 73.8,
+    "cost_vnd": 880800
   }
 ]

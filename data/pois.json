@@ -106,37 +106,39 @@
     "last_verified": "2026-11-20"
   },
   {
-    "id": "lam_dong_museum",
-    "name": "Bảo tàng Lâm Đồng",
+    "id": "crazy_house",
+    "name": "Biệt thự Hằng Nga (Crazy House)",
     "province_id": "lam_dong",
     "type": "attraction",
-    "lat": 11.9407772,
-    "lon": 108.4572767,
+    "lat": 11.934562,
+    "lon": 108.430512,
     "opening_hours": {
-      "mon": "07:30-17:30",
-      "tue": "07:30-17:30",
-      "wed": "07:30-17:30",
-      "thu": "07:30-17:30",
-      "fri": "07:30-17:30",
-      "sat": "07:30-17:30",
-      "sun": "07:30-17:30"
+      "mon": "08:30-18:00",
+      "tue": "08:30-18:00",
+      "wed": "08:30-18:00",
+      "thu": "08:30-18:00",
+      "fri": "08:30-18:00",
+      "sat": "08:30-18:00",
+      "sun": "08:30-18:00"
     },
     "visit_minutes": {
       "short": 60,
-      "long": 120
+      "long": 90
     },
-    "price_vnd": 15000,
+    "price_vnd": 80000,
     "tags": [
-      "museum",
-      "history",
+      "architecture",
+      "art",
       "culture",
-      "education",
       "indoor",
+      "outdoor",
+      "photography",
+      "sightseeing",
       "family-friendly"
     ],
     "difficulty": "easy",
     "popularity": 0.7,
-    "source": "https://baotanglamdong.com.vn/contact",
+    "source": "https://crazyhouse.vn/tham-quan",
     "last_verified": "2026-12-13"
   },
   {
@@ -9913,36 +9915,37 @@
   },
   {
     "id": "bac_ninh_museum",
-    "name": "Bảo tàng Bắc Ninh",
+    "name": "Nhà hát Dân ca Quan họ Bắc Ninh",
     "province_id": "bac_ninh",
     "type": "attraction",
-    "lat": 21.1841811,
-    "lon": 106.0747909,
+    "lat": 21.2143611,
+    "lon": 106.0528902,
     "opening_hours": {
-      "mon": "08:00-11:30,14:00-16:30",
-      "tue": "08:00-11:30,14:00-16:30",
-      "wed": "08:00-11:30,14:00-16:30",
-      "thu": "08:00-11:30,14:00-16:30",
-      "fri": "08:00-11:30,14:00-16:30",
-      "sat": null,
-      "sun": "08:00-11:30,14:00-16:30"
+      "mon": "08:00-17:00",
+      "tue": "08:00-17:00",
+      "wed": "08:00-17:00",
+      "thu": "08:00-17:00",
+      "fri": "08:00-17:00",
+      "sat": "08:00-17:00",
+      "sun": "08:00-17:00"
     },
     "visit_minutes": {
       "short": 60,
       "long": 120
     },
-    "price_vnd": 0,
+    "price_vnd": 60000,
     "tags": [
-      "museum",
-      "history",
       "culture",
-      "education",
+      "heritage",
+      "quan-ho",
+      "folk-music",
+      "performing-arts",
       "indoor",
       "family-friendly"
     ],
     "difficulty": "easy",
     "popularity": 0.7,
-    "source": "https://baotangbacninh.vn/tt-mo-cua",
+    "source": "https://vietnamtourism.gov.vn/post/49802",
     "last_verified": "2026-12-13"
   },
   {
