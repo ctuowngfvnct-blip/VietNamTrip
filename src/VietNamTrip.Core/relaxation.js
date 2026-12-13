@@ -3,6 +3,9 @@
 // mỗi ngày gồm lodging rẻ nhất + tổng 3 quán ăn rẻ nhất trong các tỉnh đã chọn, không nhân headcount.
 
 const MEALS_PER_DAY = 3;
+const MAX_PLAN_CALLS = 6;
+const NEXT_RELAXED_PACE = Object.freeze({ packed: "balanced", balanced: "relaxed" });
+const BUDGET_ADVICE_ERRORS = new Set(["BUDGET_EXCEEDED", "NO_FEASIBLE_SET"]);
 
 function isValidPrice(value) {
     return typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -114,4 +117,75 @@ export function estimateMinFeasibleBudget(pois = [], profile = {}) {
         suggestedDays,
         ...(warnings.length > 0 && { warnings })
     };
+}
+
+function cloneProfile(profile) {
+    const copy = {};
+    for (const [key, value] of Object.entries(profile)) {
+        copy[key] = Array.isArray(value) ? [...value] : value;
+    }
+    return copy;
+}
+
+/**
+ * Tạo chuỗi bước nới lỏng cộng dồn theo đúng thứ tự BR 8.3.2:
+ * (1) bỏ dietary -> (2) lodging_type (skipped) -> (3) hạ pace -> (4) bỏ interest cuối.
+ * @param {Object} profile
+ */
+function buildRelaxationActions(profile) {
+    let working = cloneProfile(profile);
+    const actions = [];
+    if (Array.isArray(working.dietary) && working.dietary.length > 0) {
+        const from = [...working.dietary];
+        working = { ...working, dietary: [] };
+        actions.push({ entry: { rule: "dietary", from, to: [] }, nextProfile: working, shouldRun: true });
+    }
+    actions.push({ entry: { rule: "lodging_type", skipped: true }, nextProfile: working, shouldRun: false });
+    let curPace = working.pace ?? "balanced";
+    while (NEXT_RELAXED_PACE[curPace]) {
+        const nextPace = NEXT_RELAXED_PACE[curPace];
+        working = { ...working, pace: nextPace };
+        actions.push({ entry: { rule: "pace", from: curPace, to: nextPace }, nextProfile: working, shouldRun: true });
+        curPace = nextPace;
+    }
+    while (Array.isArray(working.interests) && working.interests.length > 1) {
+        const prev = working.interests;
+        const next = prev.slice(0, -1);
+        working = { ...working, interests: next };
+        actions.push({
+            entry: { rule: "interests", dropped: prev[prev.length - 1], from: prev, to: next },
+            nextProfile: working,
+            shouldRun: true
+        });
+    }
+    return actions;
+}
+
+/**
+ * Thử lập lịch và nới dần ràng buộc mềm theo thứ tự BR 8.3.2, gọi planFn tối đa 6 lần.
+ * @param {(profile: Object) => Object} planFn
+ * @param {Object} profile
+ * @param {{ pois?: Object[] }} [options]
+ */
+export function planWithRelaxation(planFn, profile, { pois = [] } = {}) {
+    if (typeof planFn !== "function") throw new TypeError("planWithRelaxation: planFn phải là hàm");
+    if (!profile || typeof profile !== "object") throw new TypeError("planWithRelaxation: profile là bắt buộc");
+
+    let calls = 1;
+    const firstResult = planFn(cloneProfile(profile));
+    if (firstResult?.ok) return { ...firstResult, relaxations: [], budgetAdvice: null };
+
+    const relaxations = [];
+    for (const action of buildRelaxationActions(profile)) {
+        if (action.shouldRun && calls >= MAX_PLAN_CALLS) break;
+        relaxations.push(action.entry);
+        if (!action.shouldRun) continue;
+        calls++;
+        const attempt = planFn(cloneProfile(action.nextProfile));
+        if (attempt?.ok) return { ...attempt, relaxations, budgetAdvice: null };
+    }
+    const budgetAdvice = BUDGET_ADVICE_ERRORS.has(firstResult?.error)
+        ? estimateMinFeasibleBudget(pois, profile)
+        : null;
+    return { ...firstResult, relaxations, budgetAdvice };
 }

@@ -225,3 +225,50 @@ plannableProvinceIds = [
 - Space: O(p), với Set chứa các ID tỉnh demo đã hoàn thành.
 
 ---
+
+## 5. A (Thuật toán GĐ5) — Cận dưới ngân sách & Nới lỏng ràng buộc mềm (Task A1)
+
+**Module:** `src/VietNamTrip.Core/relaxation.js`
+
+### 5.1. Cận dưới ngân sách khả thi (`estimateMinFeasibleBudget`)
+- **Công thức:** `perDayVnd = minLodging + sum(3 quán ăn rẻ nhất)`, `minBudgetVnd = days * perDayVnd`, `suggestedDays = floor(budgetVnd / perDayVnd)` (bằng `0` nếu `perDayVnd === 0`). Không nhân `headcount` để khớp với `buildBudgetSection` (`attach.js`).
+- **Độ phức tạp:** Time **$O(n + k)$** (duyệt tuyến tính 1 lượt `pois`, giữ top-3 quán ăn rẻ nhất trong $O(1)$, $k = |provinceIds|$), Space **$O(k)$**.
+
+### 5.2. Nới lỏng ràng buộc mềm có thứ tự (`planWithRelaxation`)
+- **Thuật toán (Tìm kiếm tham lam có thứ tự & cộng dồn):** Chạy `planFn(profile)`. Nếu thất bại, nới cộng dồn đúng thứ tự BR 8.3.2:
+  1. `dietary`: bỏ `dietary` nếu có (giữ nguyên `allergies`).
+  2. `lodging_type`: `TripProfile` chưa có trường này nên ghi `{ rule: "lodging_type", skipped: true }`, không gọi lại `planFn`.
+  3. `pace`: hạ từng nấc `packed -> balanced -> relaxed`.
+  4. `interests`: bỏ dần sở thích cuối cùng nếu còn nhiều hơn 1.
+- Dừng ngay khi `ok: true`, tổng số lần gọi `planFn` tối đa là **6**. Nếu vẫn thất bại, trả về kết quả thất bại của **lần chạy đầu tiên** kèm `relaxations` và `budgetAdvice` (khi lỗi là `BUDGET_EXCEEDED` hoặc `NO_FEASIBLE_SET`).
+- **Vì sao không chọn vét cạn $2^4 = 16$ tổ hợp:** Tốn tới 16 lần chạy pipeline và có thể làm mất thứ tự ưu tiên mà BR 8.3.2 quy định.
+- **Độ phức tạp:** Time **$O(K \cdot T_{\text{pipeline}} + n)$** với $K \le 6$, Space **$O(k)$** ngoài dữ liệu kết quả pipeline.
+
+### 5.3. Ví dụ tính tay (Task A1)
+
+Xét profile đi Hà Nội quá ít ngân sách:
+```js
+profile = {
+  days: 3, startDate: "2026-12-10", budgetVnd: 1000000, provinceIds: ["ha_noi"],
+  groupTypes: ["friends"], headcount: 2, allergies: ["peanut"],
+  dietary: ["vegetarian"], pace: "packed", interests: ["nature", "culture", "food"]
+}
+```
+Trong `data/pois.json` của `ha_noi`: `lodging` rẻ nhất là `vyan_homestay` (`420.000đ`), 3 `restaurant` rẻ nhất là `xing` (`55.000đ`), `laike_cafe` (`55.000đ`), `dirty_bird` (`120.000đ`).
+$\Rightarrow$ `perDayVnd = 420.000 + 230.000 = 650.000đ`; `minBudgetVnd = 3 × 650.000 = 1.950.000đ > 1.000.000đ`; `suggestedDays = floor(1.000.000 / 650.000) = 1`.
+
+**Truy vết từng lần thử của `planWithRelaxation` (trường hợp thất bại hoàn toàn do ngân sách):**
+
+| Lần gọi `planFn` | Luật vừa nới | Giá trị profile đổi (cộng dồn) | Kết quả |
+|---|---|---|---|
+| **1** | *(Chạy gốc)* | `dietary=["vegetarian"], pace="packed", interests=["nature","culture","food"]` | `ok: false` (`BUDGET_EXCEEDED` / `NO_FEASIBLE_SET`) → giữ làm `firstResult` |
+| **2** | Bậc 1: `dietary` | `dietary=[]` (giữ `allergies=["peanut"]`) | `ok: false` |
+| *(không gọi)* | Bậc 2: `lodging_type` | Không đổi profile, ghi `{ rule: "lodging_type", skipped: true }` | Bỏ qua bước chạy |
+| **3** | Bậc 3a: `pace` | `pace="balanced"` | `ok: false` |
+| **4** | Bậc 3b: `pace` | `pace="relaxed"` | `ok: false` |
+| **5** | Bậc 4a: `interests` | `interests=["nature","culture"]` (bỏ `"food"`) | `ok: false` |
+| **6** | Bậc 4b: `interests` | `interests=["nature"]` (bỏ `"culture"`, còn 1 sở thích → dừng giảm) | `ok: false` (đạt trần 6 lần gọi) |
+
+Kết quả trả về: `{ ...firstResult, relaxations: [dietary, lodging_type(skipped), pace(packed->balanced), pace(balanced->relaxed), interests(-food), interests(-culture)], budgetAdvice: { minBudgetVnd: 1950000, perDayVnd: 650000, suggestedDays: 1 } }`.
+
+*(Ngược lại, nếu cùng profile trên nhưng `budgetVnd = 6.000.000đ` và chỉ vì `dietary: ["halal"]` khiến bước Filter loại hết quán ăn ở lần 1, thì ngay ở **lần gọi 2** sau khi bỏ `dietary`, `planFn` trả `ok: true` và hàm **dừng sớm** với `relaxations: [{ rule: "dietary", from: ["halal"], to: [] }]`, `budgetAdvice: null`.)*
