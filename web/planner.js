@@ -188,7 +188,10 @@ try {
 
   // Thêm ?all=1 vào địa chỉ trang để xem mọi tỉnh khi thử nghiệm
   const showAll = new URLSearchParams(location.search).has("all");
-  const unlockedIds = getUnlockedProvinceIds(ALL_PROVINCES, loadProgress());
+  const unlockedIds = getUnlockedProvinceIds(
+    ALL_PROVINCES,
+    loadProgress(ALL_PROVINCES)
+  );
   AVAILABLE_PROVINCES = showAll
     ? ALL_PROVINCES
     : ALL_PROVINCES.filter((p) => unlockedIds.includes(p.id));
@@ -419,8 +422,15 @@ function renderExplorer() {
   explorerBox.replaceChildren();
   explorerBox.appendChild(el("h3", "Explorer"));
 
-  const completed = toIds(loadProgress(), "completedProvinceIds");
-  const explored = toIds(loadExploredProgress(), "exploredProvinceIds");
+  const completed = toIds(
+    loadProgress(ALL_PROVINCES),
+    "completedProvinceIds"
+  );
+
+  const explored = toIds(
+    loadExploredProgress(ALL_PROVINCES),
+    "exploredProvinceIds"
+  );
   const unlocked = getUnlockedProvinceIds(ALL_PROVINCES, completed);
 
   let tripIds = [];

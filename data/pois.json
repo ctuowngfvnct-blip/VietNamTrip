@@ -28,7 +28,8 @@
       "outdoor",
       "family-friendly",
       "pet-friendly",
-      "step-free"
+      "step-free",
+      "outdoor"
     ],
     "difficulty": "easy",
     "popularity": 0.85,
@@ -63,7 +64,8 @@
       "sightseeing",
       "outdoor",
       "pet-friendly",
-      "step-free"
+      "step-free",
+      "outdoor"
     ],
     "difficulty": "easy",
     "popularity": 0.82,
@@ -102,6 +104,42 @@
     "popularity": 0.88,
     "source": "https://dalat.vn/vi/langbiang",
     "last_verified": "2026-11-20"
+  },
+  {
+    "id": "crazy_house",
+    "name": "Biệt thự Hằng Nga (Crazy House)",
+    "province_id": "lam_dong",
+    "type": "attraction",
+    "lat": 11.934562,
+    "lon": 108.430512,
+    "opening_hours": {
+      "mon": "08:30-18:00",
+      "tue": "08:30-18:00",
+      "wed": "08:30-18:00",
+      "thu": "08:30-18:00",
+      "fri": "08:30-18:00",
+      "sat": "08:30-18:00",
+      "sun": "08:30-18:00"
+    },
+    "visit_minutes": {
+      "short": 60,
+      "long": 90
+    },
+    "price_vnd": 80000,
+    "tags": [
+      "architecture",
+      "art",
+      "culture",
+      "indoor",
+      "outdoor",
+      "photography",
+      "sightseeing",
+      "family-friendly"
+    ],
+    "difficulty": "easy",
+    "popularity": 0.7,
+    "source": "https://crazyhouse.vn/tham-quan",
+    "last_verified": "2026-12-13"
   },
   {
     "id": "nam_nuong",
@@ -9874,6 +9912,41 @@
     "popularity": 0.72,
     "source": "https://bacninh.gov.vn/",
     "last_verified": "2026-11-26"
+  },
+  {
+    "id": "bac_ninh_museum",
+    "name": "Nhà hát Dân ca Quan họ Bắc Ninh",
+    "province_id": "bac_ninh",
+    "type": "attraction",
+    "lat": 21.2143611,
+    "lon": 106.0528902,
+    "opening_hours": {
+      "mon": "08:00-17:00",
+      "tue": "08:00-17:00",
+      "wed": "08:00-17:00",
+      "thu": "08:00-17:00",
+      "fri": "08:00-17:00",
+      "sat": "08:00-17:00",
+      "sun": "08:00-17:00"
+    },
+    "visit_minutes": {
+      "short": 60,
+      "long": 120
+    },
+    "price_vnd": 60000,
+    "tags": [
+      "culture",
+      "heritage",
+      "quan-ho",
+      "folk-music",
+      "performing-arts",
+      "indoor",
+      "family-friendly"
+    ],
+    "difficulty": "easy",
+    "popularity": 0.7,
+    "source": "https://vietnamtourism.gov.vn/post/49802",
+    "last_verified": "2026-12-13"
   },
   {
     "id": "thu_thuy_ecolodge",
