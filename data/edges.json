@@ -45089,9 +45089,9 @@
   {
     "from": "the_reed_hotel",
     "to": "tam_coc_garden_resort",
-    "minutes": 21,
-    "km": 10,
-    "cost_vnd": 120000
+    "minutes": 14,
+    "km": 10.8,
+    "cost_vnd": 129600
   },
   {
     "from": "the_reed_hotel",
@@ -45139,8 +45139,8 @@
     "from": "the_reed_hotel",
     "to": "hang_mua",
     "minutes": 13,
-    "km": 6,
-    "cost_vnd": 72000
+    "km": 5.9,
+    "cost_vnd": 70800
   },
   {
     "from": "the_reed_hotel",
@@ -45320,226 +45320,226 @@
   {
     "from": "tam_coc_garden_resort",
     "to": "nha_hang_duc_xuong",
-    "minutes": 19,
-    "km": 9,
-    "cost_vnd": 108000
+    "minutes": 13,
+    "km": 10.1,
+    "cost_vnd": 121200
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "nha_hang_chinh_thu",
-    "minutes": 6,
-    "km": 3,
-    "cost_vnd": 36000
+    "minutes": 8,
+    "km": 4.5,
+    "cost_vnd": 54000
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "nha_hang_de_nui_hoang_san",
-    "minutes": 19,
-    "km": 9,
-    "cost_vnd": 108000
+    "minutes": 15,
+    "km": 9.6,
+    "cost_vnd": 115200
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "trang_an",
-    "minutes": 15,
-    "km": 7,
-    "cost_vnd": 84000
+    "minutes": 10,
+    "km": 5.9,
+    "cost_vnd": 70800
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "tam_coc_bich_dong",
-    "minutes": 5,
-    "km": 2,
-    "cost_vnd": 24000
+    "minutes": 7,
+    "km": 3.5,
+    "cost_vnd": 42000
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "chua_bai_dinh",
-    "minutes": 28,
-    "km": 13,
-    "cost_vnd": 156000
+    "minutes": 14,
+    "km": 10.8,
+    "cost_vnd": 129600
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "hang_mua",
     "minutes": 9,
-    "km": 4,
-    "cost_vnd": 48000
+    "km": 5,
+    "cost_vnd": 60000
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "co_do_hoa_lu",
-    "minutes": 26,
-    "km": 12,
-    "cost_vnd": 144000
+    "minutes": 14,
+    "km": 10.8,
+    "cost_vnd": 129600
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "pho_co_hoa_lu",
-    "minutes": 21,
-    "km": 10,
-    "cost_vnd": 120000
+    "minutes": 14,
+    "km": 11.1,
+    "cost_vnd": 133200
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "vuon_quoc_gia_cuc_phuong",
-    "minutes": 99,
-    "km": 46,
-    "cost_vnd": 552000
+    "minutes": 94,
+    "km": 43.8,
+    "cost_vnd": 525600
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "bv_da_khoa_tinh_ninh_binh",
-    "minutes": 19,
-    "km": 9,
-    "cost_vnd": 108000
-  },
-  {
-    "from": "tam_coc_garden_resort",
-    "to": "benh_vien_mat_tinh_ninh_binh",
-    "minutes": 15,
-    "km": 10.9,
-    "cost_vnd": 130800
-  },
-  {
-    "from": "tam_coc_garden_resort",
-    "to": "museum_ninh_binh",
-    "minutes": 15,
-    "km": 11.8,
-    "cost_vnd": 141600
-  },
-  {
-    "from": "tam_coc_garden_resort",
-    "to": "family_coffee",
-    "minutes": 38,
-    "km": 42.8,
-    "cost_vnd": 513600
-  },
-  {
-    "from": "tam_coc_garden_resort",
-    "to": "ca_phe",
-    "minutes": 39,
-    "km": 43.3,
-    "cost_vnd": 519600
-  },
-  {
-    "from": "tam_coc_garden_resort",
-    "to": "nha_hang_chay_co_so_bao_ton_gau_ninh_binh",
-    "minutes": 32,
-    "km": 30.3,
-    "cost_vnd": 363600
-  },
-  {
-    "from": "tam_coc_garden_resort",
-    "to": "thanh_binh",
-    "minutes": 14,
-    "km": 11.4,
-    "cost_vnd": 136800
-  },
-  {
-    "from": "tam_coc_garden_resort",
-    "to": "hang_mua_homestay",
-    "minutes": 16,
+    "minutes": 13,
     "km": 9.8,
     "cost_vnd": 117600
   },
   {
     "from": "tam_coc_garden_resort",
+    "to": "benh_vien_mat_tinh_ninh_binh",
+    "minutes": 13,
+    "km": 9.5,
+    "cost_vnd": 114000
+  },
+  {
+    "from": "tam_coc_garden_resort",
+    "to": "museum_ninh_binh",
+    "minutes": 14,
+    "km": 12.1,
+    "cost_vnd": 145200
+  },
+  {
+    "from": "tam_coc_garden_resort",
+    "to": "family_coffee",
+    "minutes": 39,
+    "km": 43.7,
+    "cost_vnd": 524400
+  },
+  {
+    "from": "tam_coc_garden_resort",
+    "to": "ca_phe",
+    "minutes": 40,
+    "km": 44.2,
+    "cost_vnd": 530400
+  },
+  {
+    "from": "tam_coc_garden_resort",
+    "to": "nha_hang_chay_co_so_bao_ton_gau_ninh_binh",
+    "minutes": 29,
+    "km": 27.4,
+    "cost_vnd": 328800
+  },
+  {
+    "from": "tam_coc_garden_resort",
+    "to": "thanh_binh",
+    "minutes": 14,
+    "km": 10.8,
+    "cost_vnd": 129600
+  },
+  {
+    "from": "tam_coc_garden_resort",
+    "to": "hang_mua_homestay",
+    "minutes": 10,
+    "km": 5.6,
+    "cost_vnd": 67200
+  },
+  {
+    "from": "tam_coc_garden_resort",
     "to": "bao_tang_det_may_viet_nam",
-    "minutes": 37,
-    "km": 40.7,
-    "cost_vnd": 488400
+    "minutes": 38,
+    "km": 41.6,
+    "cost_vnd": 499200
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "bao_tang_tinh_nam_dinh",
-    "minutes": 37,
-    "km": 40.7,
-    "cost_vnd": 488400
+    "minutes": 38,
+    "km": 41.6,
+    "cost_vnd": 499200
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "den_vua_dinh",
-    "minutes": 20,
-    "km": 18.3,
-    "cost_vnd": 219600
+    "minutes": 14,
+    "km": 11.2,
+    "cost_vnd": 134400
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "lotus_lake_board_walk",
-    "minutes": 17,
-    "km": 10.4,
-    "cost_vnd": 124800
+    "minutes": 9,
+    "km": 4.9,
+    "cost_vnd": 58800
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "lying_dragon_mountain",
-    "minutes": 20,
-    "km": 11.8,
-    "cost_vnd": 141600
+    "minutes": 8,
+    "km": 4.5,
+    "cost_vnd": 54000
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "lang_nghe_son_mai_cat_dang",
-    "minutes": 20,
-    "km": 19.5,
-    "cost_vnd": 234000
+    "minutes": 21,
+    "km": 20.6,
+    "cost_vnd": 247200
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "cho_rong_ninh_binh",
-    "minutes": 15,
-    "km": 11.4,
-    "cost_vnd": 136800
+    "minutes": 14,
+    "km": 11.5,
+    "cost_vnd": 138000
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "lang_nghe_banh_da_nem_cheu",
     "minutes": 58,
-    "km": 62.2,
-    "cost_vnd": 746400
+    "km": 62.1,
+    "cost_vnd": 745200
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "nt_minh_anh",
-    "minutes": 37,
-    "km": 40.7,
-    "cost_vnd": 488400
+    "minutes": 38,
+    "km": 41.6,
+    "cost_vnd": 499200
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "quay_thuoc_minh_ngoc",
-    "minutes": 10,
-    "km": 3.4,
-    "cost_vnd": 40800
+    "minutes": 7,
+    "km": 3.9,
+    "cost_vnd": 46800
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "sieu_thi_minh_hoa",
-    "minutes": 35,
-    "km": 39.4,
-    "cost_vnd": 472800
+    "minutes": 36,
+    "km": 40.3,
+    "cost_vnd": 483600
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "go_nam_dinh",
-    "minutes": 37,
-    "km": 42.4,
-    "cost_vnd": 508800
+    "minutes": 38,
+    "km": 43.2,
+    "cost_vnd": 518400
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "cat_dang",
-    "minutes": 21,
-    "km": 19.6,
-    "cost_vnd": 235200
+    "minutes": 22,
+    "km": 20.7,
+    "cost_vnd": 248400
   },
   {
     "from": "tam_coc_garden_resort",
     "to": "dang_xa",
-    "minutes": 39,
-    "km": 45.5,
-    "cost_vnd": 546000
+    "minutes": 40,
+    "km": 46.2,
+    "cost_vnd": 554400
   },
   {
     "from": "nha_hang_duc_xuong",
@@ -45580,8 +45580,8 @@
     "from": "nha_hang_duc_xuong",
     "to": "hang_mua",
     "minutes": 11,
-    "km": 5,
-    "cost_vnd": 60000
+    "km": 4.9,
+    "cost_vnd": 58800
   },
   {
     "from": "nha_hang_duc_xuong",
@@ -45790,8 +45790,8 @@
     "from": "nha_hang_chinh_thu",
     "to": "hang_mua",
     "minutes": 5,
-    "km": 2,
-    "cost_vnd": 24000
+    "km": 2.1,
+    "cost_vnd": 25200
   },
   {
     "from": "nha_hang_chinh_thu",
@@ -45993,8 +45993,8 @@
     "from": "nha_hang_de_nui_hoang_san",
     "to": "hang_mua",
     "minutes": 11,
-    "km": 5,
-    "cost_vnd": 60000
+    "km": 4.9,
+    "cost_vnd": 58800
   },
   {
     "from": "nha_hang_de_nui_hoang_san",
@@ -46378,8 +46378,8 @@
     "from": "tam_coc_bich_dong",
     "to": "hang_mua",
     "minutes": 5,
-    "km": 2,
-    "cost_vnd": 24000
+    "km": 2.1,
+    "cost_vnd": 25200
   },
   {
     "from": "tam_coc_bich_dong",
@@ -46749,85 +46749,85 @@
     "from": "hang_mua",
     "to": "pho_co_hoa_lu",
     "minutes": 13,
-    "km": 6,
-    "cost_vnd": 72000
+    "km": 5.9,
+    "cost_vnd": 70800
   },
   {
     "from": "hang_mua",
     "to": "vuon_quoc_gia_cuc_phuong",
     "minutes": 99,
-    "km": 46,
-    "cost_vnd": 552000
+    "km": 46.1,
+    "cost_vnd": 553200
   },
   {
     "from": "hang_mua",
     "to": "bv_da_khoa_tinh_ninh_binh",
     "minutes": 11,
-    "km": 5,
-    "cost_vnd": 60000
+    "km": 4.9,
+    "cost_vnd": 58800
   },
   {
     "from": "hang_mua",
     "to": "benh_vien_mat_tinh_ninh_binh",
     "minutes": 9,
-    "km": 4.7,
-    "cost_vnd": 56400
+    "km": 4.6,
+    "cost_vnd": 55200
   },
   {
     "from": "hang_mua",
     "to": "museum_ninh_binh",
     "minutes": 13,
-    "km": 7.1,
-    "cost_vnd": 85200
+    "km": 7,
+    "cost_vnd": 84000
   },
   {
     "from": "hang_mua",
     "to": "family_coffee",
     "minutes": 35,
-    "km": 38.3,
-    "cost_vnd": 459600
+    "km": 38.2,
+    "cost_vnd": 458400
   },
   {
     "from": "hang_mua",
     "to": "ca_phe",
     "minutes": 35,
-    "km": 38.8,
-    "cost_vnd": 465600
+    "km": 38.7,
+    "cost_vnd": 464400
   },
   {
     "from": "hang_mua",
     "to": "nha_hang_chay_co_so_bao_ton_gau_ninh_binh",
     "minutes": 35,
-    "km": 34.7,
-    "cost_vnd": 416400
+    "km": 34.8,
+    "cost_vnd": 417600
   },
   {
     "from": "hang_mua",
     "to": "thanh_binh",
     "minutes": 11,
-    "km": 6,
-    "cost_vnd": 72000
+    "km": 5.9,
+    "cost_vnd": 70800
   },
   {
     "from": "hang_mua",
     "to": "hang_mua_homestay",
     "minutes": 1,
-    "km": 0.6,
-    "cost_vnd": 10000
+    "km": 0.5,
+    "cost_vnd": 8333
   },
   {
     "from": "hang_mua",
     "to": "bao_tang_det_may_viet_nam",
     "minutes": 33,
-    "km": 36.2,
-    "cost_vnd": 434400
+    "km": 36.1,
+    "cost_vnd": 433200
   },
   {
     "from": "hang_mua",
     "to": "bao_tang_tinh_nam_dinh",
     "minutes": 33,
-    "km": 36.2,
-    "cost_vnd": 434400
+    "km": 36.1,
+    "cost_vnd": 433200
   },
   {
     "from": "hang_mua",
@@ -46840,78 +46840,78 @@
     "from": "hang_mua",
     "to": "lotus_lake_board_walk",
     "minutes": 1,
-    "km": 0.1,
-    "cost_vnd": 10000
+    "km": 0.3,
+    "cost_vnd": 3600
   },
   {
     "from": "hang_mua",
     "to": "lying_dragon_mountain",
-    "minutes": 7,
-    "km": 2.2,
-    "cost_vnd": 26400
+    "minutes": 8,
+    "km": 2.7,
+    "cost_vnd": 32400
   },
   {
     "from": "hang_mua",
     "to": "lang_nghe_son_mai_cat_dang",
+    "minutes": 17,
+    "km": 14.9,
+    "cost_vnd": 178800
+  },
+  {
+    "from": "hang_mua",
+    "to": "cho_rong_ninh_binh",
+    "minutes": 12,
+    "km": 6.5,
+    "cost_vnd": 78000
+  },
+  {
+    "from": "hang_mua",
+    "to": "lang_nghe_banh_da_nem_cheu",
+    "minutes": 53,
+    "km": 54.8,
+    "cost_vnd": 657600
+  },
+  {
+    "from": "hang_mua",
+    "to": "nt_minh_anh",
+    "minutes": 33,
+    "km": 36.1,
+    "cost_vnd": 433200
+  },
+  {
+    "from": "hang_mua",
+    "to": "quay_thuoc_minh_ngoc",
+    "minutes": 9,
+    "km": 4.9,
+    "cost_vnd": 58800
+  },
+  {
+    "from": "hang_mua",
+    "to": "sieu_thi_minh_hoa",
+    "minutes": 31,
+    "km": 34.8,
+    "cost_vnd": 417600
+  },
+  {
+    "from": "hang_mua",
+    "to": "go_nam_dinh",
+    "minutes": 34,
+    "km": 37.8,
+    "cost_vnd": 453600
+  },
+  {
+    "from": "hang_mua",
+    "to": "cat_dang",
     "minutes": 17,
     "km": 15,
     "cost_vnd": 180000
   },
   {
     "from": "hang_mua",
-    "to": "cho_rong_ninh_binh",
-    "minutes": 12,
-    "km": 6.6,
-    "cost_vnd": 79200
-  },
-  {
-    "from": "hang_mua",
-    "to": "lang_nghe_banh_da_nem_cheu",
-    "minutes": 53,
-    "km": 54.9,
-    "cost_vnd": 658800
-  },
-  {
-    "from": "hang_mua",
-    "to": "nt_minh_anh",
-    "minutes": 33,
-    "km": 36.2,
-    "cost_vnd": 434400
-  },
-  {
-    "from": "hang_mua",
-    "to": "quay_thuoc_minh_ngoc",
-    "minutes": 9,
-    "km": 4.7,
-    "cost_vnd": 56400
-  },
-  {
-    "from": "hang_mua",
-    "to": "sieu_thi_minh_hoa",
-    "minutes": 31,
-    "km": 34.9,
-    "cost_vnd": 418800
-  },
-  {
-    "from": "hang_mua",
-    "to": "go_nam_dinh",
-    "minutes": 34,
-    "km": 37.9,
-    "cost_vnd": 454800
-  },
-  {
-    "from": "hang_mua",
-    "to": "cat_dang",
-    "minutes": 17,
-    "km": 15.1,
-    "cost_vnd": 181200
-  },
-  {
-    "from": "hang_mua",
     "to": "dang_xa",
     "minutes": 36,
-    "km": 41,
-    "cost_vnd": 492000
+    "km": 40.9,
+    "cost_vnd": 490800
   },
   {
     "from": "co_do_hoa_lu",

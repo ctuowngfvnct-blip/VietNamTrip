@@ -16,11 +16,13 @@ const files = {
     edges: "data/edges.json",
     context: "data/context.json",
     boundaries: "data/boundaries.geojson",
-    questionnaire: "data/questionnaire.json"
+    questionnaire: "data/questionnaire.json",
+    scoreConfig: "config/score.json"
 };
 
 const data = {};
 const parseErrors = [];
+const brokenFiles = new Set(); // key trong `files` của các file JSON hỏng
 
 for (const [key, relative] of Object.entries(files)) {
     const full = path.join(root, relative);
@@ -32,6 +34,7 @@ for (const [key, relative] of Object.entries(files)) {
         data[key] = JSON.parse(fs.readFileSync(full, "utf8"));
     } catch (err) {
         data[key] = null;
+        brokenFiles.add(key);
         parseErrors.push({
             level: "error",
             code: "JSON_INVALID",
@@ -47,7 +50,6 @@ const result = validateData(data, {
 });
 
 // File JSON hỏng đã được báo riêng, nên bỏ cảnh báo "thiếu file" trùng cho file đó.
-const brokenFiles = new Set(parseErrors.map((e) => path.basename(e.where, path.extname(e.where))));
 result.warnings = result.warnings.filter((w) => !(w.code === "FILE_MISSING" && brokenFiles.has(w.where)));
 result.errors = [...parseErrors, ...result.errors.filter((e) => !(e.code === "FILE_MISSING" && brokenFiles.has(e.where)))];
 

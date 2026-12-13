@@ -14444,8 +14444,8 @@
     "name": "Tam Coc Garden Resort",
     "province_id": "ninh_binh",
     "type": "lodging",
-    "lat": 20.2054,
-    "lon": 105.9228,
+    "lat": 20.2108,
+    "lon": 105.9076,
     "opening_hours": {
       "mon": "00:00-24:00",
       "tue": "00:00-24:00",
@@ -14469,7 +14469,7 @@
     "difficulty": null,
     "popularity": 0.89,
     "source": "https://tamcocgarden.com/",
-    "last_verified": "2026-11-20"
+    "last_verified": "2026-12-13"
   },
   {
     "id": "nha_hang_duc_xuong",
@@ -14674,8 +14674,8 @@
     "name": "Hang Múa",
     "province_id": "ninh_binh",
     "type": "attraction",
-    "lat": 20.2305,
-    "lon": 105.9372,
+    "lat": 20.231,
+    "lon": 105.9378,
     "opening_hours": {
       "mon": "07:00-17:30",
       "tue": "07:00-17:30",
@@ -14704,7 +14704,7 @@
     "difficulty": "moderate",
     "popularity": 0.91,
     "source": "https://ninhbinhtourism.com.vn/",
-    "last_verified": "2026-11-20"
+    "last_verified": "2026-12-13"
   },
   {
     "id": "co_do_hoa_lu",

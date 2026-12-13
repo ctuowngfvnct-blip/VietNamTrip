@@ -93,6 +93,12 @@ This file contains province boundaries in standard GeoJSON format.
 8. Province boundary IDs must match province IDs exactly.
 9. Changes to this schema require team agreement.
 10. `questionnaire.json` must define valid questions Q1–Q6 whose `profile_field` values map to `TripProfile`.
+11. Each province needs the essential POI groups of BR-11.1: at least 10 POIs, 2 `lodging`, 3 `restaurant` and 1 `hospital`. Missing in an `is_demo` province is an error; elsewhere a warning (error with `--strict`).
+12. POI coordinates must fall inside the province polygon in `boundaries.geojson`, not only its bounding box. Points up to 500 m outside are accepted, because the boundaries are simplified. A point inside another province's polygon is an error; a point inside no province (sea, bay) is flagged for review.
+13. Two POIs with different names less than 100 m apart are flagged for review (possible duplicate entered under two names).
+14. `config/score.json` must load (weights sum to 1, same check the app runs at startup), `poisPerDay` must increase from relaxed to packed, factors must lie in 0–1, every option of Q4/Q5/Q6 must have an entry, and every tag it lists should be carried by at least one POI.
+
+To move a POI, use `node scripts/move-poi.js <poi_id> <lat> <lon> [--write]`: it updates the coordinates and recomputes only the edges of that POI. Do not regenerate the whole `edges.json`.
 
 ## 8. questionnaire.json
 

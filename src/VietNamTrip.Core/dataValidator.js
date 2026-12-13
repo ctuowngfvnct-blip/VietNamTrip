@@ -2,6 +2,8 @@
 // Hàm thuần: nhận dữ liệu đã đọc sẵn, trả về danh sách lỗi và cảnh báo.
 // Không đọc file, không gọi mạng, để test được dễ.
 
+import { validateScoreConfig } from "./scoreConfig.js";
+
 const POI_TYPES = [
     "attraction", "restaurant", "lodging", "hospital",
     "pharmacy", "transport_hub", "shop", "experience"
@@ -32,6 +34,14 @@ const TIME_RANGES_PATTERN = /^\d{2}:\d{2}-\d{2}:\d{2}(,\d{2}:\d{2}-\d{2}:\d{2})*
 
 const DUPLICATE_POI_METERS = 100;
 const STALE_DAYS = 365;
+
+// BR-11.1: mỗi tỉnh cần tối thiểu bấy nhiêu POI mỗi nhóm để chạy hết luồng lập kế hoạch.
+// Tỉnh demo (is_demo) thiếu là lỗi; tỉnh khác thiếu là cảnh báo soft (strict thành lỗi).
+export const ESSENTIAL_POIS = { total: 10, lodging: 2, restaurant: 3, hospital: 1 };
+
+// Ranh giới trong boundaries.geojson đã được làm đơn giản (bớt đỉnh), nên đường biên
+// lệch thật vài trăm mét. Điểm nằm ngoài polygon nhưng cách biên không quá mức này thì bỏ qua.
+export const POLYGON_TOLERANCE_METERS = 500;
 
 // ---------- hàm phụ ----------
 
@@ -72,16 +82,135 @@ function toMinutes(hhmm) {
     return h * 60 + m;
 }
 
+// ---------- hình học: điểm trong đa giác (ray casting) ----------
+
+// Bắn một tia từ điểm sang phải (hướng đông) và đếm số lần tia cắt cạnh của vòng.
+// Lẻ = ở trong, chẵn = ở ngoài. Mỗi vòng tốn O(số đỉnh).
+// ring: mảng [lon, lat] theo chuẩn GeoJSON (kinh độ trước).
+export function pointInRing(lon, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        // Cạnh (j, i) có vắt qua đường ngang y = lat không? Nếu có, giao điểm nằm bên phải điểm không?
+        const crosses = (yi > lat) !== (yj > lat);
+        if (crosses && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+}
+
+// Polygon GeoJSON = [vòng ngoài, lỗ 1, lỗ 2, ...]. Trong vòng ngoài và không rơi vào lỗ nào.
+export function pointInPolygon(lon, lat, polygon) {
+    if (!Array.isArray(polygon) || polygon.length === 0) return false;
+    if (!pointInRing(lon, lat, polygon[0])) return false;
+    for (let h = 1; h < polygon.length; h++) {
+        if (pointInRing(lon, lat, polygon[h])) return false;
+    }
+    return true;
+}
+
+// Gói geometry (Polygon hoặc MultiPolygon) thành danh sách mảnh, mỗi mảnh kèm khung bao
+// để loại nhanh: điểm ngoài khung thì khỏi chạy ray casting.
+function toShape(geometry) {
+    const polygons =
+        geometry?.type === "Polygon" ? [geometry.coordinates]
+            : geometry?.type === "MultiPolygon" ? geometry.coordinates
+                : [];
+    return polygons
+        .filter((poly) => Array.isArray(poly?.[0]) && poly[0].length >= 3)
+        .map((poly) => {
+            let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+            for (const [x, y] of poly[0]) {
+                if (x < minLon) minLon = x;
+                if (x > maxLon) maxLon = x;
+                if (y < minLat) minLat = y;
+                if (y > maxLat) maxLat = y;
+            }
+            return { poly, minLon, minLat, maxLon, maxLat };
+        });
+}
+
+function shapeContains(shape, lon, lat) {
+    return shape.some((part) =>
+        lon >= part.minLon && lon <= part.maxLon && lat >= part.minLat && lat <= part.maxLat &&
+        pointInPolygon(lon, lat, part.poly));
+}
+
+// Khoảng cách (mét) từ điểm tới đường biên gần nhất. Ở quy mô vài km, coi mặt đất là phẳng
+// (nhân kinh độ với cos vĩ độ) là đủ chính xác. Chỉ gọi cho điểm đã nằm ngoài, nên ít khi chạy.
+function metersToShapeEdge(shape, lon, lat) {
+    const kx = Math.cos((lat * Math.PI) / 180) * 111320;
+    const ky = 110540;
+    const px = lon * kx;
+    const py = lat * ky;
+    let best = Infinity;
+    for (const { poly } of shape) {
+        for (const ring of poly) {
+            for (let i = 1; i < ring.length; i++) {
+                const ax = ring[i - 1][0] * kx, ay = ring[i - 1][1] * ky;
+                const dx = ring[i][0] * kx - ax, dy = ring[i][1] * ky - ay;
+                const len2 = dx * dx + dy * dy;
+                const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+                const d = Math.hypot(px - ax - t * dx, py - ay - t * dy);
+                if (d < best) best = d;
+            }
+        }
+    }
+    return best;
+}
+
+// ---------- lưới ô vuông: tìm cặp điểm gần nhau trong O(n) ----------
+
+// So mọi cặp là O(n²): 1.000 POI thì ~500.000 phép tính, 100.000 POI thì 5 tỉ.
+// Thay vào đó chia bản đồ thành ô cạnh >= `meters`. Hai điểm cách nhau <= meters
+// chắc chắn nằm cùng ô hoặc ô kề, nên mỗi điểm chỉ cần nhìn 9 ô quanh nó.
+// Mỗi ô chỉ có vài điểm, nên tổng chi phí ~ O(n) (cộng số cặp tìm được).
+export function findClosePairs(points, meters) {
+    const cellLat = meters / 110540;
+    // Ô theo kinh độ phải rộng >= meters ở mọi vĩ độ đang có. Kinh độ co lại theo cos(vĩ độ),
+    // nên lấy cos ở vĩ độ xa xích đạo nhất để ô không bao giờ hẹp hơn meters.
+    const maxAbsLat = points.reduce((m, p) => Math.max(m, Math.abs(p.lat)), 0);
+    const cellLon = meters / (111320 * Math.max(Math.cos((maxAbsLat * Math.PI) / 180), 0.01));
+    const cellOf = (p) => [Math.floor(p.lat / cellLat), Math.floor(p.lon / cellLon)];
+
+    const grid = new Map();
+    points.forEach((p, index) => {
+        const [r, c] = cellOf(p);
+        const key = `${r},${c}`;
+        if (!grid.has(key)) grid.set(key, []);
+        grid.get(key).push(index);
+    });
+
+    const pairs = [];
+    points.forEach((p, i) => {
+        const [r, c] = cellOf(p);
+        for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+                for (const j of grid.get(`${r + dr},${c + dc}`) ?? []) {
+                    if (j <= i) continue; // mỗi cặp chỉ xét một lần
+                    const q = points[j];
+                    const d = haversineMeters(p.lat, p.lon, q.lat, q.lon);
+                    if (d <= meters) pairs.push([i, j, d]);
+                }
+            }
+        }
+    });
+    return pairs;
+}
+
 // ---------- hàm chính ----------
 
 /**
- * @param {{provinces, pois, edges, context, boundaries}} data  (mỗi phần có thể là null nếu file chưa có)
+ * @param {{provinces, pois, edges, context, boundaries, questionnaire?, scoreConfig?}} data
+ *        (mỗi phần có thể là null nếu file chưa có; questionnaire và scoreConfig không truyền thì bỏ qua)
  * @param {{today?: Date, fileExists?: (path:string)=>boolean, strict?: boolean}} options
  * @returns {{errors: Issue[], warnings: Issue[]}}
  *
  * Lỗi (error): làm CI đỏ.
  * Cảnh báo "soft": thiếu dữ liệu hoặc lệch chuẩn; chế độ strict biến thành lỗi.
  * Cảnh báo "stale": dữ liệu cũ hơn 12 tháng (BR 11.2); chỉ gắn cờ, không bao giờ thành lỗi.
+ * Cảnh báo "review": máy nghi nhưng chỉ người mới phán được (hai POI khác tên đứng sát nhau,
+ *   điểm ngoài biển); cũng không bao giờ thành lỗi.
  */
 export function validateData(data, options = {}) {
     const today = options.today ?? new Date();
@@ -93,6 +222,8 @@ export function validateData(data, options = {}) {
         issues.push({ level: "warning", soft: true, code, where, message });
     const stale = (where, message) =>
         issues.push({ level: "warning", soft: false, code: "STALE", where, message });
+    const review = (code, where, message) =>
+        issues.push({ level: "warning", soft: false, code, where, message });
 
     const provinces = data.provinces ?? null;
     const pois = data.pois ?? null;
@@ -312,6 +443,40 @@ export function validateData(data, options = {}) {
                 }
             }
         }
+
+        // POI khác tên nhưng đứng sát nhau (<= 100 m): có thể là một nơi bị nhập hai lần dưới hai tên
+        // (tên tiếng Anh và tiếng Việt), hoặc chỉ là hai quán cạnh nhau. Máy không phân biệt được,
+        // nên chỉ gắn cờ "review". Dùng lưới ô vuông thay vì so mọi cặp (xem findClosePairs).
+        const located = [...poiById.values()].filter((p) => isNum(p.lat) && isNum(p.lon) && isStr(p.name));
+        for (const [a, b, meters] of findClosePairs(located, DUPLICATE_POI_METERS)) {
+            const x = located[a];
+            const y = located[b];
+            if (x.province_id === y.province_id && normalizeName(x.name) === normalizeName(y.name)) continue; // DUPLICATE_POI đã báo
+            review("NEAR_DUPLICATE_POI", `pois (${x.id}, ${y.id})`,
+                `"${x.name}" (${x.type}) và "${y.name}" (${y.type}) khác tên nhưng cách nhau ${Math.round(meters)} m. ` +
+                "Nếu là một nơi thì gộp lại; nếu là hai nơi thật thì kiểm lại toạ độ.");
+        }
+
+        // BR-11.1: mỗi tỉnh phải đủ nhóm POI thiết yếu, không thì bước Attach không gắn được
+        // chỗ ngủ, bữa ăn hay bệnh viện gần nhất cho lịch trình.
+        if (Array.isArray(provinces)) {
+            const counts = new Map([...provinceById.keys()].map((id) => [id, { total: 0 }]));
+            for (const p of poiById.values()) {
+                const c = counts.get(p.province_id);
+                if (!c) continue;
+                c.total += 1;
+                c[p.type] = (c[p.type] ?? 0) + 1;
+            }
+            for (const [id, c] of counts) {
+                const missing = Object.entries(ESSENTIAL_POIS)
+                    .filter(([group, need]) => (c[group] ?? 0) < need)
+                    .map(([group, need]) => `${group} ${c[group] ?? 0}/${need}`);
+                if (missing.length === 0) continue;
+                const message = `Thiếu POI thiết yếu (BR-11.1): ${missing.join(", ")}.`;
+                if (provinceById.get(id).is_demo === true) error("ESSENTIAL_POI_MISSING", `provinces (${id})`, message);
+                else soft("ESSENTIAL_POI_MISSING", `provinces (${id})`, message);
+            }
+        }
     }
 
     // ---------- edges ----------
@@ -428,6 +593,38 @@ export function validateData(data, options = {}) {
         }
     }
 
+    // ---------- POI nằm trong ranh giới tỉnh (BR-11.3) ----------
+    // bbox chỉ là hình chữ nhật bao quanh tỉnh nên lọt nhiều điểm sai (góc khung thường là tỉnh bên cạnh).
+    // Ở đây kiểm bằng polygon thật. Ngoài polygon nhưng sát biên thì bỏ qua (biên đã bị làm đơn giản).
+    // Lọt hẳn vào polygon tỉnh khác là lỗi; không thuộc tỉnh nào (thường là ngoài biển) thì gắn cờ "review".
+    if (boundaries !== null && Array.isArray(pois)) {
+        const collections = Array.isArray(boundaries) ? boundaries : [boundaries];
+        const shapes = new Map();
+        for (const fc of collections) {
+            for (const f of isObj(fc) && Array.isArray(fc.features) ? fc.features : []) {
+                if (isStr(f?.properties?.id)) shapes.set(f.properties.id, toShape(f.geometry));
+            }
+        }
+        for (const p of poiById.values()) {
+            const shape = shapes.get(p.province_id);
+            if (!shape || shape.length === 0 || !isNum(p.lat) || !isNum(p.lon)) continue;
+            if (shapeContains(shape, p.lon, p.lat)) continue;
+            const meters = metersToShapeEdge(shape, p.lon, p.lat);
+            if (meters <= POLYGON_TOLERANCE_METERS) continue;
+            const where = `pois (${p.id})`;
+            const owner = [...shapes].find(([id, other]) => id !== p.province_id && shapeContains(other, p.lon, p.lat));
+            if (owner) {
+                error("OUT_OF_PROVINCE", where,
+                    `Toạ độ (${p.lat}, ${p.lon}) nằm trong ranh giới tỉnh ${owner[0]}, không phải ${p.province_id} ` +
+                    `(cách biên ${p.province_id} ${Math.round(meters)} m).`);
+            } else {
+                review("OUTSIDE_BOUNDARY", where,
+                    `Toạ độ (${p.lat}, ${p.lon}) không thuộc tỉnh nào, cách biên ${p.province_id} ${Math.round(meters)} m ` +
+                    "(thường là điểm trên biển, vịnh, đảo nhỏ). Kiểm lại nếu đây là điểm trên đất liền.");
+            }
+        }
+    }
+
     // ---------- questionnaire ----------
     if ("questionnaire" in data && data.questionnaire !== undefined) {
         const questionnaire = data.questionnaire;
@@ -487,6 +684,93 @@ export function validateData(data, options = {}) {
                     }
                 }
             });
+        }
+    }
+
+    // ---------- config/score.json ----------
+    // Lỗi cấu hình làm app không khởi động được (validateScoreConfig ném lỗi lúc tải),
+    // nên bắt ở đây trước cho rõ. Thêm vài kiểm tra chéo với dữ liệu mà app không tự làm.
+    if ("scoreConfig" in data && data.scoreConfig !== undefined) {
+        const config = data.scoreConfig;
+        if (config === null) {
+            soft("FILE_MISSING", "scoreConfig", 'Chưa có "config/score.json" nên bỏ qua phần kiểm tra này.');
+        } else {
+            try {
+                validateScoreConfig(config);
+            } catch (err) {
+                error("SCORE_CONFIG_INVALID", "config/score.json", err.message);
+            }
+            if (isObj(config)) checkScoreConfig(config);
+        }
+    }
+
+    function checkScoreConfig(config) {
+        const where = "config/score.json";
+        const unit = (path, v) => {
+            if (v !== undefined && !(isNum(v) && v >= 0 && v <= 1)) {
+                error("SCORE_CONFIG_INVALID", where, `${path} = ${JSON.stringify(v)} phải là số trong khoảng 0 đến 1.`);
+            }
+        };
+        const pace = config.poisPerDay ?? {};
+        if (isNum(pace.relaxed) && isNum(pace.balanced) && isNum(pace.packed) &&
+            !(pace.relaxed <= pace.balanced && pace.balanced <= pace.packed)) {
+            error("SCORE_CONFIG_INVALID", where, "poisPerDay phải tăng dần: relaxed <= balanced <= packed.");
+        }
+        for (const [k, v] of Object.entries(isObj(config.neutral) ? config.neutral : {})) unit(`neutral.${k}`, v);
+        if (isObj(config.stale)) {
+            if (!(isNum(config.stale.months) && config.stale.months > 0)) {
+                error("SCORE_CONFIG_INVALID", where, "stale.months phải là số dương.");
+            }
+            unit("stale.penalty", config.stale.penalty);
+        }
+        const w = isObj(config.weather) ? config.weather : {};
+        if (isNum(w.rainGoodMm) && isNum(w.rainBadMm) && w.rainGoodMm >= w.rainBadMm) {
+            error("SCORE_CONFIG_INVALID", where, "weather.rainGoodMm phải nhỏ hơn rainBadMm.");
+        }
+        if (isNum(w.heatGoodC) && isNum(w.heatBadC) && w.heatGoodC >= w.heatBadC) {
+            error("SCORE_CONFIG_INVALID", where, "weather.heatGoodC phải nhỏ hơn heatBadC.");
+        }
+        unit("weather.rainMinFactor", w.rainMinFactor);
+        unit("weather.heatMinFactor", w.heatMinFactor);
+        for (const table of ["stormFactor", "crowdFactor"]) {
+            for (const [k, v] of Object.entries(isObj(w[table]) ? w[table] : {})) unit(`weather.${table}.${k}`, v);
+        }
+
+        // Bảng tag: phải là mảng chuỗi. Tag mà không POI nào mang thì không bao giờ khớp,
+        // điểm của nhóm đó lặng lẽ bằng 0 (thường do gõ sai, hoặc nhầm một trường thành tag).
+        const poiTags = Array.isArray(pois) ? new Set([...poiById.values()].flatMap((p) => (Array.isArray(p.tags) ? p.tags : []))) : null;
+        for (const section of ["interestTags", "groupTags"]) {
+            for (const [key, tags] of Object.entries(isObj(config[section]) ? config[section] : {})) {
+                if (!(Array.isArray(tags) && tags.every(isStr))) {
+                    error("SCORE_CONFIG_INVALID", where, `${section}.${key} phải là mảng chuỗi.`);
+                    continue;
+                }
+                const unused = poiTags ? tags.filter((t) => !poiTags.has(t)) : [];
+                if (unused.length) {
+                    soft("SCORE_TAG_UNUSED", where, `${section}.${key} có tag không POI nào mang: ${unused.join(", ")}.`);
+                }
+            }
+        }
+        for (const [key, types] of Object.entries(isObj(config.interestTypes) ? config.interestTypes : {})) {
+            const bad = Array.isArray(types) ? types.filter((t) => !POI_TYPES.includes(t)) : [String(types)];
+            if (bad.length) error("SCORE_CONFIG_INVALID", where, `interestTypes.${key} có type POI không tồn tại: ${bad.join(", ")}.`);
+        }
+
+        // Mỗi lựa chọn trong bảng hỏi phải có dòng tương ứng trong config, không thì người dùng
+        // chọn mà điểm không đổi (Q5 sở thích, Q4 nhóm đi, Q6 nhịp độ).
+        const questionnaire = Array.isArray(data.questionnaire) ? data.questionnaire : [];
+        const needs = { interests: "interestTags", groupTypes: "groupTags", pace: "poisPerDay" };
+        for (const q of questionnaire) {
+            const fields = Array.isArray(q?.profile_field) ? q.profile_field : [q?.profile_field];
+            for (const [field, section] of Object.entries(needs)) {
+                if (!fields.includes(field) || !Array.isArray(q.options)) continue;
+                const table = isObj(config[section]) ? config[section] : {};
+                const missing = q.options.map((o) => o?.value).filter((v) => isStr(v) && !(v in table));
+                if (missing.length) {
+                    error("SCORE_CONFIG_INVALID", where,
+                        `${section} thiếu lựa chọn của câu ${q.id}: ${missing.join(", ")}.`);
+                }
+            }
         }
     }
 
