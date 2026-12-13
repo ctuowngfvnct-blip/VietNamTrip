@@ -28,7 +28,8 @@
       "outdoor",
       "family-friendly",
       "pet-friendly",
-      "step-free"
+      "step-free",
+      "outdoor"
     ],
     "difficulty": "easy",
     "popularity": 0.85,
@@ -63,7 +64,8 @@
       "sightseeing",
       "outdoor",
       "pet-friendly",
-      "step-free"
+      "step-free",
+      "outdoor"
     ],
     "difficulty": "easy",
     "popularity": 0.82,
@@ -102,6 +104,40 @@
     "popularity": 0.88,
     "source": "https://dalat.vn/vi/langbiang",
     "last_verified": "2026-11-20"
+  },
+  {
+    "id": "lam_dong_museum",
+    "name": "Bảo tàng Lâm Đồng",
+    "province_id": "lam_dong",
+    "type": "attraction",
+    "lat": 11.9407772,
+    "lon": 108.4572767,
+    "opening_hours": {
+      "mon": "07:30-17:30",
+      "tue": "07:30-17:30",
+      "wed": "07:30-17:30",
+      "thu": "07:30-17:30",
+      "fri": "07:30-17:30",
+      "sat": "07:30-17:30",
+      "sun": "07:30-17:30"
+    },
+    "visit_minutes": {
+      "short": 60,
+      "long": 120
+    },
+    "price_vnd": 15000,
+    "tags": [
+      "museum",
+      "history",
+      "culture",
+      "education",
+      "indoor",
+      "family-friendly"
+    ],
+    "difficulty": "easy",
+    "popularity": 0.7,
+    "source": "https://baotanglamdong.com.vn/contact",
+    "last_verified": "2026-12-13"
   },
   {
     "id": "nam_nuong",
@@ -9874,6 +9910,40 @@
     "popularity": 0.72,
     "source": "https://bacninh.gov.vn/",
     "last_verified": "2026-11-26"
+  },
+  {
+    "id": "bac_ninh_museum",
+    "name": "Bảo tàng Bắc Ninh",
+    "province_id": "bac_ninh",
+    "type": "attraction",
+    "lat": 21.1841811,
+    "lon": 106.0747909,
+    "opening_hours": {
+      "mon": "08:00-11:30,14:00-16:30",
+      "tue": "08:00-11:30,14:00-16:30",
+      "wed": "08:00-11:30,14:00-16:30",
+      "thu": "08:00-11:30,14:00-16:30",
+      "fri": "08:00-11:30,14:00-16:30",
+      "sat": null,
+      "sun": "08:00-11:30,14:00-16:30"
+    },
+    "visit_minutes": {
+      "short": 60,
+      "long": 120
+    },
+    "price_vnd": 0,
+    "tags": [
+      "museum",
+      "history",
+      "culture",
+      "education",
+      "indoor",
+      "family-friendly"
+    ],
+    "difficulty": "easy",
+    "popularity": 0.7,
+    "source": "https://baotangbacninh.vn/tt-mo-cua",
+    "last_verified": "2026-12-13"
   },
   {
     "id": "thu_thuy_ecolodge",

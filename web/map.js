@@ -6,7 +6,8 @@ import {
 
 import {
     loadProgress,
-    loadExploredProgress
+    loadExploredProgress,
+    getUnlockedProvinceIds
 } from "../src/VietNamTrip.Core/progress.js";
 
 const map = L.map("map").setView([16.0, 106.0], 6);
@@ -24,7 +25,7 @@ let lopTheoId = new Map();
 async function khoiTaoBanDo() {
     try {
         const [provinceResponse, boundaryResponse] = await Promise.all([
-            fetch("../data/provinces.json"),
+            fetch("/api/provinces"),
             fetch("../data/boundaries.geojson")
         ]);
 
@@ -122,9 +123,12 @@ function viTriTenTinh(feature) {
 
 // Update province colors using map_color
 function capNhatMauBanDo() {
-    const completed = loadProgress();
-    const unlocked = getUnlockedIds(completed);
-    const explored = loadExploredProgress();
+    const completed = loadProgress(danhSachTinh);
+    const unlocked = getUnlockedProvinceIds(
+        danhSachTinh,
+        completed
+    );
+    const explored = loadExploredProgress(danhSachTinh);
 
     for (const province of danhSachTinh) {
         const layer = lopTheoId.get(province.id);
