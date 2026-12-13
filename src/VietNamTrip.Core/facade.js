@@ -48,6 +48,20 @@ function collectWarnings(ctx) {
 }
 
 function buildResult(ctx, status) {
+    // BR 8.3.1: lịch trình không qua Validate thì không bao giờ được trả ra.
+    // Thất bại chỉ giữ thông tin chẩn đoán (lỗi, bước hỏng, vi phạm), không có plan hay danh sách điểm đã chọn.
+    if (!status.ok) {
+        return {
+            ...status,
+            profile: ctx.profile,
+            validPois: ctx.validPois ?? [],
+            rejected: ctx.rejected ?? [],
+            warnings: collectWarnings(ctx),
+            ...(ctx.validation !== undefined && {
+                validation: { ok: false, violations: ctx.validation.violations ?? [] }
+            })
+        };
+    }
     return {
         ...status,
         profile: ctx.profile,
