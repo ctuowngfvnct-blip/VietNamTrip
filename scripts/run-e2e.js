@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TripPlannerFacade } from "../src/VietNamTrip.Core/facade.js";
+import { planWithRelaxation } from "../src/VietNamTrip.Core/relaxation.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -51,14 +52,17 @@ if (isMain) {
     );
 
     const facade = new TripPlannerFacade();
-    const result = facade.plan(profile);
+    const result = planWithRelaxation((p) => facade.plan(p), profile, { pois: facade.poiRepo.findAll() });
 
     console.log("=== VietNamTrip E2E Pipeline ===");
     console.log("Profile:", JSON.stringify(profile));
     console.log(`Trạng thái: ${result.ok ? "OK" : `FAILED (${result.error}: ${result.reason})`}`);
+    if (result.relaxations.length > 0) console.log("Đã nới lỏng:", JSON.stringify(result.relaxations));
+    if (result.budgetAdvice) console.log("Gợi ý ngân sách:", JSON.stringify(result.budgetAdvice));
     console.log(`POI hợp lệ sau Filter: ${result.validPois.length}, bị loại: ${result.rejected.length}`);
-    console.log(`POI được chọn (${result.selected.length}):`);
-    for (const poi of result.selected) {
+    const selected = result.selected ?? []; // thất bại thì không có selected (BR 8.3.1)
+    console.log(`POI được chọn (${selected.length}):`);
+    for (const poi of selected) {
         const score = result.scores.get(poi.id)?.toFixed(3) ?? "n/a";
         const mins = poi.visit_minutes?.short ?? 0;
         console.log(`  - [${poi.province_id}] ${poi.name} (${poi.id}) | score=${score} | ${mins} phút`);

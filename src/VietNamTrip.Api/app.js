@@ -13,6 +13,7 @@ import {
     JsonEdgeRepository
 } from "../VietNamTrip.Core/repository.js";
 import { buildShortestPathEdges } from "../VietNamTrip.Core/shortestPaths.js";
+import { planWithRelaxation } from "../VietNamTrip.Core/relaxation.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -128,7 +129,8 @@ export function createApp(store = loadDataStore(path.join(ROOT, "data"))) {
         if (rejectUnknownProvince(res, profile.provinceIds)) return;
 
         try {
-            const result = planner.plan(profile);
+            // Thất bại thì nới lỏng theo BR 8.3.2 trước khi bỏ cuộc (A1); vẫn lỗi thì kèm gợi ý ngân sách.
+            const result = planWithRelaxation((p) => planner.plan(p), profile, { pois: store.pois ?? [] });
             return res.json({
                 ...result,
                 scores: Object.fromEntries(result.scores ?? []),
