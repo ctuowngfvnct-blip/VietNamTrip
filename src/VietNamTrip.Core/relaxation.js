@@ -1,6 +1,13 @@
 // Cận dưới ngân sách tối thiểu khả thi (BR 5.1, task A1a).
 // Tính khớp với buildBudgetSection (attach.js) và buildFoodSection (attachSections.js):
-// mỗi ngày gồm lodging rẻ nhất + tổng 3 quán ăn rẻ nhất trong các tỉnh đã chọn, không nhân headcount.
+// mỗi ngày gồm 3 quán ăn rẻ nhất * headcount + số đêm lodging * lodging rẻ nhất * rooms (2 khách/phòng).
+
+import {
+    computeHeadcountFactors,
+    computeLodgingNights,
+    LODGING_NIGHTS_MODES,
+    normalizeLodgingNightsMode,
+} from "./budgetRules.js";
 
 const MEALS_PER_DAY = 3;
 const MAX_PLAN_CALLS = 6;
@@ -91,6 +98,15 @@ function buildBudgetFloorWarnings(lodgingCount, restaurantCount, provinceIds) {
  * @param {Object} [profile]
  * @returns {{ minBudgetVnd: number, perDayVnd: number, suggestedDays: number, warnings?: Object[] }}
  */
+function computeSuggestedDays(budgetVnd, perDayFoodVnd, perNightLodgingVnd, lodgingNightsMode) {
+    const dailyCombo = perDayFoodVnd + perNightLodgingVnd;
+    if (budgetVnd <= 0 || dailyCombo <= 0 || budgetVnd < perDayFoodVnd) return 0;
+    if (lodgingNightsMode === LODGING_NIGHTS_MODES.N_NIGHTS || perNightLodgingVnd <= 0) {
+        return Math.max(1, Math.floor(budgetVnd / dailyCombo));
+    }
+    return Math.max(1, Math.floor((budgetVnd + perNightLodgingVnd) / dailyCombo));
+}
+
 export function estimateMinFeasibleBudget(pois = [], profile = {}) {
     const hasProvinceList = Array.isArray(profile?.provinceIds);
     const provinceIds = hasProvinceList
@@ -100,21 +116,31 @@ export function estimateMinFeasibleBudget(pois = [], profile = {}) {
 
     const { minLodgingVnd, cheapestMeals, lodgingCount, restaurantCount } = scanCheapestDailyCosts(pois, provinceSet);
     const minMealsVnd = cheapestMeals.reduce((sum, price) => sum + price, 0);
-    const perDayVnd = minLodgingVnd + minMealsVnd;
+
+    const { headcount, rooms } = computeHeadcountFactors(profile);
+    const lodgingNightsMode = normalizeLodgingNightsMode(profile);
 
     const rawDays = Number(profile?.days);
     const days = Number.isFinite(rawDays) && rawDays > 0 ? Math.floor(rawDays) : 0;
     const rawBudget = Number(profile?.budgetVnd);
     const budgetVnd = Number.isFinite(rawBudget) && rawBudget > 0 ? rawBudget : 0;
 
-    const minBudgetVnd = days * perDayVnd;
-    const suggestedDays = perDayVnd > 0 ? Math.floor(budgetVnd / perDayVnd) : 0;
+    const nights = computeLodgingNights(days, profile);
+    const perDayFoodVnd = minMealsVnd * headcount;
+    const perNightLodgingVnd = minLodgingVnd * rooms;
+    const minBudgetVnd = nights * perNightLodgingVnd + days * perDayFoodVnd;
+    const perDayVnd = days > 0 ? Math.round(minBudgetVnd / days) : perDayFoodVnd + perNightLodgingVnd;
+    const suggestedDays = computeSuggestedDays(budgetVnd, perDayFoodVnd, perNightLodgingVnd, lodgingNightsMode);
     const warnings = buildBudgetFloorWarnings(lodgingCount, restaurantCount, provinceIds);
 
     return {
         minBudgetVnd,
         perDayVnd,
         suggestedDays,
+        headcount,
+        rooms,
+        nights,
+        lodgingNightsMode,
         ...(warnings.length > 0 && { warnings })
     };
 }

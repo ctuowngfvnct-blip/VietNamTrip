@@ -59,8 +59,9 @@ export function renderSchedule(result) {
 
 function appendBudgetAndActivities(wrap, plan) {
   const b = plan.budget;
+  const metaParts = [`${b.headcount ?? 1} guest(s)`, `${b.rooms ?? 1} room(s)`, `${b.vehicles ?? 1} vehicle(s)`, `${b.nights ?? 0} night(s)`];
   wrap.appendChild(el("h4", "Budget"));
-  wrap.appendChild(el("p", `Total ${vnd(b.totalVnd)} of ${vnd(b.budgetVnd)}, remaining ${vnd(b.remainingVnd)} ` + (b.withinBudget ? "(within budget)" : "(OVER BUDGET)")));
+  wrap.appendChild(el("p", `Total ${vnd(b.totalVnd)} of ${vnd(b.budgetVnd)}, remaining ${vnd(b.remainingVnd)} ` + (b.withinBudget ? "(within budget)" : "(OVER BUDGET)") + ` — ${metaParts.join(", ")}`));
   wrap.appendChild(el("h4", "Activities"));
   for (const d of plan.activities) {
     wrap.appendChild(el("strong", `Day ${d.day}`));
@@ -84,7 +85,14 @@ function appendFoodAndLodging(wrap, plan) {
   wrap.appendChild(el("h4", "Lodging"));
   const lodgingList = el("ul");
   for (const d of plan.lodging) {
-    lodgingList.appendChild(el("li", `Day ${d.day}: ${d.lodging?.name ?? "-"} (${vnd(d.lodging?.priceVnd ?? 0)})`));
+    if (!d.lodging || d.nightsCharged === 0) {
+      lodgingList.appendChild(el("li", `Day ${d.day}: No overnight stay (0 VND)`));
+    } else {
+      const rooms = d.rooms ?? 1;
+      const total = d.totalVnd ?? ((d.lodging.priceVnd ?? 0) * rooms);
+      const detail = rooms > 1 ? `${vnd(d.lodging.priceVnd ?? 0)} x ${rooms} rooms = ${vnd(total)}` : vnd(total);
+      lodgingList.appendChild(el("li", `Day ${d.day}: ${d.lodging.name} (${detail})`));
+    }
   }
   wrap.appendChild(lodgingList);
 }

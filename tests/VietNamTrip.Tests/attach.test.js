@@ -112,4 +112,139 @@ describe("attachItinerary & AttachStep (Step 7: Attach)", () => {
             expect(mainMealIds.size).toBeGreaterThanOrEqual(2);
         }
     });
+
+    it("tính đúng headcount = 10 (10x vé & ăn, 5 phòng, 3 xe) và 0đ phòng ngày cuối theo n_minus_1", () => {
+        const pois = JSON.parse(fs.readFileSync("data/pois.json", "utf8"));
+        const edges = JSON.parse(fs.readFileSync("data/edges.json", "utf8"));
+        const provPois = pois.filter((p) => p.province_id === "lam_dong");
+        const lodging = provPois.find((p) => p.type === "lodging");
+        const stops = provPois.filter((p) => p.type === "attraction").slice(0, 8);
+        const orderedDays = [0, 1, 2, 3].map((i) => ({
+            day: i + 1,
+            lodging,
+            stops: stops.slice(i * 2, i * 2 + 2),
+            travelMinutes: 30
+        }));
+        const profile = {
+            days: 4,
+            startDate: "2026-12-25",
+            budgetVnd: 400000000,
+            provinceIds: ["lam_dong"],
+            headcount: 10,
+            pace: "balanced"
+        };
+        const sch = scheduleDays(orderedDays, profile, edges);
+        const { plan } = attachItinerary({
+            scheduledDays: sch.scheduledDays,
+            orderedDays,
+            pois: provPois,
+            edges,
+            profile,
+            scheduleMeta: sch.meta
+        });
+
+        expect(plan.budget.headcount).toBe(10);
+        expect(plan.budget.rooms).toBe(5);
+        expect(plan.budget.vehicles).toBe(3);
+        expect(plan.budget.nights).toBe(3);
+        expect(plan.budget.lodgingNightsMode).toBe("n_minus_1");
+
+        for (let i = 0; i < 4; i++) {
+            const ticketUnit = sch.scheduledDays[i].reduce((s, x) => s + (x.poi.price_vnd ?? 0), 0);
+            const mealUnit = (plan.food[i]?.meals ?? []).reduce((s, m) => s + (m.chosen?.priceVnd ?? 0), 0);
+            const vehicleUnit = plan.transport[i]?.totalCostVnd ?? 0;
+
+            expect(plan.budget.perDay[i].activitiesVnd).toBe(ticketUnit * 10);
+            expect(plan.budget.perDay[i].foodVnd).toBe(mealUnit * 10);
+            expect(plan.budget.perDay[i].transportVnd).toBe(vehicleUnit * 3);
+            if (i < 3) {
+                expect(plan.lodging[i].rooms).toBe(5);
+                expect(plan.lodging[i].nightsCharged).toBe(1);
+                expect(plan.budget.perDay[i].lodgingVnd).toBe((lodging.price_vnd ?? 0) * 5);
+            } else {
+                expect(plan.lodging[i].lodging).toBeNull();
+                expect(plan.lodging[i].nightsCharged).toBe(0);
+                expect(plan.lodging[i].totalVnd).toBe(0);
+                expect(plan.budget.perDay[i].lodgingVnd).toBe(0);
+            }
+        }
+    });
+
+    it("chuyến đi 1 ngày luôn tính 0 đêm khách sạn kể cả khi lodgingNightsMode = n_nights", () => {
+        const pois = JSON.parse(fs.readFileSync("data/pois.json", "utf8"));
+        const edges = JSON.parse(fs.readFileSync("data/edges.json", "utf8"));
+        const provPois = pois.filter((p) => p.province_id === "lam_dong");
+        const lodging = provPois.find((p) => p.type === "lodging");
+        const orderedDays = [{
+            day: 1,
+            lodging,
+            stops: provPois.filter((p) => p.type === "attraction").slice(0, 2),
+            travelMinutes: 20
+        }];
+        const profile = {
+            days: 1,
+            startDate: "2026-12-25",
+            budgetVnd: 10000000,
+            provinceIds: ["lam_dong"],
+            headcount: 2,
+            pace: "balanced",
+            lodgingNightsMode: "n_nights"
+        };
+        const sch = scheduleDays(orderedDays, profile, edges);
+        const { plan } = attachItinerary({
+            scheduledDays: sch.scheduledDays,
+            orderedDays,
+            pois: provPois,
+            edges,
+            profile,
+            scheduleMeta: sch.meta
+        });
+
+        expect(plan.budget.nights).toBe(0);
+        expect(plan.lodging[0].lodging).toBeNull();
+        expect(plan.lodging[0].nightsCharged).toBe(0);
+        expect(plan.lodging[0].totalVnd).toBe(0);
+        expect(plan.budget.perDay[0].lodgingVnd).toBe(0);
+    });
+
+    it("chuyến 4 ngày chọn lodgingNightsMode = n_nights tính đủ 4 đêm khách sạn", () => {
+        const pois = JSON.parse(fs.readFileSync("data/pois.json", "utf8"));
+        const edges = JSON.parse(fs.readFileSync("data/edges.json", "utf8"));
+        const provPois = pois.filter((p) => p.province_id === "lam_dong");
+        const lodging = provPois.find((p) => p.type === "lodging");
+        const stops = provPois.filter((p) => p.type === "attraction").slice(0, 8);
+        const orderedDays = [0, 1, 2, 3].map((i) => ({
+            day: i + 1,
+            lodging,
+            stops: stops.slice(i * 2, i * 2 + 2),
+            travelMinutes: 30
+        }));
+        const profile = {
+            days: 4,
+            startDate: "2026-12-25",
+            budgetVnd: 400000000,
+            provinceIds: ["lam_dong"],
+            headcount: 3,
+            pace: "balanced",
+            lodgingNightsMode: "n_nights"
+        };
+        const sch = scheduleDays(orderedDays, profile, edges);
+        const { plan } = attachItinerary({
+            scheduledDays: sch.scheduledDays,
+            orderedDays,
+            pois: provPois,
+            edges,
+            profile,
+            scheduleMeta: sch.meta
+        });
+
+        expect(plan.budget.rooms).toBe(2);
+        expect(plan.budget.nights).toBe(4);
+        expect(plan.budget.lodgingNightsMode).toBe("n_nights");
+        for (let i = 0; i < 4; i++) {
+            expect(plan.lodging[i].nightsCharged).toBe(1);
+            expect(plan.lodging[i].rooms).toBe(2);
+            expect(plan.budget.perDay[i].lodgingVnd).toBe((lodging.price_vnd ?? 0) * 2);
+        }
+    });
 });

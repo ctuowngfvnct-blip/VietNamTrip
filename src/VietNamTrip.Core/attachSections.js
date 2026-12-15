@@ -1,5 +1,6 @@
 // Pure section builders for Step 7 (Attach): food, healthcare, backup, context, guide, and souvenirs.
 
+import { computeHeadcountFactors, isLodgingChargedDay } from "./budgetRules.js";
 import { parseOpeningRanges } from "./openingHours.js";
 import { normalizeViText, topKNearest } from "./spatialStructures.js";
 import { getTravelInfo } from "./travelGraph.js";
@@ -113,6 +114,7 @@ export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, op
     const restaurants = pois.filter((p) => p?.type === "restaurant");
     const travelFn = (a, b) => getTravelInfo(a, b, edgeIndex, options);
     const tripUsedCount = new Map();
+    const { headcount, rooms } = computeHeadcountFactors(profile);
     const dailyBudget = Number.isFinite(profile?.budgetVnd) && profile.days > 0 ? profile.budgetVnd / profile.days : Infinity;
     const fallbackLodging = orderedDays.find((d) => d?.lodging)?.lodging ?? null;
 
@@ -122,8 +124,11 @@ export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, op
         const provinceId = dayStops[0]?.poi?.province_id ?? dayInfo.lodging?.province_id ?? profile?.provinceIds?.[0];
         const inProv = restaurants.filter((r) => !provinceId || r.province_id === provinceId);
         const fallbackAnchor = dayInfo.lodging ?? fallbackLodging ?? (inProv[0] ? { id: "__food_anchor__", lat: inProv[0].lat, lon: inProv[0].lon } : null);
+        const dayLodgingCost = isLodgingChargedDay(idx, scheduledDays.length, profile)
+            ? (dayInfo.lodging?.price_vnd ?? 0) * rooms
+            : 0;
         const mealPriceCap = Number.isFinite(dailyBudget)
-            ? Math.max(0, (dailyBudget - (dayInfo.lodging?.price_vnd ?? 0)) / 3)
+            ? Math.max(0, (dailyBudget - dayLodgingCost) / (3 * headcount))
             : Infinity;
         const usedToday = new Set();
         const meals = [];

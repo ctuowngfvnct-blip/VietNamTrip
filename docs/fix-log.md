@@ -8,9 +8,9 @@
 |---|---|---|---|---|
 | **1** | Ăn uống đè lịch tham quan, chọn quán cà phê cho bữa chính, lặp quán qua nhiều ngày | Rất cao | **Đã fix** | Commit `82a89f1` ở nhánh `fix/algo-logic` |
 | **2** | Vượt trần `poisPerDay` & chưa tính `bufferRatio` trong `Schedule` | Rất cao | **Đã fix** | Commit `cd91159` ở nhánh `fix/algo-logic` |
-| **3** | Warning "ma" & trùng lặp warning trong `ctx.warnings` | Cao | **Đã fix** | Commit ở nhánh `fix/algo-logic` |
-| **4** | Chi phí chưa tính theo `headcount` & chuyến 1 ngày vẫn tính phòng | Cao | Chưa fix | Kế tiếp |
-| **5** | Thiếu di chuyển liên tỉnh (chuyển tỉnh giữa các ngày) | Cao | Chưa fix | — |
+| **3** | Warning "ma" & trùng lặp warning trong `ctx.warnings` | Cao | **Đã fix** | Commit `72c5227` ở nhánh `fix/algo-logic` |
+| **4** | Chi phí chưa tính theo `headcount` & chuyến 1 ngày vẫn tính phòng | Cao | **Đã fix** | Đã fix trên nhánh `fix/algo-logic` |
+| **5** | Thiếu di chuyển liên tỉnh (chuyển tỉnh giữa các ngày) | Cao | Chưa fix | Kế tiếp |
 | **6** | Phân cụm `Group` mất cân đối (1 điểm/ngày đi xa >150 km) | Trung bình | Chưa fix | — |
 | **7** | UI chưa hiển thị `budgetAdvice`/`relaxations` & lệch `/planner.html` | Trung bình | Chưa fix | — |
 | **8** | Sạn tag dữ liệu (`pets`, `children`/`seniors`, POI trùng) | Dữ liệu | Chưa fix | — |
@@ -120,3 +120,37 @@
   - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
   - `npm.cmd run e2e`: **OK** (exit code 0, không còn cảnh báo giả).
   - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0`)**.
+
+---
+
+### Lỗi #4 — Đã fix: Chi phí theo `headcount`, số phòng/xe, quy tắc số đêm khách sạn & đồng bộ cận dưới ngân sách
+- **Triệu chứng ban đầu:**
+  - Khi đặt nhóm đông người (ví dụ Case 3: `10` người), tiền vé tham quan (`activitiesVnd`), ăn uống (`foodVnd`), khách sạn (`lodgingVnd`), và di chuyển (`transportVnd`) vẫn tính nguyên như `1` người (`headcount` chỉ được ghi nhận metadata chứ không nhân vào tổng tiền).
+  - Chuyến đi `1` ngày vẫn tính 1 đêm phòng khách sạn; chuyến `N >= 2` ngày luôn tính đủ `N` đêm không cho chọn `N - 1` đêm (checkout ngày cuối).
+  - Cận dưới `estimateMinFeasibleBudget` (`relaxation.js`) chưa phản ánh `headcount`, số phòng và quy tắc số đêm khách sạn.
+- **Nguyên nhân gốc:**
+  - `attach.js` (`buildLodgingSection`, `buildBudgetSection`), `attachSections.js` (`mealPriceCap`), `order.js` (`nightCap`), và `relaxation.js` (`estimateMinFeasibleBudget`) không có nguồn quy tắc dùng chung cho `headcount`, quy đổi phòng/xe và số đêm tính phí.
+- **Đã làm & đã sửa chi tiết:**
+  1. `src/VietNamTrip.Core/budgetRules.js` (tạo mới):
+     - Xuất bộ hàm thuần dùng chung (`computeHeadcountFactors`, `normalizeLodgingNightsMode`, `computeLodgingNights`, `isLodgingChargedDay`): vé & ăn uống nhân `headcount`; số phòng `rooms = Math.ceil(headcount / 2)`; số xe `vehicles = Math.ceil(headcount / 4)`; chuyến `days <= 1` luôn `0` đêm; chuyến `days >= 2` hỗ trợ `"n_minus_1"` (`N - 1` đêm, mặc định) hoặc `"n_nights"` (`N` đêm).
+  2. `src/VietNamTrip.Core/attach.js`:
+     - Cập nhật `buildLodgingSection(orderedDays, profile)` trả `lodging: null, rooms: 0, nightsCharged: 0, totalVnd: 0` cho ngày không tính đêm (chuyến 1 ngày hoặc ngày cuối chế độ `n_minus_1`), và nhân `unitPrice * rooms` cho các đêm có tính phí.
+     - Cập nhật `buildBudgetSection` nhân `activitiesVnd` và `foodVnd` với `headcount`, dùng `lodging[idx]?.totalVnd`, nhân `transportVnd` với `vehicles`, đồng thời bổ sung `rooms`, `vehicles`, `nights`, `lodgingNightsMode` vào `plan.budget`.
+  3. `src/VietNamTrip.Core/attachSections.js` & `src/VietNamTrip.Core/order.js`:
+     - Cập nhật `mealPriceCap` trong `buildFoodSection` theo `dayLodgingCost` (`rooms` & `isLodgingChargedDay`) và `3 * headcount`.
+     - Cập nhật `nightCap` trong `chooseLodgingForDay` chia theo `rooms`.
+  4. `src/VietNamTrip.Core/relaxation.js` & `docs/algorithms.md`:
+     - Đồng bộ `estimateMinFeasibleBudget` và `computeSuggestedDays` với `budgetRules.js` (xử lý edge case chuyến 1 ngày luôn `0` đêm ngay cả khi chọn `n_nights`, trả thêm `headcount`, `rooms`, `nights`, `lodgingNightsMode`).
+     - Cập nhật mục `5.1` và `5.3` trong `docs/algorithms.md` theo ví dụ Hà Nội `headcount: 2`, `rooms: 1`, `nights: 2` (`minBudgetVnd = 2.220.000đ`, `perDayVnd = 740.000đ`).
+  5. `web/planner.js` & `web/plannerViews.js`:
+     - Bổ sung câu hỏi chọn `lodgingNightsMode` (`n_minus_1` mặc định / `n_nights`) vào `QUESTIONS` và `collectProfile()`.
+     - Hiển thị `headcount`, `rooms`, `vehicles`, `nights` ở mục `Budget`, và hiển thị chi tiết nhân số phòng hoặc `No overnight stay (0 VND)` ở mục `Lodging`.
+  6. Kiểm thử (`tests/VietNamTrip.Tests/`):
+     - Cập nhật `relaxation.test.js` theo công thức/metadata mới + thêm 2 test (chuyến 1 ngày `0` đêm khi `n_nights`, phân biệt `n_minus_1` vs `n_nights` 3 ngày 4 người).
+     - Bổ sung 3 test trong `attach.test.js` kiểm tra `headcount = 10` (`10x` vé/ăn, `5` phòng, `3` xe, ngày cuối `0đ`), chuyến `1` ngày `0` đêm, và `n_nights` `4` đêm.
+     - Hiệu chỉnh fixture `LAM_DONG_PACKED` / `Case 12` từ `budgetVnd: 2200000` lên `2500000` trong `noBadPlan.test.js` và `regressionFix1And2.test.js` (vì với `headcount = 2` thực tế, `2.2M` không còn đủ ngay cả sau khi nới xuống `relaxed`; ở `2.5M` vẫn tái lập đúng biên `packed` fail -> `relaxed` pass với `2.285.600đ`).
+- **Xác minh đã chạy:**
+  - `npx.cmd vitest run --fileParallelism=false`: **22/22 files passed, 327/327 tests passed**.
+  - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
+  - `npm.cmd run e2e`: **OK** (`exit code 0`).
+  - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0`, `WARN: 2` ở `web/planner.js` do giới hạn dòng hàm/file trước đó)**.

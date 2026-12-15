@@ -95,6 +95,18 @@ const QUESTIONS = [
       { value: "packed", label: "Packed" },
     ],
   },
+  {
+    id: "lodging_nights_mode",
+    prompt: "7. Lodging nights for multi-day trips?",
+    type: "single",
+    required: false,
+    profile_field: "lodgingNightsMode",
+    default: "n_minus_1",
+    options: [
+      { value: "n_minus_1", label: "N - 1 nights (checkout final day)" },
+      { value: "n_nights", label: "N nights (every day)" },
+    ],
+  },
 ];
 
 const root = document.getElementById("planner");
@@ -219,6 +231,7 @@ function collectProfile() {
     headcount: Number(data.get("headcount")),
     interests: data.getAll("interests"),
     pace: data.get("pace"),
+    lodgingNightsMode: data.get("lodgingNightsMode") || "n_minus_1",
   };
 }
 

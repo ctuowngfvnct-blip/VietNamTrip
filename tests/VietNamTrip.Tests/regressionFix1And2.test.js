@@ -134,9 +134,9 @@ describe("Regression Fix #1 & #2 across 12 multi-province scenarios", () => {
         });
     }
 
-    it("Case 12: Lâm Đồng 3 ngày packed ngân sách 2.200.000đ qua planWithRelaxation", () => {
+    it("Case 12: Lâm Đồng 3 ngày packed ngân sách 2.500.000đ qua planWithRelaxation", () => {
         const profile = {
-            days: 3, startDate: "2026-12-10", budgetVnd: 2200000,
+            days: 3, startDate: "2026-12-10", budgetVnd: 2500000,
             provinceIds: ["lam_dong"], groupTypes: ["friends"], headcount: 2,
             interests: ["nature", "culture", "food"], pace: "packed"
         };
