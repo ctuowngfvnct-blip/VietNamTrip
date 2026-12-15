@@ -117,8 +117,9 @@ function estimateClusterTravel(cluster, edgeIndex, options) {
 function clusterPenalty(cluster, paceRule, edgeIndex, options) {
     const travel = estimateClusterTravel(cluster, edgeIndex, options);
     const visit = cluster.reduce((sum, p) => sum + (p.visit_minutes?.short ?? 60), 0);
-    const maxVisit = paceRule.maxActiveHours * 60;
-    return Math.max(0, travel - paceRule.maxTravelMinutes) + Math.max(0, visit + travel - maxVisit);
+    const effectiveMaxActive = Math.round(paceRule.maxActiveHours * 60 * (1 - paceRule.bufferRatio));
+    const poiExcess = Math.max(0, cluster.length - paceRule.poisPerDay[1]) * 120;
+    return Math.max(0, travel - paceRule.maxTravelMinutes) + Math.max(0, visit + travel - effectiveMaxActive) + poiExcess;
 }
 
 function findBestMove(clusters, srcIdx, paceRule, edgeIndex, options) {
