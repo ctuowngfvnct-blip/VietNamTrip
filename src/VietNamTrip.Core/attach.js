@@ -90,12 +90,12 @@ export function buildPoiSearchTrie(pois = []) {
  * @param {Object} input
  */
 export function attachItinerary(input) {
-    const { scheduledDays = [], orderedDays = [], pois = [], edges = [], contextRecords = [], profile = {}, scoreDetails = null, options = {} } = input;
+    const { scheduledDays = [], orderedDays = [], pois = [], edges = [], contextRecords = [], profile = {}, scoreDetails = null, scheduleMeta = null, options = {} } = input;
     const edgeIndex = buildEdgeIndex(edges);
     const poiPool = pois.length > 0 ? pois : scheduledDays.flat().map((s) => s.poi);
     const { route, transport } = buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options);
     const activities = buildActivitiesSection(scheduledDays, scoreDetails);
-    const food = buildFoodSection(scheduledDays, orderedDays, poiPool, edgeIndex, options);
+    const food = buildFoodSection(scheduledDays, orderedDays, poiPool, edgeIndex, options, scheduleMeta, profile);
     const lodging = buildLodgingSection(orderedDays);
     const healthcare = buildHealthcareSection(orderedDays, scheduledDays, poiPool, edgeIndex, options);
     const backup = buildBackupSection(scheduledDays, poiPool, edgeIndex, options);
@@ -123,6 +123,7 @@ export class AttachStep {
             contextRecords: ctx.contextRecords ?? [],
             profile: ctx.profile,
             scoreDetails: ctx.scoreDetails ?? null,
+            scheduleMeta: ctx.scheduleMeta ?? null,
             options: this.options
         });
         return { ...ctx, plan, warnings: [...(ctx.warnings ?? []), ...warnings] };

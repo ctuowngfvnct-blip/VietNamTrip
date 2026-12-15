@@ -8,6 +8,9 @@ import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
 
 const DEFAULT_START_MINUTES = 8 * 60;
 const MAX_SHIFT_MINUTES = 11 * 60;
+const LUNCH_WINDOW_START = 11 * 60 + 30;
+const LUNCH_DURATION_MINUTES = 60;
+const LUNCH_STRADDLE_END = 13 * 60;
 
 export function formatMinutesAsHHMM(totalMinutes) {
     const mins = Math.max(0, Math.round(totalMinutes));
@@ -51,6 +54,33 @@ function buildScheduledStop(poi, prev, cursor, weekday, dateIso, edgeIndex, opti
     };
 }
 
+function makeLunchBreak(startMinutes) {
+    const start = Math.round(startMinutes);
+    const end = start + LUNCH_DURATION_MINUTES;
+    return {
+        startMinutes: start,
+        endMinutes: end,
+        start: formatMinutesAsHHMM(start),
+        end: formatMinutesAsHHMM(end)
+    };
+}
+
+function shouldTakeLunchBeforeStop(cursor, rawArrive, projectedDepart, stopIndex) {
+    if (stopIndex <= 0) return false;
+    return (
+        cursor >= LUNCH_WINDOW_START ||
+        rawArrive >= LUNCH_WINDOW_START ||
+        (rawArrive < 12 * 60 && projectedDepart > LUNCH_STRADDLE_END)
+    );
+}
+
+function resolveFallbackLunchBreak(scheduled, returnMinutes) {
+    if (scheduled.length === 0) return makeLunchBreak(LUNCH_WINDOW_START);
+    const firstEffectiveStart = scheduled[0].arriveMinutes + scheduled[0].waitMinutes;
+    if (firstEffectiveStart >= 12 * 60 + 30) return makeLunchBreak(LUNCH_WINDOW_START);
+    return makeLunchBreak(Math.max(LUNCH_WINDOW_START, returnMinutes));
+}
+
 function scheduleStopsFromStart(stops, lodging, weekday, dateIso, startMinutes, edgeIndex, options) {
     let cursor = startMinutes;
     let prev = lodging;
@@ -58,10 +88,19 @@ function scheduleStopsFromStart(stops, lodging, weekday, dateIso, startMinutes, 
     let totalVisit = 0;
     let totalWait = 0;
     let closedViolations = 0;
+    let lunchBreak = null;
+    let midRouteLunchMinutes = 0;
     const scheduled = [];
 
-    for (const poi of stops) {
-        const entry = buildScheduledStop(poi, prev, cursor, weekday, dateIso, edgeIndex, options);
+    for (let i = 0; i < stops.length; i++) {
+        const poi = stops[i];
+        let entry = buildScheduledStop(poi, prev, cursor, weekday, dateIso, edgeIndex, options);
+        if (!lunchBreak && shouldTakeLunchBeforeStop(cursor, entry.arriveMinutes, entry.departMinutes, i)) {
+            lunchBreak = makeLunchBreak(Math.max(cursor, LUNCH_WINDOW_START));
+            midRouteLunchMinutes = LUNCH_DURATION_MINUTES;
+            cursor = lunchBreak.endMinutes;
+            entry = buildScheduledStop(poi, prev, cursor, weekday, dateIso, edgeIndex, options);
+        }
         if (entry.closedViolation) closedViolations++;
         totalTravel += entry.travelMinutesFromPrev;
         totalVisit += entry.visitMinutes;
@@ -71,7 +110,9 @@ function scheduleStopsFromStart(stops, lodging, weekday, dateIso, startMinutes, 
         prev = poi;
     }
     const returnTravel = stops.length > 0 && lodging ? getTravelInfo(prev, lodging, edgeIndex, options).minutes : 0;
-    return { scheduled, returnMinutes: cursor + returnTravel, totalTravel: totalTravel + returnTravel, totalVisit, totalWait, closedViolations };
+    const returnMinutes = cursor + returnTravel;
+    if (!lunchBreak) lunchBreak = resolveFallbackLunchBreak(scheduled, returnMinutes);
+    return { scheduled, returnMinutes, lunchBreak, midRouteLunchMinutes, totalTravel: totalTravel + returnTravel, totalVisit, totalWait, closedViolations };
 }
 
 function chooseBestStartSchedule(stops, lodging, weekday, dateIso, paceRule, edgeIndex, options) {
@@ -99,7 +140,9 @@ function normalizeDayInputs(orderedDays) {
 }
 
 function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes) {
-    const spanMinutes = run.scheduled.length > 0 ? run.returnMinutes - run.startMinutes : 0;
+    const spanMinutes = run.scheduled.length > 0
+        ? Math.max(0, run.returnMinutes - run.startMinutes - (run.midRouteLunchMinutes ?? 0))
+        : 0;
     const maxActiveMinutes = paceRule.maxActiveHours * 60;
     const dayWarnings = [];
     if (run.closedViolations > 0) dayWarnings.push({ code: "STOP_CLOSED_VIOLATION", day, count: run.closedViolations });
@@ -112,7 +155,8 @@ function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMi
             returnTime: formatMinutesAsHHMM(run.returnMinutes),
             totalTravelMinutes: run.totalTravel, totalVisitMinutes: run.totalVisit,
             totalWaitMinutes: run.totalWait, bufferMinutes, maxActiveMinutes,
-            totalSpanMinutes: spanMinutes, closedViolations: run.closedViolations
+            totalSpanMinutes: spanMinutes, closedViolations: run.closedViolations,
+            lunchBreak: run.lunchBreak
         }
     };
 }

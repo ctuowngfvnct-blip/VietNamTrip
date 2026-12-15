@@ -18,12 +18,12 @@ const planFn = (p) => facade.plan(p);
 
 // Hà Nội 3 ngày với 1.000.000đ: thấp hơn cận dưới ngân sách nên chắc chắn vô nghiệm.
 const HA_NOI_CHEAP = buildDefaultProfile(questionnaire, { provinceIds: ["ha_noi"], days: 3, budgetVnd: 1000000 });
-// Lâm Đồng 2 ngày nhịp packed 1.500.000đ: hỏng ở Validate, hạ nhịp xuống balanced thì qua.
+// Lâm Đồng 3 ngày nhịp packed 2.000.000đ: hỏng ở Validate, hạ nhịp xuống balanced thì qua.
 const LAM_DONG_PACKED = buildDefaultProfile(questionnaire, {
     provinceIds: ["lam_dong"],
-    days: 2,
+    days: 3,
     pace: "packed",
-    budgetVnd: 1500000,
+    budgetVnd: 2000000,
     interests: ["nature", "culture", "food"]
 });
 

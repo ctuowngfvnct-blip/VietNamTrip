@@ -1,4 +1,5 @@
 import { getUnlockedProvinceIds, loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
+import { el, renderScreen, buildExplorerTable } from "./plannerViews.js";
 
 const QUESTIONS = [
   // Q1. Trip dates
@@ -254,157 +255,8 @@ root.appendChild(resultBox);
 
 let currentResult = null;
 
-function el(tag, text) {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-function renderGroup(result) {
-  const wrap = el("div");
-  result.days.forEach((pois, i) => {
-    wrap.appendChild(el("h4", `Day ${i + 1}`));
-    const ul = el("ul");
-    for (const poi of pois) {
-      ul.appendChild(el("li", `${poi.name} (${poi.type}, ${poi.province_id})`));
-    }
-    wrap.appendChild(ul);
-  });
-  return wrap;
-}
-
-function renderOrder(result) {
-  const wrap = el("div");
-  for (const d of result.orderedDays) {
-    wrap.appendChild(el("h4", `Day ${d.day}`));
-    wrap.appendChild(el("p", `Stay: ${d.lodging?.name ?? "-"}`));
-    const ol = el("ol");
-    for (const poi of d.stops) ol.appendChild(el("li", poi.name));
-    wrap.appendChild(ol);
-    wrap.appendChild(el("p", `Travel: ${d.travelMinutes} min (${d.algorithm})`));
-  }
-  return wrap;
-}
-
-function renderSchedule(result) {
-  const wrap = el("div");
-  result.scheduledDays.forEach((day, i) => {
-    const date = day[0]?.date ?? "";
-    wrap.appendChild(el("h4", `Day ${i + 1} ${date}`));
-    const ul = el("ul");
-    for (const s of day) {
-      let line = `${s.arrive}-${s.depart}  ${s.poi.name}`;
-      if (s.waitMinutes > 0) line += ` (wait ${s.waitMinutes} min)`;
-      if (s.closedViolation) line += "  ⚠ closed";
-      ul.appendChild(el("li", line));
-    }
-    wrap.appendChild(ul);
-  });
-  return wrap;
-}
-
-function vnd(n) {
-  return Number(n).toLocaleString("vi-VN") + " VND";
-}
-
-function renderAttach(result) {
-  const plan = result.plan;
-  const wrap = el("div");
-
-  // Budget
-  const b = plan.budget;
-  wrap.appendChild(el("h4", "Budget"));
-  wrap.appendChild(
-    el(
-      "p",
-      `Total ${vnd(b.totalVnd)} of ${vnd(b.budgetVnd)}, remaining ${vnd(b.remainingVnd)} ` +
-      (b.withinBudget ? "(within budget)" : "(OVER BUDGET)")
-    )
-  );
-
-  // Activities
-  wrap.appendChild(el("h4", "Activities"));
-  for (const d of plan.activities) {
-    wrap.appendChild(el("strong", `Day ${d.day}`));
-    const ul = el("ul");
-    for (const s of d.stops) {
-      ul.appendChild(el("li", `${s.arrive}-${s.depart} ${s.name}: ${s.explainReason}`));
-    }
-    wrap.appendChild(ul);
-  }
-
-  // Food
-  wrap.appendChild(el("h4", "Food"));
-  for (const d of plan.food) {
-    wrap.appendChild(el("strong", `Day ${d.day}`));
-    const ul = el("ul");
-    for (const m of d.meals) {
-      const pick = m.chosen ? `${m.chosen.name} (${vnd(m.chosen.priceVnd)})` : "-";
-      ul.appendChild(el("li", `${m.meal} ${m.window}: ${pick}`));
-    }
-    wrap.appendChild(ul);
-  }
-
-  // Lodging
-  wrap.appendChild(el("h4", "Lodging"));
-  const lodgingList = el("ul");
-  for (const d of plan.lodging) {
-    lodgingList.appendChild(
-      el("li", `Day ${d.day}: ${d.lodging?.name ?? "-"} (${vnd(d.lodging?.priceVnd ?? 0)})`)
-    );
-  }
-  wrap.appendChild(lodgingList);
-
-  // Transport
-  wrap.appendChild(el("h4", "Transport"));
-  const transportList = el("ul");
-  for (const d of plan.transport) {
-    transportList.appendChild(
-      el("li", `Day ${d.day}: ${d.totalMinutes} min, ${d.totalKm} km, ${vnd(d.totalCostVnd)}`)
-    );
-  }
-  wrap.appendChild(transportList);
-
-  // Các phần còn lại tạm hiện dạng thu gọn, sẽ làm đẹp sau
-  for (const key of ["route", "healthcare", "context", "backup", "practicalGuide", "souvenirs"]) {
-    const details = el("details");
-    details.appendChild(el("summary", key));
-    details.appendChild(el("pre", JSON.stringify(plan[key], null, 2)));
-    wrap.appendChild(details);
-  }
-
-  return wrap;
-}
-
-const SCREENS = {
-  group: { label: "Group", render: renderGroup },
-  order: { label: "Order", render: renderOrder },
-  schedule: { label: "Schedule", render: renderSchedule },
-  attach: { label: "Attach", render: renderAttach },
-};
-
 function showScreen(name) {
-  resultBox.replaceChildren();
-  const warnings = currentResult.warnings ?? [];
-  if (warnings.length) {
-    resultBox.appendChild(
-      el(
-        "p",
-        `⚠ ${warnings.length} warning(s): ` +
-        warnings.map((w) => w.code + (w.day ? ` (day ${w.day})` : "")).join(", ")
-      )
-    );
-  }
-  const nav = el("div");
-  for (const [key, screen] of Object.entries(SCREENS)) {
-    const button = el("button", screen.label);
-    button.type = "button";
-    button.disabled = key === name; // nút của màn hình đang xem bị tắt
-    button.addEventListener("click", () => showScreen(key));
-    nav.appendChild(button);
-  }
-  resultBox.appendChild(nav);
-  resultBox.appendChild(SCREENS[name].render(currentResult));
+  renderScreen(resultBox, currentResult, name);
 }
 
 // ===== Explorer =====
@@ -440,26 +292,7 @@ function renderExplorer() {
     tripIds = [];
   }
 
-  const table = document.createElement("table");
-  table.style.borderCollapse = "collapse";
-  table.style.fontSize = "13px";
-
-  for (const p of ALL_PROVINCES) {
-    let status = "Còn khóa";
-    if (completed.includes(p.id)) status = "Đã hoàn thành";
-    else if (explored.includes(p.id)) status = "Đã khám phá";
-    else if (unlocked.includes(p.id)) status = "Đã mở";
-
-    const row = document.createElement("tr");
-    const nameCell = el("td", (tripIds.includes(p.id) ? "★ " : "") + p.name);
-    const statusCell = el("td", status);
-    nameCell.style.padding = "2px 8px 2px 0";
-    statusCell.style.color = status === "Còn khóa" ? "#999" : "#1a7f37";
-    row.appendChild(nameCell);
-    row.appendChild(statusCell);
-    table.appendChild(row);
-  }
-  explorerBox.appendChild(table);
+  explorerBox.appendChild(buildExplorerTable(ALL_PROVINCES, completed, explored, unlocked, tripIds));
 }
 
 renderExplorer();

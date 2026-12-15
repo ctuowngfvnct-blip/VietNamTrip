@@ -2,6 +2,8 @@ import fs from "node:fs";
 import { describe, it, expect } from "vitest";
 import { MinHeap, PrefixTrie, topKNearest, normalizeViText } from "../../src/VietNamTrip.Core/spatialStructures.js";
 import { attachItinerary, AttachStep, buildPoiSearchTrie } from "../../src/VietNamTrip.Core/attach.js";
+import { isPureCafe } from "../../src/VietNamTrip.Core/attachSections.js";
+import { scheduleDays } from "../../src/VietNamTrip.Core/schedule.js";
 
 const DAILY = Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, "00:00-23:59"]));
 
@@ -66,5 +68,48 @@ describe("attachItinerary & AttachStep (Step 7: Attach)", () => {
             profile: { days: 1, budgetVnd: 1000000, provinceIds: ["p1"] }
         });
         expect(warnings.some((w) => w.code === "HOSPITAL_OVER_30_MIN")).toBe(true);
+    });
+
+    it("excludes pure cafes from main meals, avoids repeating across days, and keeps meal windows non-overlapping", () => {
+        const pois = JSON.parse(fs.readFileSync("data/pois.json", "utf8"));
+        const edges = JSON.parse(fs.readFileSync("data/edges.json", "utf8"));
+
+        for (const provinceId of ["lam_dong", "thai_nguyen", "ninh_binh"]) {
+            const provStops = pois.filter((p) => p.province_id === provinceId && p.type === "attraction").slice(0, 6);
+            const lodging = pois.find((p) => p.province_id === provinceId && p.type === "lodging");
+            const day1Stops = provStops.slice(0, 3);
+            const day2Stops = provStops.slice(3, 6);
+            const profile = { days: 2, startDate: "2026-12-25", budgetVnd: 20000000, provinceIds: [provinceId], headcount: 1, pace: "balanced" };
+            const orderedDays = [
+                { day: 1, lodging, stops: day1Stops, travelMinutes: 30 },
+                { day: 2, lodging, stops: day2Stops, travelMinutes: 30 }
+            ];
+            const sch = scheduleDays(orderedDays, profile, edges);
+            const { plan } = attachItinerary({
+                scheduledDays: sch.scheduledDays,
+                orderedDays,
+                pois: pois.filter((p) => p.province_id === provinceId),
+                edges,
+                profile,
+                scheduleMeta: sch.meta
+            });
+
+            const poiById = new Map(pois.map((p) => [p.id, p]));
+            const mainMealIds = new Set();
+            plan.food.forEach((dayFood, dayIdx) => {
+                for (const m of dayFood.meals) {
+                    expect(m.chosen).not.toBeNull();
+                    if (m.meal === "lunch" || m.meal === "dinner") {
+                        expect(isPureCafe(poiById.get(m.chosen.id))).toBe(false);
+                        mainMealIds.add(m.chosen.id);
+                    }
+                    for (const stop of sch.scheduledDays[dayIdx]) {
+                        const overlaps = stop.arriveMinutes < m.endMinutes && stop.departMinutes > m.startMinutes;
+                        expect(overlaps).toBe(false);
+                    }
+                }
+            });
+            expect(mainMealIds.size).toBeGreaterThanOrEqual(2);
+        }
     });
 });

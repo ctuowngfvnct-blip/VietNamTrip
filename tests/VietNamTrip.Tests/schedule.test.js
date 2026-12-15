@@ -68,4 +68,29 @@ describe("scheduleDays (Step 6: Schedule)", () => {
         expect(next.scheduledDays[0]).toHaveLength(2);
         expect(next.scheduledDays[0].every((s) => !s.closedViolation)).toBe(true);
     });
+
+    it("inserts a 60-minute lunchBreak without overlapping any sightseeing stop", () => {
+        const lodging = { id: "H", lat: 11.94, lon: 108.44 };
+        const s1 = poi("s1", DAILY, 120);
+        const s2 = poi("s2", DAILY, 120);
+        const s3 = poi("s3", DAILY, 90);
+        const edges = [
+            { from: "H", to: "s1", minutes: 10 },
+            { from: "s1", to: "s2", minutes: 15 },
+            { from: "s2", to: "s3", minutes: 15 },
+            { from: "s3", to: "H", minutes: 10 }
+        ];
+        const { scheduledDays, meta } = scheduleDays(
+            [{ day: 1, lodging, stops: [s1, s2, s3] }],
+            { days: 1, startDate: "2026-11-02", pace: "balanced" },
+            edges
+        );
+        const lunch = meta.days[0].lunchBreak;
+        expect(lunch.endMinutes - lunch.startMinutes).toBe(60);
+        expect(lunch.startMinutes).toBeGreaterThanOrEqual(11 * 60 + 30);
+        for (const stop of scheduledDays[0]) {
+            const overlaps = stop.arriveMinutes < lunch.endMinutes && stop.departMinutes > lunch.startMinutes;
+            expect(overlaps).toBe(false);
+        }
+    });
 });

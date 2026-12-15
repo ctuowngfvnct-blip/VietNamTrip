@@ -121,6 +121,7 @@ function recomputePlanFromDays(days, ctx, options, regroup = false) {
         contextRecords: ctx.contextRecords ?? [],
         profile: ctx.profile,
         scoreDetails: ctx.scoreDetails ?? null,
+        scheduleMeta: sch.meta,
         options
     });
     return { days: nextDays, orderedDays: ord.orderedDays, scheduledDays: sch.scheduledDays, scheduleMeta: sch.meta, plan: att.plan };

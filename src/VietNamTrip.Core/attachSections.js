@@ -1,16 +1,85 @@
 // Pure section builders for Step 7 (Attach): food, healthcare, backup, context, guide, and souvenirs.
 
 import { parseOpeningRanges } from "./openingHours.js";
-import { topKNearest } from "./spatialStructures.js";
+import { normalizeViText, topKNearest } from "./spatialStructures.js";
 import { getTravelInfo } from "./travelGraph.js";
 
-const MEAL_WINDOWS = [
-    { meal: "breakfast", window: "07:00-09:00", startMin: 7 * 60, endMin: 9 * 60 },
-    { meal: "lunch", window: "11:30-13:30", startMin: 11 * 60 + 30, endMin: 13 * 60 + 30 },
-    { meal: "dinner", window: "18:00-20:00", startMin: 18 * 60, endMin: 20 * 60 }
-];
+const LUNCH_START_DEFAULT = 11 * 60 + 30;
+const CAFE_TAGS = new Set(["cafe", "coffee", "tea", "drinks", "beverage"]);
+const CAFE_NAME_RE = /\b(ca phe|cafe|coffee|capuchino|cappuccino|espresso|tra sua|milk tea)\b/;
+const MAIN_FOOD_NAME_RE = /\b(nha hang|quan an|com|pho|bun|mi|my|chay|lau|nuong|pizza|bbq|buffet|banh mi|chao|xoi|cuon|hai san|hotpot)\b/;
 const EMERGENCY_NUMBERS = Object.freeze({ police: "113", fire: "114", ambulance: "115" });
 const DRESS_CODE_TAGS = new Set(["pagoda", "temple", "spiritual", "heritage", "ethnic-culture"]);
+
+function fmtHHMM(totalMinutes) {
+    const mins = Math.max(0, Math.round(totalMinutes));
+    const h = Math.floor(mins / 60) % 24;
+    const m = mins % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export function isPureCafe(poi) {
+    const tags = (poi?.tags ?? []).map((t) => String(t).trim().toLowerCase());
+    if (tags.some((t) => CAFE_TAGS.has(t))) return true;
+    const text = normalizeViText(`${poi?.name ?? ""} ${poi?.id ?? ""}`);
+    return CAFE_NAME_RE.test(text) && !MAIN_FOOD_NAME_RE.test(text);
+}
+
+function buildDayMealSlots(dayMeta, dayStops) {
+    const firstArrive = dayStops[0]?.arriveMinutes ?? 8 * 60;
+    const bStart = 7 * 60;
+    const bEnd = firstArrive > bStart + 30 ? Math.min(8 * 60, firstArrive) : 8 * 60;
+
+    let lStart = dayMeta?.lunchBreak?.startMinutes ?? LUNCH_START_DEFAULT;
+    let lEnd = dayMeta?.lunchBreak?.endMinutes ?? (LUNCH_START_DEFAULT + 60);
+    if (!dayMeta?.lunchBreak && dayStops.some((s) => s.arriveMinutes < lEnd && s.departMinutes > lStart)) {
+        const lastDepart = dayStops[dayStops.length - 1]?.departMinutes ?? lStart;
+        lStart = Math.max(lStart, lastDepart);
+        lEnd = lStart + 60;
+    }
+
+    const lastDepart = dayStops.length > 0 ? (dayStops[dayStops.length - 1].departMinutes ?? 18 * 60) : 18 * 60;
+    const dStart = Math.max(18 * 60, lastDepart + 15);
+    const dEnd = dStart === 18 * 60 ? 20 * 60 : dStart + 90;
+
+    return [
+        { meal: "breakfast", startMin: bStart, endMin: bEnd, window: `${fmtHHMM(bStart)}-${fmtHHMM(bEnd)}` },
+        { meal: "lunch", startMin: lStart, endMin: lEnd, window: `${fmtHHMM(lStart)}-${fmtHHMM(lEnd)}` },
+        { meal: "dinner", startMin: dStart, endMin: dEnd, window: `${fmtHHMM(dStart)}-${fmtHHMM(dEnd)}` }
+    ];
+}
+
+function resolveMealPool(openOnes, mealPriceCap, usedToday) {
+    const unusedOpen = openOnes.filter((r) => !usedToday.has(r.id));
+    const baseOpen = unusedOpen.length > 0 ? unusedOpen : openOnes;
+    const mainFood = baseOpen.filter((r) => !isPureCafe(r));
+    if (Number.isFinite(mealPriceCap)) {
+        const affordableMain = mainFood.filter((r) => (r.price_vnd ?? 0) <= mealPriceCap);
+        if (affordableMain.length > 0) return affordableMain;
+        const affordableAny = baseOpen.filter((r) => (r.price_vnd ?? 0) <= mealPriceCap);
+        if (affordableAny.length > 0) return affordableAny;
+    }
+    return mainFood.length > 0 ? mainFood : baseOpen;
+}
+
+function pickRestaurantForSlot(anchor, openOnes, usedToday, tripUsedCount, travelFn, mealPriceCap) {
+    const pool = resolveMealPool(openOnes, mealPriceCap, usedToday);
+    const nearest = topKNearest(anchor, pool, 12, travelFn);
+    if (nearest.length === 0) return { fresh: null, nearest };
+
+    let fresh = nearest.find((x) => !usedToday.has(x.poi.id) && (tripUsedCount.get(x.poi.id) ?? 0) === 0);
+    if (!fresh) {
+        const unusedToday = nearest.filter((x) => !usedToday.has(x.poi.id));
+        if (unusedToday.length > 0) {
+            fresh = unusedToday.reduce((best, cur) =>
+                (tripUsedCount.get(cur.poi.id) ?? 0) < (tripUsedCount.get(best.poi.id) ?? 0) ? cur : best
+            );
+        } else {
+            fresh = nearest[0];
+        }
+    }
+    return { fresh, nearest };
+}
 
 function isOpenDuring(poi, weekday, startMin, endMin) {
     const ranges = parseOpeningRanges(poi?.opening_hours?.[weekday]);
@@ -39,27 +108,36 @@ function anchorNearTime(dayStops, lodging, targetMin) {
     return best;
 }
 
-export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, options) {
+export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, options, scheduleMeta = null, profile = {}) {
     const restaurants = pois.filter((p) => p?.type === "restaurant");
     const travelFn = (a, b) => getTravelInfo(a, b, edgeIndex, options);
+    const tripUsedCount = new Map();
+    const dailyBudget = Number.isFinite(profile?.budgetVnd) && profile.days > 0 ? profile.budgetVnd / profile.days : Infinity;
 
     return scheduledDays.map((dayStops, idx) => {
         const dayInfo = orderedDays[idx] ?? {};
         const weekday = dayStops[0]?.weekday ?? "mon";
         const provinceId = dayStops[0]?.poi?.province_id ?? dayInfo.lodging?.province_id;
         const inProv = restaurants.filter((r) => !provinceId || r.province_id === provinceId);
+        const mealPriceCap = Number.isFinite(dailyBudget)
+            ? Math.max(0, (dailyBudget - (dayInfo.lodging?.price_vnd ?? 0)) / 3)
+            : Infinity;
         const usedToday = new Set();
         const meals = [];
 
-        for (const slot of MEAL_WINDOWS) {
+        for (const slot of buildDayMealSlots(scheduleMeta?.days?.[idx], dayStops)) {
             const anchor = anchorNearTime(dayStops, dayInfo.lodging ?? inProv[0], slot.startMin);
             const openOnes = inProv.filter((r) => isOpenDuring(r, weekday, slot.startMin, slot.endMin));
-            const nearest = topKNearest(anchor, openOnes, 5, travelFn);
-            const fresh = nearest.find((x) => !usedToday.has(x.poi.id)) ?? nearest[0] ?? null;
-            if (fresh) usedToday.add(fresh.poi.id);
+            const { fresh, nearest } = pickRestaurantForSlot(anchor, openOnes, usedToday, tripUsedCount, travelFn, mealPriceCap);
+            if (fresh) {
+                usedToday.add(fresh.poi.id);
+                tripUsedCount.set(fresh.poi.id, (tripUsedCount.get(fresh.poi.id) ?? 0) + 1);
+            }
             meals.push({
                 meal: slot.meal,
                 window: slot.window,
+                startMinutes: slot.startMin,
+                endMinutes: slot.endMin,
                 chosen: fresh ? { id: fresh.poi.id, name: fresh.poi.name, priceVnd: fresh.poi.price_vnd ?? 0, travelMinutes: fresh.minutes } : null,
                 alternatives: nearest.filter((x) => x.poi.id !== fresh?.poi.id).slice(0, 2).map((x) => ({ id: x.poi.id, name: x.poi.name, travelMinutes: x.minutes }))
             });
