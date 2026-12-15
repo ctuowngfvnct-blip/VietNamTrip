@@ -7,9 +7,9 @@
 | # | Nhóm lỗi | Mức độ | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | **1** | Ăn uống đè lịch tham quan, chọn quán cà phê cho bữa chính, lặp quán qua nhiều ngày | Rất cao | **Đã fix** | Commit `82a89f1` ở nhánh `fix/algo-logic` |
-| **2** | Vượt trần `poisPerDay` & chưa tính `bufferRatio` trong `Schedule` | Rất cao | **Đã fix** | Commit ở nhánh `fix/algo-logic` |
-| **3** | Warning "ma" & trùng lặp warning trong `ctx.warnings` | Cao | Chưa fix | Kế tiếp |
-| **4** | Chi phí chưa tính theo `headcount` & chuyến 1 ngày vẫn tính phòng | Cao | Chưa fix | — |
+| **2** | Vượt trần `poisPerDay` & chưa tính `bufferRatio` trong `Schedule` | Rất cao | **Đã fix** | Commit `cd91159` ở nhánh `fix/algo-logic` |
+| **3** | Warning "ma" & trùng lặp warning trong `ctx.warnings` | Cao | **Đã fix** | Commit ở nhánh `fix/algo-logic` |
+| **4** | Chi phí chưa tính theo `headcount` & chuyến 1 ngày vẫn tính phòng | Cao | Chưa fix | Kế tiếp |
 | **5** | Thiếu di chuyển liên tỉnh (chuyển tỉnh giữa các ngày) | Cao | Chưa fix | — |
 | **6** | Phân cụm `Group` mất cân đối (1 điểm/ngày đi xa >150 km) | Trung bình | Chưa fix | — |
 | **7** | UI chưa hiển thị `budgetAdvice`/`relaxations` & lệch `/planner.html` | Trung bình | Chưa fix | — |
@@ -94,3 +94,29 @@
   - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
   - `npm.cmd run e2e`: **OK** (exit code 0).
   - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0, WARN: 0`)**.
+
+---
+
+### Lỗi #3 — Đã fix: Warning "ma" lưu tồn sau `Validate` & trùng lặp warning trong `ctx.warnings`
+- **Triệu chứng ban đầu:**
+  - Dù `ValidateStep` đã tỉa bớt điểm để lịch trình cuối cùng hợp lệ (`ok: true`), giao diện và API vẫn báo các cảnh báo giả của lượt chạy nháp trước đó như `DAY_ACTIVE_TIME_EXCEEDED`, `STOP_CLOSED_VIOLATION`, `DAY_TRAVEL_EXCEEDED`, hoặc `NO_INDOOR_BACKUP` cho POI đã bị loại khỏi lịch.
+  - Một số warning bị nhân đôi hoặc trùng lặp trong `warnings` (ví dụ Case 7a từng báo `NO_INDOOR_BACKUP (day 2)` 2 lần cho `vuon_hoa_da_lat` và điểm đã bị tỉa).
+- **Nguyên nhân gốc:**
+  - Các bước `GroupStep`, `OrderStep`, `ScheduleStep`, `AttachStep` nối dồn cảnh báo vào `ctx.warnings`, trong khi `ValidateStep` (`validateAndRepairPlan`) sau khi sửa xong lại không ghi đè `ctx.warnings` bằng đúng tập cảnh báo của trạng thái lịch cuối cùng.
+- **Đã làm & đã sửa chi tiết:**
+  1. `src/VietNamTrip.Core/filter.js` (`FilterStep.run`) và `src/VietNamTrip.Core/attach.js` (`AttachStep.run`):
+     - Lưu dấu thêm `filterWarnings` (cảnh báo gốc của bước Filter) và `attachWarnings` (cảnh báo gốc của bước Attach) trên `ctx`, giữ nguyên tương thích ngược.
+  2. `src/VietNamTrip.Core/validate.js`:
+     - Khai báo `RECOMPUTABLE_WARNING_CODES` cho các mã cảnh báo thuộc các bước 4–7 có thể thay đổi khi tỉa/tính lại (`FEWER_POIS_THAN_DAYS`, `DAY_TRAVEL_EXCEEDED`, `NO_LODGING_FOR_DAY`, `STOP_CLOSED_VIOLATION`, `DAY_ACTIVE_TIME_EXCEEDED`, `HOSPITAL_OVER_30_MIN`, `NO_INDOOR_BACKUP`).
+     - Thêm `dedupeWarnings(warnings)` (khử trùng theo khóa `${code}|${day}|${poiId}|${hospitalId}`) và `buildFinalWarnings(ctx, state)` (giữ lại cảnh báo thượng nguồn từ `Filter`/`Select`, ghép với đúng cảnh báo của trạng thái cuối `state`).
+     - Cập nhật `initialState`, `recomputePlanFromDays`, và tất cả nhánh trả về của `validateAndRepairPlan` để luôn xuất `warnings` sạch khớp lịch cuối cùng.
+  3. `src/VietNamTrip.Core/facade.js` (`collectWarnings`):
+     - Import và dùng chung `dedupeWarnings` từ `validate.js` khi gộp `ctx.warnings` và `ctx.selectionMeta.warnings`.
+  4. Kiểm thử (`tests/VietNamTrip.Tests/validate.test.js`):
+     - Thêm test kiểm tra Ninh Bình `Relaxed` & Lâm Đồng `Balanced` không còn cảnh báo giả (`DAY_ACTIVE_TIME_EXCEEDED`, `STOP_CLOSED_VIOLATION`, `DAY_TRAVEL_EXCEEDED`) nhưng vẫn giữ `MUST_VISIT_NOT_FOUND` từ `FilterStep`.
+     - Thêm test Case 7a (`pets`) kiểm tra không còn `NO_INDOOR_BACKUP` của POI đã bị tỉa và không bị trùng lặp.
+- **Xác minh đã chạy:**
+  - `npx.cmd vitest run --fileParallelism=false`: **22/22 files passed, 322/322 tests passed**.
+  - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
+  - `npm.cmd run e2e`: **OK** (exit code 0, không còn cảnh báo giả).
+  - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0`)**.

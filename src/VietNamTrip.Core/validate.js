@@ -14,6 +14,23 @@ const REQUIRED_SECTIONS = [
     "route", "activities", "food", "lodging", "transport",
     "healthcare", "budget", "context", "backup", "practicalGuide", "souvenirs"
 ];
+const RECOMPUTABLE_WARNING_CODES = new Set([
+    "FEWER_POIS_THAN_DAYS", "DAY_TRAVEL_EXCEEDED", "NO_LODGING_FOR_DAY",
+    "STOP_CLOSED_VIOLATION", "DAY_ACTIVE_TIME_EXCEEDED", "HOSPITAL_OVER_30_MIN", "NO_INDOOR_BACKUP"
+]);
+
+export function dedupeWarnings(warnings = []) {
+    const seen = new Set();
+    const result = [];
+    for (const w of warnings) {
+        if (!w || typeof w !== "object") continue;
+        const key = `${w.code ?? ""}|${w.day ?? ""}|${w.poiId ?? ""}|${w.hospitalId ?? ""}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        result.push(w);
+    }
+    return result;
+}
 
 function collectScheduleViolations(scheduledDays, scheduleMeta, plan, paceRule) {
     const violations = [];
@@ -119,7 +136,13 @@ function recomputePlanFromDays(days, ctx, options, regroup = false) {
     const edges = ctx.edges ?? options.edges ?? [];
     const pois = ctx.validPois?.length ? ctx.validPois : ctx.pois ?? [];
     const lodgings = options.lodgings ?? pois.filter((p) => p?.type === "lodging");
-    const nextDays = regroup ? groupPois(days.flat(), ctx.profile, edges, options).days : days;
+    const grp = regroup ? groupPois(days.flat(), ctx.profile, edges, options) : null;
+    const nextDays = grp ? grp.days : days;
+    const groupWarnings = grp
+        ? grp.meta.warnings
+        : (nextDays.flat().length < ctx.profile.days
+            ? [{ code: "FEWER_POIS_THAN_DAYS", selectedCount: nextDays.flat().length, days: ctx.profile.days }]
+            : []);
     const ord = orderDays(nextDays, edges, lodgings, ctx.profile, options);
     const sch = scheduleDays(ord.orderedDays, ctx.profile, edges, options);
     const att = attachItinerary({
@@ -133,7 +156,11 @@ function recomputePlanFromDays(days, ctx, options, regroup = false) {
         scheduleMeta: sch.meta,
         options
     });
-    return { days: nextDays, orderedDays: ord.orderedDays, scheduledDays: sch.scheduledDays, scheduleMeta: sch.meta, plan: att.plan };
+    return {
+        days: nextDays, orderedDays: ord.orderedDays, scheduledDays: sch.scheduledDays,
+        scheduleMeta: sch.meta, plan: att.plan,
+        groupWarnings, orderWarnings: ord.meta.warnings, scheduleWarnings: sch.meta.warnings, attachWarnings: att.warnings
+    };
 }
 
 function primaryFailureInfo(violations, remainingStops) {
@@ -151,13 +178,33 @@ function primaryFailureInfo(violations, remainingStops) {
     return { error: first.code, errorReason: reasons[first.code] ?? `Vi phạm ràng buộc: ${first.code}` };
 }
 
+function buildFinalWarnings(ctx, state) {
+    const upstream = Array.isArray(ctx.filterWarnings)
+        ? ctx.filterWarnings
+        : (ctx.warnings ?? []).filter((w) => w && !RECOMPUTABLE_WARNING_CODES.has(w.code));
+    return dedupeWarnings([
+        ...upstream,
+        ...(state.groupWarnings ?? []),
+        ...(state.orderWarnings ?? []),
+        ...(state.scheduleWarnings ?? []),
+        ...(state.attachWarnings ?? [])
+    ]);
+}
+
 function initialState(ctx) {
     return {
         days: ctx.days ?? (ctx.scheduledDays ?? []).map((d) => d.map((s) => s.poi)),
         orderedDays: ctx.orderedDays,
         scheduledDays: ctx.scheduledDays ?? [],
         scheduleMeta: ctx.scheduleMeta,
-        plan: ctx.plan
+        plan: ctx.plan,
+        groupWarnings: ctx.groupMeta?.warnings ?? [],
+        orderWarnings: ctx.orderMeta?.warnings ?? [],
+        scheduleWarnings: ctx.scheduleMeta?.warnings ?? [],
+        attachWarnings: ctx.attachWarnings ?? [
+            ...(ctx.plan?.healthcare?.warnings ?? []),
+            ...(ctx.plan?.backup?.warnings ?? [])
+        ]
     };
 }
 
@@ -177,11 +224,11 @@ export function validateAndRepairPlan(ctx, options = {}) {
 
     for (let step = 0; step <= maxRepairs; step++) {
         const violations = collectPlanViolations(state.plan, state.scheduledDays, state.scheduleMeta, ctx.profile);
-        if (violations.length === 0) return { ...state, validation: { ok: true, violations: [], prunedPoiIds, repairActions } };
+        if (violations.length === 0) return { ...state, warnings: buildFinalWarnings(ctx, state), validation: { ok: true, violations: [], prunedPoiIds, repairActions } };
         const candidate = pickPruneCandidate(violations, state.scheduledDays, state.orderedDays, scores, pinnedIds, edgeIndex, options);
         if (!candidate) {
             const fail = primaryFailureInfo(violations, state.scheduledDays.flat().length);
-            return { ...state, ...fail, validation: { ok: false, violations, prunedPoiIds, repairActions } };
+            return { ...state, ...fail, warnings: buildFinalWarnings(ctx, state), validation: { ok: false, violations, prunedPoiIds, repairActions } };
         }
         prunedPoiIds.push(candidate.poi.id);
         repairActions.push({ action: "PRUNED_POI", poiId: candidate.poi.id, reason: candidate.reason });
@@ -189,12 +236,12 @@ export function validateAndRepairPlan(ctx, options = {}) {
         const flatLeft = nextDays.flat();
         if (flatLeft.length === 0) {
             const fail = primaryFailureInfo(violations, 0);
-            return { ...state, days: nextDays, ...fail, validation: { ok: false, violations: [...violations, { code: "NO_FEASIBLE_SET" }], prunedPoiIds, repairActions } };
+            return { ...state, days: nextDays, ...fail, warnings: buildFinalWarnings(ctx, state), validation: { ok: false, violations: [...violations, { code: "NO_FEASIBLE_SET" }], prunedPoiIds, repairActions } };
         }
         state = recomputePlanFromDays(nextDays, ctx, options, nextDays.some((d) => d.length === 0) && flatLeft.length >= nextDays.length);
     }
     const finalViolations = collectPlanViolations(state.plan, state.scheduledDays, state.scheduleMeta, ctx.profile);
-    return { ...state, validation: { ok: finalViolations.length === 0, violations: finalViolations, prunedPoiIds, repairActions } };
+    return { ...state, warnings: buildFinalWarnings(ctx, state), validation: { ok: finalViolations.length === 0, violations: finalViolations, prunedPoiIds, repairActions } };
 }
 
 /** Pipeline step wrapper for Validate (docs/spec.md, section 9). */

@@ -141,4 +141,67 @@ describe("ValidateStep (Step 8: Validate)", () => {
         const ldMeta = scheduleDays(lamDongBalanced.orderedDays, ldProfile, edges).meta;
         expect(ldMeta.days.every((d) => d.totalSpanMinutes <= d.effectiveMaxActiveMinutes)).toBe(true);
     });
+
+    it("clears stale draft schedule/travel warnings after repair while keeping Filter warnings", () => {
+        const target = new Set(["ninh_binh", "lam_dong"]);
+        const provinces = JSON.parse(fs.readFileSync("data/provinces.json", "utf8")).filter((p) => target.has(p.id));
+        const pois = JSON.parse(fs.readFileSync("data/pois.json", "utf8")).filter((p) => target.has(p.province_id));
+        const contexts = JSON.parse(fs.readFileSync("data/context.json", "utf8")).filter((c) => target.has(c.province_id));
+        const poiIds = new Set(pois.map((p) => p.id));
+        const rawEdges = JSON.parse(fs.readFileSync("data/edges.json", "utf8")).filter((e) => poiIds.has(e.from) && poiIds.has(e.to));
+        const edges = buildShortestPathEdges(rawEdges, pois);
+        const facade = new TripPlannerFacade({
+            provinceRepo: new JsonProvinceRepository(provinces),
+            poiRepo: new JsonPoiRepository(pois),
+            contextRepo: new JsonContextRepository(contexts),
+            edgeRepo: new JsonEdgeRepository(edges),
+            steps: createFullPipelineSteps({ edges })
+        });
+
+        const nb = facade.plan({
+            days: 3, startDate: "2027-02-12", budgetVnd: 15000000,
+            provinceIds: ["ninh_binh"], interests: ["nature", "culture"],
+            groupTypes: ["solo"], headcount: 1, pace: "relaxed", mustVisit: ["missing_poi_id"]
+        });
+        expect(nb.ok).toBe(true);
+        const phantomCodes = new Set(["DAY_ACTIVE_TIME_EXCEEDED", "STOP_CLOSED_VIOLATION", "DAY_TRAVEL_EXCEEDED"]);
+        expect(nb.warnings.some((w) => phantomCodes.has(w.code))).toBe(false);
+        expect(nb.warnings.some((w) => w.code === "MUST_VISIT_NOT_FOUND")).toBe(true);
+
+        const ld = facade.plan({
+            days: 2, startDate: "2026-12-25", budgetVnd: 15000000,
+            provinceIds: ["lam_dong"], interests: ["nature", "culture"],
+            groupTypes: ["solo"], headcount: 1, pace: "balanced"
+        });
+        expect(ld.ok).toBe(true);
+        expect(ld.warnings.some((w) => phantomCodes.has(w.code))).toBe(false);
+    });
+
+    it("emits non-duplicated NO_INDOOR_BACKUP warnings matching final stops in Case 7a pets", () => {
+        const target = new Set(["lam_dong"]);
+        const provinces = JSON.parse(fs.readFileSync("data/provinces.json", "utf8")).filter((p) => target.has(p.id));
+        const pois = JSON.parse(fs.readFileSync("data/pois.json", "utf8")).filter((p) => target.has(p.province_id));
+        const contexts = JSON.parse(fs.readFileSync("data/context.json", "utf8")).filter((c) => target.has(c.province_id));
+        const poiIds = new Set(pois.map((p) => p.id));
+        const rawEdges = JSON.parse(fs.readFileSync("data/edges.json", "utf8")).filter((e) => poiIds.has(e.from) && poiIds.has(e.to));
+        const edges = buildShortestPathEdges(rawEdges, pois);
+        const facade = new TripPlannerFacade({
+            provinceRepo: new JsonProvinceRepository(provinces),
+            poiRepo: new JsonPoiRepository(pois),
+            contextRepo: new JsonContextRepository(contexts),
+            edgeRepo: new JsonEdgeRepository(edges),
+            steps: createFullPipelineSteps({ edges })
+        });
+
+        const res = facade.plan({
+            days: 2, startDate: "2026-12-25", budgetVnd: 15000000,
+            provinceIds: ["lam_dong"], groupTypes: ["pets"], headcount: 2, interests: ["nature"], pace: "relaxed"
+        });
+        expect(res.ok).toBe(true);
+        expect(res.warnings.some((w) => w.code === "DAY_ACTIVE_TIME_EXCEEDED")).toBe(false);
+        const finalIds = new Set(res.days.flat().map((p) => p.id));
+        const backupWarnings = res.warnings.filter((w) => w.code === "NO_INDOOR_BACKUP");
+        expect(backupWarnings.every((w) => finalIds.has(w.poiId))).toBe(true);
+        expect(new Set(backupWarnings.map((w) => `${w.day}|${w.poiId}`)).size).toBe(backupWarnings.length);
+    });
 });

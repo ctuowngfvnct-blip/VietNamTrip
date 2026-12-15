@@ -126,6 +126,6 @@ export class AttachStep {
             scheduleMeta: ctx.scheduleMeta ?? null,
             options: this.options
         });
-        return { ...ctx, plan, warnings: [...(ctx.warnings ?? []), ...warnings] };
+        return { ...ctx, plan, attachWarnings: warnings, warnings: [...(ctx.warnings ?? []), ...warnings] };
     }
 }
