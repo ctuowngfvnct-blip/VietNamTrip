@@ -6,9 +6,9 @@
 
 | # | Nhóm lỗi | Mức độ | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| **1** | Ăn uống đè lịch tham quan, chọn quán cà phê cho bữa chính, lặp quán qua nhiều ngày | Rất cao | **Đã fix** | Commit ở nhánh `fix/algo-logic` |
-| **2** | Vượt trần `poisPerDay` & chưa tính `bufferRatio` trong `Schedule` | Rất cao | Chưa fix | Kế tiếp |
-| **3** | Warning "ma" & trùng lặp warning trong `ctx.warnings` | Cao | Chưa fix | — |
+| **1** | Ăn uống đè lịch tham quan, chọn quán cà phê cho bữa chính, lặp quán qua nhiều ngày | Rất cao | **Đã fix** | Commit `82a89f1` ở nhánh `fix/algo-logic` |
+| **2** | Vượt trần `poisPerDay` & chưa tính `bufferRatio` trong `Schedule` | Rất cao | **Đã fix** | Commit ở nhánh `fix/algo-logic` |
+| **3** | Warning "ma" & trùng lặp warning trong `ctx.warnings` | Cao | Chưa fix | Kế tiếp |
 | **4** | Chi phí chưa tính theo `headcount` & chuyến 1 ngày vẫn tính phòng | Cao | Chưa fix | — |
 | **5** | Thiếu di chuyển liên tỉnh (chuyển tỉnh giữa các ngày) | Cao | Chưa fix | — |
 | **6** | Phân cụm `Group` mất cân đối (1 điểm/ngày đi xa >150 km) | Trung bình | Chưa fix | — |
@@ -50,3 +50,33 @@
   - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
   - `npm.cmd run e2e`: **OK** (exit code 0).
   - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0`)**.
+
+---
+
+### Lỗi #2 — Đã fix: Vượt trần `poisPerDay` & chưa áp dụng `bufferRatio` vào giới hạn giờ hoạt động
+- **Triệu chứng ban đầu:**
+  - Nhịp `Relaxed` (`poisPerDay: [2, 3]`) nhưng Day 3 Ninh Bình vẫn bị nhồi `6` điểm (Case 1) và Lâm Đồng `Relaxed` vẫn nhồi `5` điểm (Case 7b/8).
+  - Nhịp `Balanced` (`poisPerDay: [3, 4]`) nhưng Lâm Đồng Day 2 vẫn nhồi `6–7` điểm (Cases 2, 3, 9).
+  - Tham số `bufferRatio` (`25%` cho `relaxed`, `20%` cho `balanced`, `15%` cho `packed`) chỉ ghi ra metadata chứ không khấu trừ vào trần giờ hoạt động hiệu dụng trong ngày.
+- **Nguyên nhân gốc:**
+  - `group.js` (`clusterPenalty`) chỉ phạt theo tổng `maxActiveHours * 60` thuần và không phạt khi `cluster.length > paceRule.poisPerDay[1]`.
+  - `schedule.js` (`buildDaySummary`) so sánh `spanMinutes` với `maxActiveMinutes` chưa trừ `bufferMinutes`.
+  - `validate.js` (`collectScheduleViolations`) chưa kiểm tra vi phạm `DAY_POI_LIMIT_EXCEEDED` và chưa dùng `effectiveMaxActiveMinutes`.
+- **Đã làm & đã sửa chi tiết:**
+  1. `src/VietNamTrip.Core/group.js` (`clusterPenalty`):
+     - Khấu trừ `bufferRatio` vào giới hạn hoạt động hiệu dụng `effectiveMaxActive = Math.round(paceRule.maxActiveHours * 60 * (1 - paceRule.bufferRatio))`.
+     - Thêm phần phạt `poiExcess = Math.max(0, cluster.length - paceRule.poisPerDay[1]) * 120` để `rebalanceClusters` tự động san bớt điểm sang ngày còn trống.
+  2. `src/VietNamTrip.Core/schedule.js` (`buildDaySummary`):
+     - Tính `effectiveMaxActiveMinutes = Math.max(0, maxActiveMinutes - bufferMinutes)`, kiểm tra cảnh báo `DAY_ACTIVE_TIME_EXCEEDED` theo ngưỡng này và xuất `effectiveMaxActiveMinutes` vào `summary`.
+  3. `src/VietNamTrip.Core/validate.js`:
+     - Bổ sung kiểm tra `DAY_POI_LIMIT_EXCEEDED` (`dayStops.length > paceRule.poisPerDay[1]`) và dùng `effectiveMaxActiveMinutes` trong `collectScheduleViolations`.
+     - Tách helper `pickLowestInDays` và thêm nhánh tỉa cho `DAY_POI_LIMIT_EXCEEDED` trong `pickPruneCandidate`, kèm thông báo trong `primaryFailureInfo`.
+  4. Kiểm thử (`tests/VietNamTrip.Tests/`):
+     - Thêm test kiểm tra `groupPois` tự san cụm vượt `poisPerDay[1]` trong `group.test.js`.
+     - Thêm test kiểm tra dữ liệu thật Ninh Bình `Relaxed` (`[2, 1, 3]` ≤ 3 điểm/ngày, `totalSpanMinutes <= effectiveMaxActiveMinutes`) và Lâm Đồng `Balanced` (`[3, 4]` ≤ 4 điểm/ngày) trong `validate.test.js` (dùng repository phạm vi 2 tỉnh để tuân thủ `ERR-001`).
+     - Cập nhật ngân sách của fixture `LAM_DONG_PACKED` trong `noBadPlan.test.js` sang `days: 3, budgetVnd: 2200000` (tình huống `packed` hỏng ở Validate → nới xuống `relaxed` qua, giữ nguyên mọi assertion).
+- **Xác minh đã chạy:**
+  - `npx.cmd vitest run --fileParallelism=false`: **21/21 files passed, 308/308 tests passed** (bao gồm `shortestPaths.test.js` `3.8s`, `noBadPlan.test.js` `6/6`, `validate.test.js` `5/5`, `group.test.js` `5/5`).
+  - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
+  - `npm.cmd run e2e`: **OK** (exit code 0).
+  - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0, WARN: 0`)**.

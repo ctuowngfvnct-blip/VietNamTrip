@@ -23,10 +23,13 @@ function collectScheduleViolations(scheduledDays, scheduleMeta, plan, paceRule) 
                 violations.push({ code: "CLOSED_VIOLATION", day: idx + 1, poiId: stop.poi.id, reason: stop.violationReason });
             }
         }
+        if (dayStops.length > paceRule.poisPerDay[1]) {
+            violations.push({ code: "DAY_POI_LIMIT_EXCEEDED", day: idx + 1, count: dayStops.length, limit: paceRule.poisPerDay[1] });
+        }
         const meta = scheduleMeta?.days?.[idx];
-        const maxActive = paceRule.maxActiveHours * 60;
-        if (meta && meta.totalSpanMinutes > maxActive) {
-            violations.push({ code: "DAY_ACTIVE_TIME_EXCEEDED", day: idx + 1, spanMinutes: meta.totalSpanMinutes, limitMinutes: maxActive });
+        const effectiveMaxActive = meta?.effectiveMaxActiveMinutes ?? Math.round(paceRule.maxActiveHours * 60 * (1 - paceRule.bufferRatio));
+        if (meta && meta.totalSpanMinutes > effectiveMaxActive) {
+            violations.push({ code: "DAY_ACTIVE_TIME_EXCEEDED", day: idx + 1, spanMinutes: meta.totalSpanMinutes, limitMinutes: effectiveMaxActive });
         }
         const routeTravel = plan.route?.[idx]?.travelMinutes ?? 0;
         if (routeTravel > paceRule.maxTravelMinutes) {
@@ -79,6 +82,12 @@ function pickTravelOutlier(dayStops, lodging, scores, pinnedIds, edgeIndex, opti
     })[0].poi;
 }
 
+function pickLowestInDays(scheduledDays, daySet, removable, scores) {
+    if (daySet.size === 0) return null;
+    const pool = scheduledDays.flatMap((d, idx) => (daySet.has(idx + 1) ? d : [])).filter(removable).map((s) => s.poi);
+    return pickLowestScoring(pool, scores);
+}
+
 function pickPruneCandidate(violations, scheduledDays, orderedDays, scores, pinnedIds, edgeIndex, options) {
     const removable = (stop) => !pinnedIds.has(stop.poi.id);
     const overTravelDays = violations.filter((v) => v.code === "DAY_TRAVEL_EXCEEDED").map((v) => v.day);
@@ -86,12 +95,12 @@ function pickPruneCandidate(violations, scheduledDays, orderedDays, scores, pinn
         const pick = pickTravelOutlier(scheduledDays[dayNum - 1] ?? [], orderedDays?.[dayNum - 1]?.lodging, scores, pinnedIds, edgeIndex, options);
         if (pick) return { poi: pick, reason: "DAY_TRAVEL_EXCEEDED" };
     }
+    const overPoiDays = new Set(violations.filter((v) => v.code === "DAY_POI_LIMIT_EXCEEDED").map((v) => v.day));
+    const overPoiPick = pickLowestInDays(scheduledDays, overPoiDays, removable, scores);
+    if (overPoiPick) return { poi: overPoiPick, reason: "DAY_POI_LIMIT_EXCEEDED" };
     const overActiveDays = new Set(violations.filter((v) => v.code === "DAY_ACTIVE_TIME_EXCEEDED").map((v) => v.day));
-    if (overActiveDays.size > 0) {
-        const pool = scheduledDays.flatMap((d, idx) => (overActiveDays.has(idx + 1) ? d : [])).filter(removable).map((s) => s.poi);
-        const pick = pickLowestScoring(pool, scores);
-        if (pick) return { poi: pick, reason: "DAY_ACTIVE_TIME_EXCEEDED" };
-    }
+    const overActivePick = pickLowestInDays(scheduledDays, overActiveDays, removable, scores);
+    if (overActivePick) return { poi: overActivePick, reason: "DAY_ACTIVE_TIME_EXCEEDED" };
     const closedIds = new Set(violations.filter((v) => v.code === "CLOSED_VIOLATION").map((v) => v.poiId));
     if (closedIds.size > 0) {
         const pool = scheduledDays.flat().filter((s) => removable(s) && closedIds.has(s.poi.id)).map((s) => s.poi);
@@ -136,6 +145,7 @@ function primaryFailureInfo(violations, remainingStops) {
         BUDGET_EXCEEDED: `Tổng chi phí (${first.totalVnd} VND) vượt ngân sách (${first.budgetVnd} VND)`,
         CLOSED_VIOLATION: `Điểm ${first.poiId} vi phạm giờ mở cửa ở ngày ${first.day}`,
         DAY_TRAVEL_EXCEEDED: `Ngày ${first.day} vượt trần di chuyển (${first.travelMinutes} > ${first.limitMinutes} phút)`,
+        DAY_POI_LIMIT_EXCEEDED: `Ngày ${first.day} vượt trần số điểm (${first.count} > ${first.limit} điểm)`,
         DAY_ACTIVE_TIME_EXCEEDED: `Ngày ${first.day} vượt quỹ giờ hoạt động (${first.spanMinutes} > ${first.limitMinutes} phút)`
     };
     return { error: first.code, errorReason: reasons[first.code] ?? `Vi phạm ràng buộc: ${first.code}` };

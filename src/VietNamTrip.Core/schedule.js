@@ -144,9 +144,12 @@ function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMi
         ? Math.max(0, run.returnMinutes - run.startMinutes - (run.midRouteLunchMinutes ?? 0))
         : 0;
     const maxActiveMinutes = paceRule.maxActiveHours * 60;
+    const effectiveMaxActiveMinutes = Math.max(0, maxActiveMinutes - bufferMinutes);
     const dayWarnings = [];
     if (run.closedViolations > 0) dayWarnings.push({ code: "STOP_CLOSED_VIOLATION", day, count: run.closedViolations });
-    if (spanMinutes > maxActiveMinutes) dayWarnings.push({ code: "DAY_ACTIVE_TIME_EXCEEDED", day, spanMinutes, limitMinutes: maxActiveMinutes });
+    if (spanMinutes > effectiveMaxActiveMinutes) {
+        dayWarnings.push({ code: "DAY_ACTIVE_TIME_EXCEEDED", day, spanMinutes, limitMinutes: effectiveMaxActiveMinutes });
+    }
     return {
         warnings: dayWarnings,
         summary: {
@@ -154,7 +157,7 @@ function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMi
             startTime: formatMinutesAsHHMM(run.startMinutes),
             returnTime: formatMinutesAsHHMM(run.returnMinutes),
             totalTravelMinutes: run.totalTravel, totalVisitMinutes: run.totalVisit,
-            totalWaitMinutes: run.totalWait, bufferMinutes, maxActiveMinutes,
+            totalWaitMinutes: run.totalWait, bufferMinutes, maxActiveMinutes, effectiveMaxActiveMinutes,
             totalSpanMinutes: spanMinutes, closedViolations: run.closedViolations,
             lunchBreak: run.lunchBreak
         }
