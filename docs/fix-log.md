@@ -80,3 +80,17 @@
   - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
   - `npm.cmd run e2e`: **OK** (exit code 0).
   - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0, WARN: 0`)**.
+
+---
+
+### Kiểm chứng hồi quy đa kịch bản cho Lỗi #1 & #2 (`regressionFix1And2.test.js`)
+- **Đã tạo:** `tests/VietNamTrip.Tests/regressionFix1And2.test.js` gồm **12 kịch bản thực tế** trên 5 tỉnh demo (Ninh Bình, Thái Nguyên, Bắc Ninh, Quảng Ninh, Lâm Đồng; 1–7 ngày; cả `relaxed`, `balanced`, `packed`; khởi hành Thứ 2; nhóm `solo`, `couple`, `friends`, `children + seniors`, `pets`; sở thích lệch và ngân sách eo hẹp qua `planWithRelaxation`).
+- **Edge-case phát hiện từ Case 12 & đã fix bổ sung trong `src/VietNamTrip.Core/attachSections.js`:**
+  - Khi một ngày bị tỉa hết điểm (`dayStops = []`, `lodging = null`), `buildFoodSection` lấy `inProv[0]` làm anchor dẫn tới `topKNearest` bỏ qua chính `inProv[0]` nếu trùng ID và làm `dinner.chosen` bị `null`; đồng thời `buildDayMealSlots` cộng nhầm `+ 15` phút đẩy giờ ăn tối sang `18:15-19:45`.
+  - Đã sửa: fallback `provinceId` sang `profile?.provinceIds?.[0]`, dùng `__food_anchor__` trung gian cho ngày rỗng, fallback về `pool[0]` nếu `topKNearest` rỗng, và giữ khung tối `18:00-20:00` khi `dayStops.length === 0`.
+- **Xác minh lại toàn bộ sau sửa:**
+  - `npx.cmd vitest run tests/VietNamTrip.Tests/regressionFix1And2.test.js`: **12/12 passed**.
+  - `npx.cmd vitest run --fileParallelism=false`: **22/22 files passed, 320/320 tests passed**.
+  - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
+  - `npm.cmd run e2e`: **OK** (exit code 0).
+  - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0, WARN: 0`)**.

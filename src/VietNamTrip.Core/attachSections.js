@@ -38,8 +38,8 @@ function buildDayMealSlots(dayMeta, dayStops) {
         lEnd = lStart + 60;
     }
 
-    const lastDepart = dayStops.length > 0 ? (dayStops[dayStops.length - 1].departMinutes ?? 18 * 60) : 18 * 60;
-    const dStart = Math.max(18 * 60, lastDepart + 15);
+    const lastDepart = dayStops.length > 0 ? (dayStops[dayStops.length - 1].departMinutes ?? 0) : 0;
+    const dStart = lastDepart > 0 ? Math.max(18 * 60, lastDepart + 15) : 18 * 60;
     const dEnd = dStart === 18 * 60 ? 20 * 60 : dStart + 90;
 
     return [
@@ -64,7 +64,8 @@ function resolveMealPool(openOnes, mealPriceCap, usedToday) {
 
 function pickRestaurantForSlot(anchor, openOnes, usedToday, tripUsedCount, travelFn, mealPriceCap) {
     const pool = resolveMealPool(openOnes, mealPriceCap, usedToday);
-    const nearest = topKNearest(anchor, pool, 12, travelFn);
+    const rawNearest = topKNearest(anchor, pool, 12, travelFn);
+    const nearest = rawNearest.length > 0 ? rawNearest : (pool[0] ? [{ poi: pool[0], minutes: 0, km: 0 }] : []);
     if (nearest.length === 0) return { fresh: null, nearest };
 
     let fresh = nearest.find((x) => !usedToday.has(x.poi.id) && (tripUsedCount.get(x.poi.id) ?? 0) === 0);
@@ -113,12 +114,14 @@ export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, op
     const travelFn = (a, b) => getTravelInfo(a, b, edgeIndex, options);
     const tripUsedCount = new Map();
     const dailyBudget = Number.isFinite(profile?.budgetVnd) && profile.days > 0 ? profile.budgetVnd / profile.days : Infinity;
+    const fallbackLodging = orderedDays.find((d) => d?.lodging)?.lodging ?? null;
 
     return scheduledDays.map((dayStops, idx) => {
         const dayInfo = orderedDays[idx] ?? {};
         const weekday = dayStops[0]?.weekday ?? "mon";
-        const provinceId = dayStops[0]?.poi?.province_id ?? dayInfo.lodging?.province_id;
+        const provinceId = dayStops[0]?.poi?.province_id ?? dayInfo.lodging?.province_id ?? profile?.provinceIds?.[0];
         const inProv = restaurants.filter((r) => !provinceId || r.province_id === provinceId);
+        const fallbackAnchor = dayInfo.lodging ?? fallbackLodging ?? (inProv[0] ? { id: "__food_anchor__", lat: inProv[0].lat, lon: inProv[0].lon } : null);
         const mealPriceCap = Number.isFinite(dailyBudget)
             ? Math.max(0, (dailyBudget - (dayInfo.lodging?.price_vnd ?? 0)) / 3)
             : Infinity;
@@ -126,7 +129,7 @@ export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, op
         const meals = [];
 
         for (const slot of buildDayMealSlots(scheduleMeta?.days?.[idx], dayStops)) {
-            const anchor = anchorNearTime(dayStops, dayInfo.lodging ?? inProv[0], slot.startMin);
+            const anchor = anchorNearTime(dayStops, fallbackAnchor, slot.startMin);
             const openOnes = inProv.filter((r) => isOpenDuring(r, weekday, slot.startMin, slot.endMin));
             const { fresh, nearest } = pickRestaurantForSlot(anchor, openOnes, usedToday, tripUsedCount, travelFn, mealPriceCap);
             if (fresh) {
