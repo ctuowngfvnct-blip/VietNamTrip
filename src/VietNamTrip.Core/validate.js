@@ -105,6 +105,20 @@ function pickLowestInDays(scheduledDays, daySet, removable, scores) {
     return pickLowestScoring(pool, scores);
 }
 
+function pickActiveTimeCandidate(scheduledDays, daySet, removable, scores) {
+    if (daySet.size === 0) return null;
+    const stops = scheduledDays.flatMap((d, idx) => (daySet.has(idx + 1) ? d : [])).filter(removable);
+    if (stops.length === 0) return null;
+    const waitBottlenecks = stops.filter((s) => (s.waitMinutes ?? 0) > 60);
+    if (waitBottlenecks.length > 0) {
+        return [...waitBottlenecks].sort((a, b) => {
+            const diff = (b.waitMinutes ?? 0) - (a.waitMinutes ?? 0);
+            return diff !== 0 ? diff : comparePois(b.poi, a.poi, scores);
+        })[0].poi;
+    }
+    return pickLowestScoring(stops.map((s) => s.poi), scores);
+}
+
 function pickPruneCandidate(violations, scheduledDays, orderedDays, scores, pinnedIds, edgeIndex, options) {
     const removable = (stop) => !pinnedIds.has(stop.poi.id);
     const overTravelDays = violations.filter((v) => v.code === "DAY_TRAVEL_EXCEEDED").map((v) => v.day);
@@ -116,7 +130,7 @@ function pickPruneCandidate(violations, scheduledDays, orderedDays, scores, pinn
     const overPoiPick = pickLowestInDays(scheduledDays, overPoiDays, removable, scores);
     if (overPoiPick) return { poi: overPoiPick, reason: "DAY_POI_LIMIT_EXCEEDED" };
     const overActiveDays = new Set(violations.filter((v) => v.code === "DAY_ACTIVE_TIME_EXCEEDED").map((v) => v.day));
-    const overActivePick = pickLowestInDays(scheduledDays, overActiveDays, removable, scores);
+    const overActivePick = pickActiveTimeCandidate(scheduledDays, overActiveDays, removable, scores);
     if (overActivePick) return { poi: overActivePick, reason: "DAY_ACTIVE_TIME_EXCEEDED" };
     const closedIds = new Set(violations.filter((v) => v.code === "CLOSED_VIOLATION").map((v) => v.poiId));
     if (closedIds.size > 0) {

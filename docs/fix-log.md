@@ -9,7 +9,7 @@
 | **1** | Ăn uống đè lịch tham quan, chọn quán cà phê cho bữa chính, lặp quán qua nhiều ngày | Rất cao | **Đã fix** | Commit `82a89f1` ở nhánh `fix/algo-logic` |
 | **2** | Vượt trần `poisPerDay` & chưa tính `bufferRatio` trong `Schedule` | Rất cao | **Đã fix** | Commit `cd91159` ở nhánh `fix/algo-logic` |
 | **3** | Warning "ma" & trùng lặp warning trong `ctx.warnings` | Cao | **Đã fix** | Commit `72c5227` ở nhánh `fix/algo-logic` |
-| **4** | Chi phí chưa tính theo `headcount` & chuyến 1 ngày vẫn tính phòng | Cao | **Đã fix** | Đã fix trên nhánh `fix/algo-logic` |
+| **4** | Chi phí chưa tính theo `headcount` & chuyến 1 ngày vẫn tính phòng | Cao | **Đã fix** | Commit `0efb761` ở nhánh `fix/algo-logic` |
 | **5** | Thiếu di chuyển liên tỉnh (chuyển tỉnh giữa các ngày) | Cao | Chưa fix | Kế tiếp |
 | **6** | Phân cụm `Group` mất cân đối (1 điểm/ngày đi xa >150 km) | Trung bình | Chưa fix | — |
 | **7** | UI chưa hiển thị `budgetAdvice`/`relaxations` & lệch `/planner.html` | Trung bình | Chưa fix | — |
@@ -154,3 +154,19 @@
   - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
   - `npm.cmd run e2e`: **OK** (`exit code 0`).
   - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0`, `WARN: 2` ở `web/planner.js` do giới hạn dòng hàm/file trước đó)**.
+
+---
+
+### Bổ sung kiểm chứng hồi quy Lỗi #3 & #4 và tài liệu kịch bản Web Lỗi #3 → #8
+- **Đã làm:**
+  1. `web/plannerViews.js` (`appendFoodAndLodging`, `renderAttach`): hiển thị rõ phép nhân `đơn giá × headcount` ở mục `Food` khi `headcount > 1` và `đơn giá × vehicles` ở mục `Transport` khi `vehicles > 1`, đồng bộ hoàn toàn với mục `Budget` và `Lodging`.
+  2. `tests/VietNamTrip.Tests/regressionFix3And4.test.js`: bổ sung bộ test hồi quy tự động (`11` test `it()` kiểm chứng Lỗi #3, Lỗi #4 và tích hợp `POST /api/plan`, gồm quét 6 tỉnh × 3 nhịp và 6 tỉnh × 2 chế độ đêm) trên dữ liệu scoped (tránh tạo dư instance 34 tỉnh theo `ERR-001`).
+  3. `docs/test-cases.md`: tài liệu kịch bản test trên giao diện Web cho cả Lỗi #3–#8 (Phần 1: 10 kịch bản `W3.1–W4.6` khớp với bộ test tự động cho lỗi đã fix; Phần 2: 12 kịch bản `W5.1–W8.3` cho Lỗi #5–#8 chuẩn bị sẵn để nghiệm thu sau khi fix từng lỗi).
+  4. **Phát hiện & sửa dứt điểm lỗi sót ở `ValidateStep` (`src/VietNamTrip.Core/validate.js`):**
+     - Khi kiểm thử ca `ha_noi` `1` ngày `balanced` trong `regressionFix3And4.test.js` (bài 4.8), `cho_dem` (điểm cao nhất `0.483`, mở cửa tối `19:00-22:00`) làm tổng thời gian chờ `waitMinutes = 319` đẩy `totalSpanMinutes = 663 > 432` (`DAY_ACTIVE_TIME_EXCEEDED`), nhưng `pickPruneCandidate` trước đó gọi `pickLowestInDays` lại tỉa hết các điểm ban ngày và giữ `cho_dem` đến cuối cùng rồi trả `NO_FEASIBLE_SET`.
+     - Đã thêm `pickActiveTimeCandidate` ưu tiên tỉa điểm không ghim có `waitMinutes > 60` (giảm `waitMinutes` cao nhất trước) trước khi fallback về điểm thấp điểm nhất, giúp `ha_noi` 1 ngày `balanced` giữ được các điểm ban ngày hợp lệ thay vì thất bại giả.
+- **Xác minh sau sửa:**
+  - `npx.cmd vitest run --fileParallelism=false`: **23/23 files passed, 338/338 tests passed** (`regressionFix3And4.test.js`: **11/11 passed**).
+  - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
+  - `npm.cmd run e2e`: **OK** (`exit code 0`).
+  - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0`, `WARN: 1` ở `validate.js`: `271` dòng > ngưỡng cảnh báo `250`)**.

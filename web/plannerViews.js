@@ -72,12 +72,18 @@ function appendBudgetAndActivities(wrap, plan) {
 }
 
 function appendFoodAndLodging(wrap, plan) {
+  const headcount = plan.budget?.headcount ?? 1;
   wrap.appendChild(el("h4", "Food"));
   for (const d of plan.food) {
     wrap.appendChild(el("strong", `Day ${d.day}`));
     const ul = el("ul");
     for (const m of d.meals) {
-      const pick = m.chosen ? `${m.chosen.name} (${vnd(m.chosen.priceVnd)})` : "-";
+      let pick = "-";
+      if (m.chosen) {
+        const total = (m.chosen.priceVnd ?? 0) * headcount;
+        const priceDetail = headcount > 1 ? `${vnd(m.chosen.priceVnd)} x ${headcount} = ${vnd(total)}` : vnd(total);
+        pick = `${m.chosen.name} (${priceDetail})`;
+      }
       ul.appendChild(el("li", `${m.meal} ${m.window}: ${pick}`));
     }
     wrap.appendChild(ul);
@@ -104,9 +110,12 @@ export function renderAttach(result) {
   appendFoodAndLodging(wrap, plan);
 
   wrap.appendChild(el("h4", "Transport"));
+  const vehicles = plan.budget?.vehicles ?? 1;
   const transportList = el("ul");
   for (const d of plan.transport) {
-    transportList.appendChild(el("li", `Day ${d.day}: ${d.totalMinutes} min, ${d.totalKm} km, ${vnd(d.totalCostVnd)}`));
+    const total = (d.totalCostVnd ?? 0) * vehicles;
+    const costText = vehicles > 1 ? `${vnd(d.totalCostVnd)} x ${vehicles} vehicles = ${vnd(total)}` : vnd(total);
+    transportList.appendChild(el("li", `Day ${d.day}: ${d.totalMinutes} min, ${d.totalKm} km, ${costText}`));
   }
   wrap.appendChild(transportList);
 
