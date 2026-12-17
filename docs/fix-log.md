@@ -173,7 +173,7 @@
 
 ---
 
-## Đợt 2 (`fix/algo-logic-phase2` → `main`) — Lỗi #5 đến #8
+## Đợt 2 (`fix/algo-logic-phase2` → `main`, cập nhật `17/12/2026`) — Lỗi #5 đến #8 & UX/UI thực tế
 
 ### Lỗi #5 — Đã fix (`c92c473`): Bổ sung di chuyển liên tỉnh giữa các ngày khác tỉnh
 - Tạo mới `src/VietNamTrip.Core/interProvinceTravel.js` (`resolveDayAnchor`, `estimateInterProvinceTransfer`): tính chặng đường bộ (`road`, `<= 500 km`) hoặc đường bay (`flight`, `> 500 km`) theo khoảng cách Haversine tất định.
@@ -193,7 +193,7 @@
 - `data/pois.json`: bổ sung tag `pet-friendly` cho 3 nhà hàng ăn chính ở Lâm Đồng (`nam_nuong`, `nhat_nang_ca_phe_mi_chay`, `nha_hang_nhu_ngoc`), gỡ tag `outdoor` bị lặp ở `puppy_farm` & `vuon_hoa_da_lat`; cập nhật `langbiang` (`difficulty: "moderate"`, thêm `steep`, `trekking`) và `thac_datanla` (thêm `steep`, `stairs`, `high-risk`) để lọc an toàn cho nhóm `children`/`seniors`.
 - `data/pois.json` & `data/edges.json`: loại bỏ 2 bản ghi trùng thực thể (`lying_dragon_mountain` trùng `hang_mua`; `mo_da_nui_voi` trùng `nui_voi`) cùng 64 cạnh liên quan (`984 → 982` POI, `13.875 → 13.811` cạnh), `validate:data:strict` đạt `0 lỗi, 0 cảnh báo`.
 
-### Hoàn thiện UX/UI qua kiểm thử trực tiếp trên trình duyệt (`/?all=1` & `/planner.html`)
+### Hoàn thiện UX/UI qua kiểm thử trực tiếp trên trình duyệt (`5f36886` — `17/12/2026`, `/?all=1` & `/planner.html`)
 - Tạo `web/planner.css` (dùng chung cho `/` và `/planner.html`) và tách `web/plannerViewFormatters.js`: chuẩn hóa thanh tab ARIA (`role="tablist"`, `role="tab"`, `aria-selected`, phím mũi tên trái/phải, màu + gạch chân rõ theo WCAG 1.4.1, vừa khít 1 dòng trên sidebar 340px), khung cuộn `.province-list` cho 34 tỉnh và khung cuộn `max-height: 260px` cho `<details>`.
 - Sửa lỗi kẹt HTML5 `step="100000"` trên `#q-budget` (`/planner.html`), hạ `min="100000"` và `step="1000"` trên cả 2 trang, sửa trùng khóa `step` ở Q2 (`inputStep: 1000`) trong `web/plannerQuestions.js`.
 - Bổ sung `computeRecommendedBudget` (biên an toàn `1,5×` cận dưới ăn+ở làm tròn 100k, tự tăng tiếp nếu ngân sách hiện tại đã cao hơn) và kiểm tra `currentDays` trong `renderFailureAdvice` để nút áp dụng nhanh thành công ngay lượt thử lại đầu tiên thay vì lặp `NO_FEASIBLE_SET`.

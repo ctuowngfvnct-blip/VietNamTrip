@@ -1,6 +1,6 @@
-# Báo cáo sửa lỗi thuật toán, UX/UI & dữ liệu — Đợt 2 (`fix/algo-logic-phase2` → `main`)
+# Báo cáo sửa lỗi thuật toán, UX/UI & dữ liệu — Đợt 2 (`fix/algo-logic-phase2` → `main`, ngày `17/12/2026`)
 
-> Tài liệu tổng hợp toàn bộ 4 lỗi còn lại của Đợt 2 (**Lỗi #5, #6, #7, #8**) cùng vòng **kiểm thử & sửa lỗi UX/UI trực tiếp trên trình duyệt** cho cả hai trang `/` (`/?all=1`) và `/planner.html` trên nhánh `fix/algo-logic-phase2` (tách từ `main` commit `21c3b08`, PR #44).
+> Tài liệu tổng hợp toàn bộ 4 lỗi còn lại của Đợt 2 (**Lỗi #5, #6, #7, #8**) cùng vòng **kiểm thử & sửa lỗi UX/UI trực tiếp trên trình duyệt** thực hiện ngày **17/12/2026** cho cả hai trang `/` (`/?all=1`) và `/planner.html` trên nhánh `fix/algo-logic-phase2` (tách từ `main` commit `21c3b08`, PR #44).
 
 ---
 
@@ -12,7 +12,7 @@
 | **6** | Phân cụm `Group` mất cân đối (trộn tỉnh / 1 điểm lẻ xa) & dồn điểm trùng chủ đề | Trung bình | **Đã fix** | `866a4d2` |
 | **7** | UI chưa hiển thị `budgetAdvice` / `relaxations`, lỗi ngầm Q7 `lodgingNightsMode` & lệch `/planner.html` | Trung bình | **Đã fix** | `2f2c01e` |
 | **8** | Sạn tag dữ liệu (`pets`, `children`/`seniors`) & 2 cặp POI trùng thực thể | Dữ liệu | **Đã fix** | `07ef472` |
-| **7b** *(UX/UI thực tế)* | Quick-apply kẹt HTML5 `step="100000"`, vòng lặp `NO_FEASIBLE_SET`, tab khó phân biệt, lệch Q5/ngôn ngữ/bố cục | Cao / Trung bình | **Đã fix & xác minh trực tiếp** | *(commit UX/UI cuối)* |
+| **7b** *(UX/UI thực tế)* | Quick-apply kẹt HTML5 `step="100000"`, vòng lặp `NO_FEASIBLE_SET`, tab khó phân biệt, lệch Q5/ngôn ngữ/bố cục | Cao / Trung bình | **Đã fix & xác minh trực tiếp** | `5f36886` |
 
 ---
 
