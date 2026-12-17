@@ -49,6 +49,11 @@ export function renderSchedule(result) {
       if (!m.chosen) continue;
       items.push({ sortKey: m.startMinutes ?? 0, text: `${m.window}  [${m.meal}] ${m.chosen.name}` });
     }
+    const tr = result.plan?.transport?.[i]?.interProvinceTransfer;
+    if (tr) {
+      const timeRange = tr.depart && tr.arrive ? `${tr.depart}-${tr.arrive}` : "Transfer";
+      items.push({ sortKey: tr.departMinutes ?? 480, text: `${timeRange}  [inter-province ${tr.mode}] ${tr.fromProvinceId} → ${tr.toProvinceId} (${tr.km} km, ${tr.minutes} min)` });
+    }
     items.sort((a, b) => a.sortKey - b.sortKey);
     const ul = el("ul");
     for (const item of items) ul.appendChild(el("li", item.text));
@@ -115,7 +120,9 @@ export function renderAttach(result) {
   for (const d of plan.transport) {
     const total = (d.totalCostVnd ?? 0) * vehicles;
     const costText = vehicles > 1 ? `${vnd(d.totalCostVnd)} x ${vehicles} vehicles = ${vnd(total)}` : vnd(total);
-    transportList.appendChild(el("li", `Day ${d.day}: ${d.totalMinutes} min, ${d.totalKm} km, ${costText}`));
+    const tr = d.interProvinceTransfer;
+    const transferNote = tr ? ` [includes ${tr.mode} ${tr.fromProvinceId}→${tr.toProvinceId}: ${tr.km} km, ${tr.minutes} min]` : "";
+    transportList.appendChild(el("li", `Day ${d.day}: ${d.totalMinutes} min, ${d.totalKm} km, ${costText}${transferNote}`));
   }
   wrap.appendChild(transportList);
 
