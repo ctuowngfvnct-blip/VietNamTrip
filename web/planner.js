@@ -1,113 +1,6 @@
 import { getUnlockedProvinceIds, loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
-import { el, renderScreen, buildExplorerTable } from "./plannerViews.js";
-
-const QUESTIONS = [
-  // Q1. Trip dates
-  {
-    id: "Q1",
-    step: 1,
-    title: "When does your trip start, and how many days?",
-    type: "trip_dates",
-    required: true,
-    profile_field: ["startDate", "days"],
-    min: 1,
-    max: 14,
-  },
-
-  // Q2. Budget
-  {
-    id: "Q2",
-    step: 2,
-    title: "What is the budget for the trip (VND)?",
-    type: "number",
-    required: true,
-    profile_field: "budgetVnd",
-    min: 1000000,
-    default: 5000000,
-  },
-
-  // Q3. Provinces
-  {
-    id: "Q3",
-    step: 3,
-    title: "Which provinces do you want to visit?",
-    type: "province_select",
-    required: true,
-    profile_field: "provinceIds",
-  },
-
-  // Q4. Who is going
-  {
-    id: "Q4",
-    step: 4,
-    title: "Who is going, and how many people?",
-    type: "group_count",
-    required: true,
-    profile_field: ["groupTypes", "headcount"],
-    min: 1,
-    default: 1,
-    options: [
-      { value: "solo", label: "Solo" },
-      { value: "couple", label: "Couple" },
-      { value: "friends", label: "Friends" },
-      { value: "family", label: "Family" },
-      { value: "children", label: "With children" },
-      { value: "seniors", label: "With seniors" },
-      { value: "pets", label: "With pets" },
-    ],
-  },
-
-  // Q5. Interests (chọn tối đa 3)
-  {
-    id: "Q5",
-    step: 5,
-    title: "What are you interested in? (pick up to 3)",
-    type: "multi_select",
-    required: true,
-    profile_field: "interests",
-    max_select: 3,
-    options: [
-      { value: "nature", label: "Nature" },
-      { value: "culture", label: "Culture" },
-      { value: "food", label: "Food" },
-      { value: "beach", label: "Beach" },
-      { value: "adventure", label: "Adventure" },
-      { value: "spiritual", label: "Spiritual" },
-      { value: "photography", label: "Photography" },
-      { value: "wellness", label: "Wellness" },
-      { value: "nightlife", label: "Nightlife" },
-      { value: "shopping", label: "Shopping" },
-    ],
-  },
-
-  // Q6. Pace
-  {
-    id: "Q6",
-    step: 6,
-    title: "What pace would you like?",
-    type: "single_select",
-    required: false,
-    profile_field: "pace",
-    default: "balanced",
-    options: [
-      { value: "relaxed", label: "Relaxed" },
-      { value: "balanced", label: "Balanced" },
-      { value: "packed", label: "Packed" },
-    ],
-  },
-  {
-    id: "lodging_nights_mode",
-    prompt: "7. Lodging nights for multi-day trips?",
-    type: "single",
-    required: false,
-    profile_field: "lodgingNightsMode",
-    default: "n_minus_1",
-    options: [
-      { value: "n_minus_1", label: "N - 1 nights (checkout final day)" },
-      { value: "n_nights", label: "N nights (every day)" },
-    ],
-  },
-];
+import { QUESTIONS } from "./plannerQuestions.js";
+import { el, renderScreen, renderFailureAdvice, buildExplorerTable } from "./plannerViews.js";
 
 const root = document.getElementById("planner");
 const form = document.createElement("form");
@@ -131,64 +24,50 @@ function makeCheckbox(name, value, text) {
   return label;
 }
 
+function renderChoiceField(box, q) {
+  if (q.type === "group_count") {
+    const [groupField, countField] = q.profile_field;
+    for (const o of q.options) box.appendChild(makeCheckbox(groupField, o.value, o.label));
+    box.append("Number of people: ");
+    box.appendChild(makeInput("number", countField, { min: q.min, value: q.default }));
+    return;
+  }
+  if (q.type === "multi_select") {
+    for (const o of q.options) box.appendChild(makeCheckbox(q.profile_field, o.value, o.label));
+    box.addEventListener("change", (e) => {
+      if (box.querySelectorAll("input:checked").length > q.max_select) e.target.checked = false;
+    });
+    return;
+  }
+  if (q.type === "single_select") {
+    const select = document.createElement("select");
+    select.name = q.profile_field;
+    for (const o of q.options) select.appendChild(new Option(o.label, o.value));
+    select.value = q.default;
+    box.appendChild(select);
+  }
+}
+
 function renderQuestion(q) {
   const box = document.createElement("div");
   box.className = "question";
   box.dataset.id = q.id;
-
-  const title = document.createElement("h3");
-  title.textContent = `${q.step}. ${q.title}`;
-  box.appendChild(title);
+  box.appendChild(el("h3", `${q.step}. ${q.title}`));
 
   if (q.type === "trip_dates") {
     const [dateField, daysField] = q.profile_field;
     box.appendChild(makeInput("date", dateField));
     box.appendChild(makeInput("number", daysField, { min: q.min, max: q.max, value: 3 }));
-  }
-
-  if (q.type === "number") {
+  } else if (q.type === "number") {
     box.appendChild(makeInput("number", q.profile_field, { min: q.min, value: q.default }));
-  }
-
-  if (q.type === "province_select") {
+  } else if (q.type === "province_select") {
     if (AVAILABLE_PROVINCES.length === 0) {
       box.appendChild(el("p", "No province unlocked yet. Solve a puzzle on the map first."));
     }
-    for (const p of AVAILABLE_PROVINCES) {
-      box.appendChild(makeCheckbox(q.profile_field, p.id, p.name));
-    }
+    for (const p of AVAILABLE_PROVINCES) box.appendChild(makeCheckbox(q.profile_field, p.id, p.name));
+  } else {
+    renderChoiceField(box, q);
   }
-
-  if (q.type === "group_count") {
-    const [groupField, countField] = q.profile_field;
-    for (const o of q.options) {
-      box.appendChild(makeCheckbox(groupField, o.value, o.label));
-    }
-    box.append("Number of people: ");
-    box.appendChild(makeInput("number", countField, { min: q.min, value: q.default }));
-  }
-
-  if (q.type === "multi_select") {
-    for (const o of q.options) {
-      box.appendChild(makeCheckbox(q.profile_field, o.value, o.label));
-    }
-    // Không cho chọn quá max_select
-    box.addEventListener("change", (e) => {
-      const checked = box.querySelectorAll("input:checked");
-      if (checked.length > q.max_select) e.target.checked = false;
-    });
-  }
-
-  if (q.type === "single_select") {
-    const select = document.createElement("select");
-    select.name = q.profile_field;
-    for (const o of q.options) {
-      select.appendChild(new Option(o.label, o.value));
-    }
-    select.value = q.default;
-    box.appendChild(select);
-  }
-
   return box;
 }
 
@@ -333,6 +212,16 @@ form.addEventListener("submit", async (event) => {
 
     if (!res.ok || result.ok === false) {
       output.textContent = `Error: ${result.error ?? "unknown"} ${result.reason ?? ""}`;
+      renderFailureAdvice(resultBox, result, {
+        onApplyBudget: (val) => {
+          const input = form.querySelector('input[name="budgetVnd"]');
+          if (input) input.value = String(val);
+        },
+        onApplyDays: (val) => {
+          const input = form.querySelector('input[name="days"]');
+          if (input) input.value = String(val);
+        },
+      });
       return;
     }
     output.textContent = `Done. ${result.warnings?.length ?? 0} warning(s).`;

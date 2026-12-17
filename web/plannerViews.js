@@ -142,8 +142,67 @@ export const SCREENS = {
   attach: { label: "Attach", render: renderAttach },
 };
 
+export function formatRelaxationItem(item) {
+  if (!item || typeof item !== "object") return "";
+  if (item.rule === "dietary") return `Bỏ chế độ ăn (${(item.from ?? []).join(", ")})`;
+  if (item.rule === "lodging_type" && item.skipped) return "Loại chỗ ở (bỏ qua — chưa áp dụng)";
+  if (item.rule === "pace") return `Hạ nhịp độ: ${item.from} → ${item.to}`;
+  if (item.rule === "interests") return `Bỏ sở thích cuối: ${item.dropped}`;
+  return String(item.rule ?? "");
+}
+
+export function buildRelaxationBanner(relaxations = []) {
+  const applied = (Array.isArray(relaxations) ? relaxations : []).filter((r) => r && !r.skipped);
+  if (applied.length === 0) return null;
+  const box = el("div");
+  box.className = "relaxation-banner";
+  box.style.cssText = "background:#eef6ff;border-left:4px solid #1976d2;padding:8px 10px;margin:8px 0;";
+  box.appendChild(el("strong", "Hệ thống đã nới lỏng ràng buộc mềm để lập lịch khả thi:"));
+  const ul = el("ul");
+  for (const r of applied) ul.appendChild(el("li", formatRelaxationItem(r)));
+  box.appendChild(ul);
+  return box;
+}
+
+export function renderFailureAdvice(resultBox, result, callbacks = {}) {
+  resultBox.replaceChildren();
+  const box = el("div");
+  box.className = "failure-advice";
+  box.style.cssText = "background:#fff4f4;border-left:4px solid #c62828;padding:10px;margin:8px 0;";
+  box.appendChild(el("strong", `Không lập được lịch trình (${result.error ?? "ERROR"}): ` + (result.reason ?? "")));
+  const advice = result.budgetAdvice;
+  if (advice) {
+    const info = el("div");
+    info.appendChild(el("p", `Chi phí tối thiểu ước tính: ${vnd(advice.minBudgetVnd)} (${advice.headcount ?? 1} khách, ${advice.rooms ?? 1} phòng, ${advice.nights ?? 0} đêm)`));
+    info.appendChild(el("p", `Chi phí tối thiểu/ngày: ${vnd(advice.perDayVnd)} | Số ngày gợi ý với ngân sách hiện tại: ${advice.suggestedDays} ngày`));
+    const actions = el("div");
+    if (typeof callbacks.onApplyBudget === "function" && advice.minBudgetVnd > 0) {
+      const btn = el("button", `Đặt ngân sách ${vnd(advice.minBudgetVnd)}`);
+      btn.type = "button";
+      btn.addEventListener("click", () => callbacks.onApplyBudget(advice.minBudgetVnd));
+      actions.appendChild(btn);
+    }
+    if (typeof callbacks.onApplyDays === "function" && advice.suggestedDays >= 1) {
+      const btn = el("button", `Đổi thành ${advice.suggestedDays} ngày`);
+      btn.type = "button";
+      btn.style.marginLeft = "6px";
+      btn.addEventListener("click", () => callbacks.onApplyDays(advice.suggestedDays));
+      actions.appendChild(btn);
+    }
+    if (actions.childNodes.length > 0) info.appendChild(actions);
+    box.appendChild(info);
+  }
+  const tried = (result.relaxations ?? []).map(formatRelaxationItem).filter(Boolean);
+  if (tried.length > 0) {
+    box.appendChild(el("p", `Đã thử nới lỏng: ${tried.join(" → ")}`));
+  }
+  resultBox.appendChild(box);
+}
+
 export function renderScreen(resultBox, result, name) {
   resultBox.replaceChildren();
+  const relaxBanner = buildRelaxationBanner(result.relaxations);
+  if (relaxBanner) resultBox.appendChild(relaxBanner);
   const warnings = result.warnings ?? [];
   if (warnings.length) {
     resultBox.appendChild(el("p", `⚠ ${warnings.length} warning(s): ` + warnings.map((w) => w.code + (w.day ? ` (day ${w.day})` : "")).join(", ")));

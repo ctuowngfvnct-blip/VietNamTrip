@@ -33,7 +33,8 @@
 
   <section id="result" style="margin-top: 24px;"></section>
 
-  <script>
+  <script type="module">
+    import { renderScreen, renderFailureAdvice } from "./plannerViews.js";
     const questionsEl = document.getElementById("questions");
     const resultEl = document.getElementById("result");
     const formEl = document.getElementById("q-form");
@@ -112,6 +113,7 @@
         headcount: Number(document.getElementById("q-headcount").value),
         interests: readChecked("interests").slice(0, 3),
         pace: paceEl ? paceEl.value : "balanced",
+        lodgingNightsMode: document.getElementById("q-lodgingNightsMode")?.value || "n_minus_1",
         mustVisit: [],
         mustAvoid: [],
         accessibility: ["none"],
@@ -122,34 +124,24 @@
 
     function renderResult(data) {
       if (!data.ok) {
-        resultEl.innerHTML = `<div class="card error">Không lập được lịch trình: ${data.error || "Lỗi"} — ${data.reason || ""}</div>`;
+        renderFailureAdvice(resultEl, data, {
+          onApplyBudget: (val) => { document.getElementById("q-budget").value = String(val); },
+          onApplyDays: (val) => { document.getElementById("q-days").value = String(val); }
+        });
         return;
       }
+      renderScreen(resultEl, data, "attach");
+    }
 
-      const rows = (data.selected || []).map((p) => {
-        const score = typeof data.scores?.[p.id] === "number" ? data.scores[p.id].toFixed(3) : "-";
-        const mins = p.visit_minutes?.short ?? "-";
-        return `<tr>
-          <td>${p.name}</td>
-          <td>${p.province_id}</td>
-          <td>${p.type}</td>
-          <td>${mins} phút</td>
-          <td>${p.price_vnd.toLocaleString("vi-VN")} đ</td>
-          <td>${score}</td>
-        </tr>`;
-      }).join("");
-
-      resultEl.innerHTML = `
-        <div class="card">
-          <h3>Kết quả pipeline (Filter → Score → Select)</h3>
-          <p>POI qua lọc: <strong>${data.validPois.length}</strong> | Đã chọn: <strong>${data.selected.length}</strong> | Thời lượng dùng: <strong>${data.selectionMeta?.usedMinutes ?? 0}/${data.selectionMeta?.capacityMinutes ?? 0} phút</strong></p>
-          <table>
-            <thead>
-              <tr><th>Địa điểm</th><th>Tỉnh</th><th>Loại</th><th>Thời gian</th><th>Giá tham khảo</th><th>Điểm</th></tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>`;
+    function renderLodgingNightsField() {
+      const box = document.createElement("div");
+      box.className = "card";
+      box.innerHTML = `<h3>Q7. Số đêm tính phòng khách sạn (chuyến từ 2 ngày)?</h3>
+        <select id="q-lodgingNightsMode">
+          <option value="n_minus_1" selected>N - 1 đêm (trả phòng ngày cuối)</option>
+          <option value="n_nights">N đêm (tính đủ mọi ngày)</option>
+        </select>`;
+      return box;
     }
 
     async function init() {
@@ -166,6 +158,7 @@
 
       questionsEl.innerHTML = "";
       questions.forEach((q) => questionsEl.appendChild(renderField(q)));
+      questionsEl.appendChild(renderLodgingNightsField());
     }
 
     formEl.addEventListener("submit", async (e) => {
