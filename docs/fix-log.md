@@ -10,10 +10,10 @@
 | **2** | Vượt trần `poisPerDay` & chưa tính `bufferRatio` trong `Schedule` | Rất cao | **Đã fix** | Commit `cd91159` ở nhánh `fix/algo-logic` |
 | **3** | Warning "ma" & trùng lặp warning trong `ctx.warnings` | Cao | **Đã fix** | Commit `72c5227` ở nhánh `fix/algo-logic` |
 | **4** | Chi phí chưa tính theo `headcount` & chuyến 1 ngày vẫn tính phòng | Cao | **Đã fix** | Commit `0efb761` ở nhánh `fix/algo-logic` |
-| **5** | Thiếu di chuyển liên tỉnh (chuyển tỉnh giữa các ngày) | Cao | Chưa fix | Kế tiếp |
-| **6** | Phân cụm `Group` mất cân đối (1 điểm/ngày đi xa >150 km) | Trung bình | Chưa fix | — |
-| **7** | UI chưa hiển thị `budgetAdvice`/`relaxations` & lệch `/planner.html` | Trung bình | Chưa fix | — |
-| **8** | Sạn tag dữ liệu (`pets`, `children`/`seniors`, POI trùng) | Dữ liệu | Chưa fix | — |
+| **5** | Thiếu di chuyển liên tỉnh (chuyển tỉnh giữa các ngày) | Cao | **Đã fix** | Commit `c92c473` ở nhánh `fix/algo-logic-phase2` |
+| **6** | Phân cụm `Group` mất cân đối (1 điểm/ngày đi xa >150 km) & trùng loại hình | Trung bình | **Đã fix** | Commit `866a4d2` ở nhánh `fix/algo-logic-phase2` |
+| **7** | UI chưa hiển thị `budgetAdvice`/`relaxations` & lệch `/planner.html` | Trung bình | **Đã fix** | Commit `2f2c01e` ở nhánh `fix/algo-logic-phase2` |
+| **8** | Sạn tag dữ liệu (`pets`, `children`/`seniors`, POI trùng) | Dữ liệu | **Đã fix** | Commit `07ef472` ở nhánh `fix/algo-logic-phase2` |
 
 ---
 
@@ -170,3 +170,34 @@
   - `npm.cmd run validate:data:strict`: **0 lỗi, 0 cảnh báo**.
   - `npm.cmd run e2e`: **OK** (`exit code 0`).
   - `check_architecture.py --scope changed`: **RESULT: PASS (`FAIL: 0`, `WARN: 1` ở `validate.js`: `271` dòng > ngưỡng cảnh báo `250`)**.
+
+---
+
+## Đợt 2 (`fix/algo-logic-phase2` → `main`, cập nhật `17/12/2026`) — Lỗi #5 đến #8 & UX/UI thực tế
+
+### Lỗi #5 — Đã fix (`c92c473`): Bổ sung di chuyển liên tỉnh giữa các ngày khác tỉnh
+- Tạo mới `src/VietNamTrip.Core/interProvinceTravel.js` (`resolveDayAnchor`, `estimateInterProvinceTransfer`): tính chặng đường bộ (`road`, `<= 500 km`) hoặc đường bay (`flight`, `> 500 km`) theo khoảng cách Haversine tất định.
+- Cập nhật `src/VietNamTrip.Core/schedule.js`: tự động lùi giờ bắt đầu ngày đổi tỉnh sau khi tới tỉnh mới và chèn nghỉ trưa hợp lý nếu đến đúng khung `11:00–13:00`.
+- Cập nhật `src/VietNamTrip.Core/attach.js` & `web/plannerViews.js`: gắn chặng `isInterProvince: true` vào `route`, `transport` (đồng bộ nhân `vehicles` với `buildBudgetSection`) và hiển thị chặng liên tỉnh trên tab `Schedule` & `Transport`.
+
+### Lỗi #6 — Đã fix (`866a4d2`): Cân bằng phân cụm `Group` theo tỉnh & giảm trùng loại hình trong ngày
+- Tạo mới `src/VietNamTrip.Core/groupBalance.js` (`primaryThemeOf`, `allocateProvinceDays`, `clusterDiversityPenalty`, `clusterImbalancePenalty`, `rebalanceClusterList` 2 pha).
+- Cập nhật `src/VietNamTrip.Core/group.js`: phân bổ ngày riêng cho từng tỉnh khi `1 < số tỉnh <= days` để không trộn tỉnh khác nhau vào 1 ngày, sau đó chạy cân bằng 2 pha (Pha 1 sửa vi phạm cứng, Pha 2 san đều số điểm & tách chủ đề trùng trong bán kính 35 km).
+
+### Lỗi #7 — Đã fix (`2f2c01e`): Hiển thị `budgetAdvice` / `relaxations`, sửa Q7 và đồng bộ `/planner.html`
+- Cập nhật `web/plannerViews.js`: thêm `formatRelaxationItem`, `buildRelaxationBanner`, `renderFailureAdvice` (hiển thị chi phí tối thiểu, chi phí/ngày, số ngày gợi ý kèm nút áp dụng nhanh).
+- Tách `web/plannerQuestions.js` từ `web/planner.js` (giữ file gọn chuẩn `clean-oop-architecture-guard`), sửa lỗi Q7 `lodging_nights_mode` (`step: 7`, `title`, `type: "single_select"`), nối `renderFailureAdvice` khi lập lịch thất bại.
+- Đồng bộ `web/planner.html` dùng `type="module"` import trực tiếp `renderScreen` & `renderFailureAdvice` từ `./plannerViews.js` và bổ sung câu hỏi Q7.
+
+### Lỗi #8 — Đã fix (`07ef472`): Chuẩn hóa tag dữ liệu & xóa POI trùng thực thể
+- `data/pois.json`: bổ sung tag `pet-friendly` cho 3 nhà hàng ăn chính ở Lâm Đồng (`nam_nuong`, `nhat_nang_ca_phe_mi_chay`, `nha_hang_nhu_ngoc`), gỡ tag `outdoor` bị lặp ở `puppy_farm` & `vuon_hoa_da_lat`; cập nhật `langbiang` (`difficulty: "moderate"`, thêm `steep`, `trekking`) và `thac_datanla` (thêm `steep`, `stairs`, `high-risk`) để lọc an toàn cho nhóm `children`/`seniors`.
+- `data/pois.json` & `data/edges.json`: loại bỏ 2 bản ghi trùng thực thể (`lying_dragon_mountain` trùng `hang_mua`; `mo_da_nui_voi` trùng `nui_voi`) cùng 64 cạnh liên quan (`984 → 982` POI, `13.875 → 13.811` cạnh), `validate:data:strict` đạt `0 lỗi, 0 cảnh báo`.
+
+### Hoàn thiện UX/UI qua kiểm thử trực tiếp trên trình duyệt (`5f36886` — `17/12/2026`, `/?all=1` & `/planner.html`)
+- Tạo `web/planner.css` (dùng chung cho `/` và `/planner.html`) và tách `web/plannerViewFormatters.js`: chuẩn hóa thanh tab ARIA (`role="tablist"`, `role="tab"`, `aria-selected`, phím mũi tên trái/phải, màu + gạch chân rõ theo WCAG 1.4.1, vừa khít 1 dòng trên sidebar 340px), khung cuộn `.province-list` cho 34 tỉnh và khung cuộn `max-height: 260px` cho `<details>`.
+- Sửa lỗi kẹt HTML5 `step="100000"` trên `#q-budget` (`/planner.html`), hạ `min="100000"` và `step="1000"` trên cả 2 trang, sửa trùng khóa `step` ở Q2 (`inputStep: 1000`) trong `web/plannerQuestions.js`.
+- Bổ sung `computeRecommendedBudget` (biên an toàn `1,5×` cận dưới ăn+ở làm tròn 100k, tự tăng tiếp nếu ngân sách hiện tại đã cao hơn) và kiểm tra `currentDays` trong `renderFailureAdvice` để nút áp dụng nhanh thành công ngay lượt thử lại đầu tiên thay vì lặp `NO_FEASIBLE_SET`.
+- Bổ sung `attachMaxSelectGuard` báo lỗi trực tiếp (`aria-live="polite"`) khi chọn quá 3 sở thích ở Q5 trên cả 2 trang; xóa kết quả cũ khi form không hợp lệ; Việt hóa đồng bộ giao diện, hiển thị tên tỉnh đầy đủ và sửa `<title>` `/planner.html` thành `(Q1–Q7)`.
+- Xác minh trực tiếp trên trình duyệt (`http://localhost:3000/?all=1` & `/planner.html`): toàn bộ luồng PASS, `0` console error, `0` network error; đồng thời chạy lại toàn bộ `vitest` (`24/24` files, `349/349` tests), `validate:data:strict` (`0/0`), `e2e` (`OK`) và `check_architecture.py --scope changed --fail-on-warn` (`PASS`, `FAIL: 0, WARN: 0`).
+- Xem báo cáo đầy đủ Đợt 2 tại `docs/bugfix-report-phase2.md`.
+

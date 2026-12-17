@@ -3,26 +3,50 @@
 
 import { buildBackupSection, buildFoodSection, buildGuideAndContext, buildHealthcareSection } from "./attachSections.js";
 import { computeHeadcountFactors, computeLodgingNights, isLodgingChargedDay, normalizeLodgingNightsMode } from "./budgetRules.js";
+import { estimateInterProvinceTransfer, resolveDayAnchor } from "./interProvinceTravel.js";
 import { PrefixTrie } from "./spatialStructures.js";
 import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
 
-function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options) {
+function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options, scheduleMeta = null) {
     const route = [];
     const transport = [];
     for (let i = 0; i < scheduledDays.length; i++) {
         const stops = scheduledDays[i];
         const lodging = orderedDays[i]?.lodging ?? null;
-        const segments = [];
+        const transfer = scheduleMeta?.days?.[i]?.interProvinceTransfer ?? (
+            i > 0
+                ? estimateInterProvinceTransfer(
+                    resolveDayAnchor(orderedDays[i - 1], scheduledDays[i - 1], true),
+                    resolveDayAnchor(orderedDays[i], stops, false)
+                )
+                : null
+        );
+        const localSegments = [];
         let prev = lodging;
         for (const s of stops) {
-            if (prev) segments.push({ from: prev.id, to: s.poi.id, ...getTravelInfo(prev, s.poi, edgeIndex, options) });
+            if (prev) localSegments.push({ from: prev.id, to: s.poi.id, ...getTravelInfo(prev, s.poi, edgeIndex, options) });
             prev = s.poi;
         }
         if (lodging && stops.length > 0) {
-            segments.push({ from: prev.id, to: lodging.id, ...getTravelInfo(prev, lodging, edgeIndex, options) });
+            localSegments.push({ from: prev.id, to: lodging.id, ...getTravelInfo(prev, lodging, edgeIndex, options) });
         }
-        route.push({ day: i + 1, lodgingId: lodging?.id ?? null, stopIds: stops.map((s) => s.poi.id), travelMinutes: orderedDays[i]?.travelMinutes ?? segments.reduce((a, b) => a + b.minutes, 0) });
-        transport.push({ day: i + 1, segments, totalMinutes: segments.reduce((a, b) => a + b.minutes, 0), totalKm: Number(segments.reduce((a, b) => a + b.km, 0).toFixed(2)), totalCostVnd: segments.reduce((a, b) => a + b.costVnd, 0) });
+        const segments = transfer ? [{ ...transfer }, ...localSegments] : localSegments;
+        const localTravelMinutes = orderedDays[i]?.travelMinutes ?? localSegments.reduce((a, b) => a + b.minutes, 0);
+        route.push({
+            day: i + 1,
+            lodgingId: lodging?.id ?? null,
+            stopIds: stops.map((s) => s.poi.id),
+            travelMinutes: localTravelMinutes,
+            ...(transfer && { interProvinceTransfer: transfer, transferMinutes: transfer.minutes })
+        });
+        transport.push({
+            day: i + 1,
+            segments,
+            totalMinutes: segments.reduce((a, b) => a + b.minutes, 0),
+            totalKm: Number(segments.reduce((a, b) => a + b.km, 0).toFixed(2)),
+            totalCostVnd: segments.reduce((a, b) => a + b.costVnd, 0),
+            ...(transfer && { interProvinceTransfer: transfer })
+        });
     }
     return { route, transport };
 }
@@ -112,7 +136,7 @@ export function attachItinerary(input) {
     const { scheduledDays = [], orderedDays = [], pois = [], edges = [], contextRecords = [], profile = {}, scoreDetails = null, scheduleMeta = null, options = {} } = input;
     const edgeIndex = buildEdgeIndex(edges);
     const poiPool = pois.length > 0 ? pois : scheduledDays.flat().map((s) => s.poi);
-    const { route, transport } = buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options);
+    const { route, transport } = buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options, scheduleMeta);
     const activities = buildActivitiesSection(scheduledDays, scoreDetails);
     const food = buildFoodSection(scheduledDays, orderedDays, poiPool, edgeIndex, options, scheduleMeta, profile);
     const lodging = buildLodgingSection(orderedDays, profile);
