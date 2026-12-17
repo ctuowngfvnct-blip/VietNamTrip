@@ -1,8 +1,8 @@
 # Kịch bản kiểm thử toàn diện VietNamTrip (Lỗi #3 → #8)
 
 > Tài liệu hướng dẫn kiểm thử trên giao diện Web (`http://localhost:3000`) và ánh xạ với bộ test tự động Vitest.
-> - **Phần 1 (Lỗi #3 & #4):** Các lỗi **đã fix** — có thể chạy kiểm chứng ngay trên Web và khớp 1-1 với `tests/VietNamTrip.Tests/regressionFix3And4.test.js`.
-> - **Phần 2 (Lỗi #5 → #8):** Các lỗi **chưa fix** — kịch bản chuẩn bị sẵn để kiểm chứng sau khi fix từng lỗi (KHÔNG đưa vào test tự động trước khi sửa).
+> - **Phần 1 (Lỗi #3 & #4):** Các lỗi **đã fix** (Đợt 1) — khớp 1-1 với `tests/VietNamTrip.Tests/regressionFix3And4.test.js`.
+> - **Phần 2 (Lỗi #5 → #8):** Các lỗi **đã fix** (Đợt 2) — khớp 1-1 với `tests/VietNamTrip.Tests/regressionFix5To8.test.js`.
 
 ---
 
@@ -30,7 +30,7 @@
 
 ---
 
-## Phần 2 — Kịch bản kiểm thử Web cho Lỗi #5 → #8 (CHƯA FIX — dùng để nghiệm thu sau khi sửa từng lỗi)
+## Phần 2 — Kịch bản kiểm thử Web cho Lỗi #5 → #8 (ĐÃ FIX — Đợt 2)
 
 ### Lỗi #5 — Thiếu di chuyển liên tỉnh giữa các ngày (Mức độ: Cao)
 
