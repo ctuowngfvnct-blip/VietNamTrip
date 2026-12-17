@@ -1,12 +1,22 @@
 import { getUnlockedProvinceIds, loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
 import { QUESTIONS } from "./plannerQuestions.js";
-import { el, renderScreen, renderFailureAdvice, buildExplorerTable } from "./plannerViews.js";
+import { el, renderScreen, renderFailureAdvice, attachMaxSelectGuard, buildExplorerTable } from "./plannerViews.js";
 
 const root = document.getElementById("planner");
+root.classList.add("planner-ui");
+
+const topBar = el("div");
+topBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;";
+topBar.appendChild(el("strong", "Lập lịch trình"));
+const fullLink = el("a", "Biểu mẫu đầy đủ →");
+fullLink.href = "/planner.html";
+fullLink.style.cssText = "font-size:12.5px;color:#1565c0;text-decoration:none;";
+topBar.appendChild(fullLink);
+root.appendChild(topBar);
+
 const form = document.createElement("form");
 root.appendChild(form);
 
-// Tạo một ô <input>. `name` chính là tên trường trong TripProfile.
 function makeInput(type, name, attrs = {}) {
   const input = document.createElement("input");
   input.type = type;
@@ -15,10 +25,10 @@ function makeInput(type, name, attrs = {}) {
   return input;
 }
 
-// Tạo một ô tick kèm chữ bên cạnh.
 function makeCheckbox(name, value, text) {
   const label = document.createElement("label");
   label.style.display = "block";
+  label.style.cursor = "pointer";
   const input = makeInput("checkbox", name, { value });
   label.append(input, " ", text);
   return label;
@@ -28,15 +38,19 @@ function renderChoiceField(box, q) {
   if (q.type === "group_count") {
     const [groupField, countField] = q.profile_field;
     for (const o of q.options) box.appendChild(makeCheckbox(groupField, o.value, o.label));
-    box.append("Number of people: ");
-    box.appendChild(makeInput("number", countField, { min: q.min, value: q.default }));
+    const countRow = el("div", null, "input-row");
+    countRow.style.marginTop = "6px";
+    countRow.append("Số người: ", makeInput("number", countField, { min: q.min, value: q.default }));
+    box.appendChild(countRow);
     return;
   }
   if (q.type === "multi_select") {
-    for (const o of q.options) box.appendChild(makeCheckbox(q.profile_field, o.value, o.label));
-    box.addEventListener("change", (e) => {
-      if (box.querySelectorAll("input:checked").length > q.max_select) e.target.checked = false;
-    });
+    const listWrap = el("div");
+    for (const o of q.options) listWrap.appendChild(makeCheckbox(q.profile_field, o.value, o.label));
+    const hint = el("p", "", "field-hint");
+    hint.setAttribute("aria-live", "polite");
+    attachMaxSelectGuard(listWrap, q.max_select, hint);
+    box.append(listWrap, hint);
     return;
   }
   if (q.type === "single_select") {
@@ -49,22 +63,27 @@ function renderChoiceField(box, q) {
 }
 
 function renderQuestion(q) {
-  const box = document.createElement("div");
-  box.className = "question";
+  const box = el("div", null, "question");
   box.dataset.id = q.id;
   box.appendChild(el("h3", `${q.step}. ${q.title}`));
-
   if (q.type === "trip_dates") {
     const [dateField, daysField] = q.profile_field;
-    box.appendChild(makeInput("date", dateField));
-    box.appendChild(makeInput("number", daysField, { min: q.min, max: q.max, value: 3 }));
+    const row = el("div", null, "input-row");
+    row.append(
+      makeInput("date", dateField, { value: q.defaultDate ?? "2026-12-10" }),
+      makeInput("number", daysField, { min: q.min, max: q.max, value: q.defaultDays ?? 3 })
+    );
+    box.appendChild(row);
   } else if (q.type === "number") {
-    box.appendChild(makeInput("number", q.profile_field, { min: q.min, value: q.default }));
+    box.appendChild(makeInput("number", q.profile_field, { min: q.min, step: q.inputStep ?? 1000, value: q.default }));
   } else if (q.type === "province_select") {
     if (AVAILABLE_PROVINCES.length === 0) {
-      box.appendChild(el("p", "No province unlocked yet. Solve a puzzle on the map first."));
+      box.appendChild(el("p", "Chưa có tỉnh nào được mở khóa. Hãy giải ghép hình trên bản đồ trước.", "field-hint"));
+    } else {
+      const list = el("div", null, "province-list");
+      for (const p of AVAILABLE_PROVINCES) list.appendChild(makeCheckbox(q.profile_field, p.id, p.name));
+      box.appendChild(list);
     }
-    for (const p of AVAILABLE_PROVINCES) box.appendChild(makeCheckbox(q.profile_field, p.id, p.name));
   } else {
     renderChoiceField(box, q);
   }
@@ -73,32 +92,24 @@ function renderQuestion(q) {
 
 let ALL_PROVINCES = [];
 let AVAILABLE_PROVINCES = [];
+let PROVINCE_NAMES = new Map();
 
 try {
   const provincesResponse = await fetch("/api/provinces");
   ALL_PROVINCES = await provincesResponse.json();
-
-  // Thêm ?all=1 vào địa chỉ trang để xem mọi tỉnh khi thử nghiệm
+  PROVINCE_NAMES = new Map(ALL_PROVINCES.map((p) => [p.id, p.name]));
   const showAll = new URLSearchParams(location.search).has("all");
-  const unlockedIds = getUnlockedProvinceIds(
-    ALL_PROVINCES,
-    loadProgress(ALL_PROVINCES)
-  );
+  const unlockedIds = getUnlockedProvinceIds(ALL_PROVINCES, loadProgress(ALL_PROVINCES));
   AVAILABLE_PROVINCES = showAll
     ? ALL_PROVINCES
     : ALL_PROVINCES.filter((p) => unlockedIds.includes(p.id));
-  console.log("unlocked provinces:", unlockedIds);
 } catch (err) {
-  // Nếu lấy tiến độ bị lỗi, vẫn cho chọn mọi tỉnh để form không bị chết
   console.error("Could not load unlocked provinces:", err);
   AVAILABLE_PROVINCES = ALL_PROVINCES;
 }
 
-for (const q of QUESTIONS) {
-  form.appendChild(renderQuestion(q));
-}
+for (const q of QUESTIONS) form.appendChild(renderQuestion(q));
 
-// ---- Bước 3: gom câu trả lời thành TripProfile ----
 function collectProfile() {
   const data = new FormData(form);
   return {
@@ -114,45 +125,30 @@ function collectProfile() {
   };
 }
 
-// Trả về danh sách lỗi (rỗng nghĩa là hợp lệ), theo luật trong schema.md
 function validateProfile(p) {
   const errors = [];
-  if (!p.startDate) errors.push("Q1: please pick a start date.");
-  if (!Number.isInteger(p.days) || p.days < 1 || p.days > 14) {
-    errors.push("Q1: days must be a whole number from 1 to 14.");
-  }
-  if (!(p.budgetVnd > 0)) errors.push("Q2: budget must be greater than 0.");
-  if (p.provinceIds.length === 0) errors.push("Q3: pick at least one province.");
-  if (!Number.isInteger(p.headcount) || p.headcount < 1) {
-    errors.push("Q4: number of people must be at least 1.");
-  }
-  if (p.interests.length < 1 || p.interests.length > 3) {
-    errors.push("Q5: pick 1 to 3 interests.");
-  }
+  if (!p.startDate) errors.push("Q1: Vui lòng chọn ngày bắt đầu.");
+  if (!Number.isInteger(p.days) || p.days < 1 || p.days > 14) errors.push("Q1: Số ngày phải từ 1 đến 14.");
+  if (!(p.budgetVnd > 0)) errors.push("Q2: Ngân sách phải lớn hơn 0.");
+  if (p.provinceIds.length === 0) errors.push("Q3: Vui lòng chọn ít nhất 1 tỉnh.");
+  if (!Number.isInteger(p.headcount) || p.headcount < 1) errors.push("Q4: Số người phải ít nhất là 1.");
+  if (p.interests.length < 1 || p.interests.length > 3) errors.push("Q5: Vui lòng chọn từ 1 đến 3 sở thích.");
   return errors;
 }
 
-const submitButton = document.createElement("button");
+const submitButton = el("button", "Tạo lịch trình", "planner-submit");
 submitButton.type = "submit";
-submitButton.textContent = "Create trip profile";
 form.appendChild(submitButton);
 
-const output = document.createElement("pre");
-output.style.whiteSpace = "pre-wrap";
+const output = el("p", "", "planner-status");
+output.setAttribute("role", "status");
+output.setAttribute("aria-live", "polite");
 root.appendChild(output);
 
-// ---- Các màn hình hiển thị kết quả pipeline ----
-const resultBox = document.createElement("div");
+const resultBox = el("div");
 root.appendChild(resultBox);
 
-let currentResult = null;
-
-function showScreen(name) {
-  renderScreen(resultBox, currentResult, name);
-}
-
-// ===== Explorer =====
-const explorerBox = el("div", "");
+const explorerBox = el("div");
 explorerBox.style.marginTop = "12px";
 root.appendChild(explorerBox);
 
@@ -164,42 +160,38 @@ function toIds(value, key) {
 
 function renderExplorer() {
   explorerBox.replaceChildren();
-  explorerBox.appendChild(el("h3", "Explorer"));
-
-  const completed = toIds(
-    loadProgress(ALL_PROVINCES),
-    "completedProvinceIds"
-  );
-
-  const explored = toIds(
-    loadExploredProgress(ALL_PROVINCES),
-    "exploredProvinceIds"
-  );
+  explorerBox.appendChild(el("h3", "Tiến độ mở khóa (Explorer)"));
+  const completed = toIds(loadProgress(ALL_PROVINCES), "completedProvinceIds");
+  const explored = toIds(loadExploredProgress(ALL_PROVINCES), "exploredProvinceIds");
   const unlocked = getUnlockedProvinceIds(ALL_PROVINCES, completed);
-
   let tripIds = [];
   try {
     tripIds = collectProfile().provinceIds || [];
-  } catch (err) {
+  } catch {
     tripIds = [];
   }
-
   explorerBox.appendChild(buildExplorerTable(ALL_PROVINCES, completed, explored, unlocked, tripIds));
 }
 
 renderExplorer();
 form.addEventListener("change", renderExplorer);
 
+function setStatus(text, isError = false) {
+  output.textContent = text;
+  output.className = isError ? "planner-status is-error" : "planner-status";
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const profile = collectProfile();
   const errors = validateProfile(profile);
   if (errors.length) {
-    output.textContent = errors.join("\n");
+    resultBox.replaceChildren();
+    setStatus(errors.join("\n"), true);
     return;
   }
 
-  output.textContent = "Planning...";
+  setStatus("Đang lập lịch trình...");
   try {
     const res = await fetch("/api/plan", {
       method: "POST",
@@ -207,28 +199,29 @@ form.addEventListener("submit", async (event) => {
       body: JSON.stringify(profile),
     });
     const result = await res.json();
-    console.log("plan result", result);
-    window.lastResult = result; // để xem trong Console
-
+    window.lastResult = result;
     if (!res.ok || result.ok === false) {
-      output.textContent = `Error: ${result.error ?? "unknown"} ${result.reason ?? ""}`;
+      setStatus("");
       renderFailureAdvice(resultBox, result, {
+        currentBudgetVnd: profile.budgetVnd,
+        currentDays: profile.days,
         onApplyBudget: (val) => {
           const input = form.querySelector('input[name="budgetVnd"]');
-          if (input) input.value = String(val);
+          if (input) { input.value = String(val); input.focus(); }
         },
         onApplyDays: (val) => {
           const input = form.querySelector('input[name="days"]');
-          if (input) input.value = String(val);
+          if (input) { input.value = String(val); input.focus(); }
         },
       });
       return;
     }
-    output.textContent = `Done. ${result.warnings?.length ?? 0} warning(s).`;
-    currentResult = result;
-    showScreen("group");
+    const warnCount = result.warnings?.length ?? 0;
+    setStatus(warnCount > 0 ? `Hoàn tất với ${warnCount} lưu ý.` : "Đã tạo lịch trình thành công.");
+    renderScreen(resultBox, result, "group", { provinceNames: PROVINCE_NAMES });
     renderExplorer();
   } catch (err) {
-    output.textContent = "Request failed: " + err.message;
+    resultBox.replaceChildren();
+    setStatus("Lỗi kết nối máy chủ: " + err.message, true);
   }
 });

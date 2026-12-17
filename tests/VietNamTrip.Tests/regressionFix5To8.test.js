@@ -13,7 +13,8 @@ import {
     JsonProvinceRepository,
 } from "../../src/VietNamTrip.Core/repository.js";
 import { buildShortestPathEdges } from "../../src/VietNamTrip.Core/shortestPaths.js";
-import { formatRelaxationItem } from "../../web/plannerViews.js";
+import { computeRecommendedBudget, formatRelaxationItem } from "../../web/plannerViews.js";
+import { QUESTIONS } from "../../web/plannerQuestions.js";
 
 const SCOPED_PROVINCES = new Set(["lam_dong", "thai_nguyen", "bac_ninh", "quang_ninh", "ninh_binh", "ha_noi"]);
 
@@ -161,6 +162,9 @@ describe("Regression Fix #7 — Dữ liệu UI budgetAdvice, relaxations & đồ
         expect(html).not.toContain("Kết quả pipeline (Filter → Score → Select)");
         expect(questionsJs).toContain('profile_field: "lodgingNightsMode"');
         expect(questionsJs).toContain('type: "single_select"');
+        expect(QUESTIONS.map((q) => q.step)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+        expect(computeRecommendedBudget(2220000, 500000)).toBe(3400000);
+        expect(computeRecommendedBudget(2220000, 3400000)).toBeGreaterThan(3400000);
     });
 });
 
