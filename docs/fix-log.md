@@ -193,3 +193,11 @@
 - `data/pois.json`: bổ sung tag `pet-friendly` cho 3 nhà hàng ăn chính ở Lâm Đồng (`nam_nuong`, `nhat_nang_ca_phe_mi_chay`, `nha_hang_nhu_ngoc`), gỡ tag `outdoor` bị lặp ở `puppy_farm` & `vuon_hoa_da_lat`; cập nhật `langbiang` (`difficulty: "moderate"`, thêm `steep`, `trekking`) và `thac_datanla` (thêm `steep`, `stairs`, `high-risk`) để lọc an toàn cho nhóm `children`/`seniors`.
 - `data/pois.json` & `data/edges.json`: loại bỏ 2 bản ghi trùng thực thể (`lying_dragon_mountain` trùng `hang_mua`; `mo_da_nui_voi` trùng `nui_voi`) cùng 64 cạnh liên quan (`984 → 982` POI, `13.875 → 13.811` cạnh), `validate:data:strict` đạt `0 lỗi, 0 cảnh báo`.
 
+### Hoàn thiện UX/UI qua kiểm thử trực tiếp trên trình duyệt (`/?all=1` & `/planner.html`)
+- Tạo `web/planner.css` (dùng chung cho `/` và `/planner.html`) và tách `web/plannerViewFormatters.js`: chuẩn hóa thanh tab ARIA (`role="tablist"`, `role="tab"`, `aria-selected`, phím mũi tên trái/phải, màu + gạch chân rõ theo WCAG 1.4.1, vừa khít 1 dòng trên sidebar 340px), khung cuộn `.province-list` cho 34 tỉnh và khung cuộn `max-height: 260px` cho `<details>`.
+- Sửa lỗi kẹt HTML5 `step="100000"` trên `#q-budget` (`/planner.html`), hạ `min="100000"` và `step="1000"` trên cả 2 trang, sửa trùng khóa `step` ở Q2 (`inputStep: 1000`) trong `web/plannerQuestions.js`.
+- Bổ sung `computeRecommendedBudget` (biên an toàn `1,5×` cận dưới ăn+ở làm tròn 100k, tự tăng tiếp nếu ngân sách hiện tại đã cao hơn) và kiểm tra `currentDays` trong `renderFailureAdvice` để nút áp dụng nhanh thành công ngay lượt thử lại đầu tiên thay vì lặp `NO_FEASIBLE_SET`.
+- Bổ sung `attachMaxSelectGuard` báo lỗi trực tiếp (`aria-live="polite"`) khi chọn quá 3 sở thích ở Q5 trên cả 2 trang; xóa kết quả cũ khi form không hợp lệ; Việt hóa đồng bộ giao diện, hiển thị tên tỉnh đầy đủ và sửa `<title>` `/planner.html` thành `(Q1–Q7)`.
+- Xác minh trực tiếp trên trình duyệt (`http://localhost:3000/?all=1` & `/planner.html`): toàn bộ luồng PASS, `0` console error, `0` network error; đồng thời chạy lại toàn bộ `vitest` (`24/24` files, `349/349` tests), `validate:data:strict` (`0/0`), `e2e` (`OK`) và `check_architecture.py --scope changed --fail-on-warn` (`PASS`, `FAIL: 0, WARN: 0`).
+- Xem báo cáo đầy đủ Đợt 2 tại `docs/bugfix-report-phase2.md`.
+
