@@ -2,6 +2,7 @@
 // Assigns concrete arrival/departure times and waiting durations respecting opening hours,
 // pace buffers, and smart start-time shifting to avoid long morning waits.
 
+import { estimateInterProvinceTransfer, resolveDayAnchor } from "./interProvinceTravel.js";
 import { parseOpeningRanges, tripDates, tripWeekdayKeys } from "./openingHours.js";
 import { getPaceRule } from "./paceConfig.js";
 import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
@@ -88,7 +89,7 @@ function scheduleStopsFromStart(stops, lodging, weekday, dateIso, startMinutes, 
     let totalVisit = 0;
     let totalWait = 0;
     let closedViolations = 0;
-    let lunchBreak = null;
+    let lunchBreak = options.preInsertedLunchBreak ?? null;
     let midRouteLunchMinutes = 0;
     const scheduled = [];
 
@@ -139,7 +140,24 @@ function normalizeDayInputs(orderedDays) {
     );
 }
 
-function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes) {
+function resolveTransferScheduleOptions(prevDay, curDay, options) {
+    const baseStart = options.startMinutes ?? DEFAULT_START_MINUTES;
+    const rawTransfer = prevDay
+        ? estimateInterProvinceTransfer(resolveDayAnchor(prevDay, [], true), resolveDayAnchor(curDay, [], false), baseStart)
+        : null;
+    if (!rawTransfer) return { transfer: null, dayOptions: options };
+    const transfer = {
+        ...rawTransfer,
+        depart: formatMinutesAsHHMM(rawTransfer.departMinutes),
+        arrive: formatMinutesAsHHMM(rawTransfer.arriveMinutes)
+    };
+    const arrivesAtLunch = transfer.arriveMinutes >= 11 * 60 && transfer.arriveMinutes <= 13 * 60;
+    const preInsertedLunchBreak = arrivesAtLunch ? makeLunchBreak(transfer.arriveMinutes) : null;
+    const startMinutes = Math.min(16 * 60, preInsertedLunchBreak ? preInsertedLunchBreak.endMinutes : transfer.arriveMinutes);
+    return { transfer, dayOptions: { ...options, startMinutes, preInsertedLunchBreak } };
+}
+
+function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes, transfer = null) {
     const spanMinutes = run.scheduled.length > 0
         ? Math.max(0, run.returnMinutes - run.startMinutes - (run.midRouteLunchMinutes ?? 0))
         : 0;
@@ -159,7 +177,8 @@ function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMi
             totalTravelMinutes: run.totalTravel, totalVisitMinutes: run.totalVisit,
             totalWaitMinutes: run.totalWait, bufferMinutes, maxActiveMinutes, effectiveMaxActiveMinutes,
             totalSpanMinutes: spanMinutes, closedViolations: run.closedViolations,
-            lunchBreak: run.lunchBreak
+            lunchBreak: run.lunchBreak,
+            ...(transfer && { interProvinceTransfer: transfer })
         }
     };
 }
@@ -188,8 +207,9 @@ export function scheduleDays(orderedDays, profile, edges = [], options = {}) {
         const { day, lodging, stops } = normalized[i];
         const dateIso = dates[i]?.toISOString().slice(0, 10) ?? profile.startDate;
         const weekday = weekdays[i] ?? weekdays[0];
-        const run = chooseBestStartSchedule(stops, lodging, weekday, dateIso, paceRule, edgeIndex, options);
-        const built = buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes);
+        const { transfer, dayOptions } = resolveTransferScheduleOptions(i > 0 ? normalized[i - 1] : null, normalized[i], options);
+        const run = chooseBestStartSchedule(stops, lodging, weekday, dateIso, paceRule, edgeIndex, dayOptions);
+        const built = buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes, transfer);
         scheduledDays.push(run.scheduled);
         daysMeta.push(built.summary);
         warnings.push(...built.warnings);

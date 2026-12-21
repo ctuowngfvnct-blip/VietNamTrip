@@ -28,8 +28,7 @@
       "outdoor",
       "family-friendly",
       "pet-friendly",
-      "step-free",
-      "outdoor"
+      "step-free"
     ],
     "difficulty": "easy",
     "popularity": 0.85,
@@ -64,8 +63,7 @@
       "sightseeing",
       "outdoor",
       "pet-friendly",
-      "step-free",
-      "outdoor"
+      "step-free"
     ],
     "difficulty": "easy",
     "popularity": 0.82,
@@ -98,9 +96,11 @@
       "sightseeing",
       "nature",
       "photography",
-      "outdoor"
+      "outdoor",
+      "steep",
+      "trekking"
     ],
-    "difficulty": "easy",
+    "difficulty": "moderate",
     "popularity": 0.88,
     "source": "https://dalat.vn/vi/langbiang",
     "last_verified": "2026-11-20"
@@ -165,7 +165,8 @@
       "grilled-food",
       "local-food",
       "indoor",
-      "allergy-safe:shellfish"
+      "allergy-safe:shellfish",
+      "pet-friendly"
     ],
     "difficulty": null,
     "popularity": 0.8,
@@ -413,7 +414,10 @@
       "outdoor",
       "nature",
       "adventure",
-      "photography"
+      "photography",
+      "steep",
+      "stairs",
+      "high-risk"
     ],
     "difficulty": "moderate",
     "popularity": 0.87,
@@ -613,7 +617,8 @@
       "healthy-food",
       "allergy-safe:shellfish",
       "family-dining",
-      "group-friendly"
+      "group-friendly",
+      "pet-friendly"
     ],
     "difficulty": null,
     "popularity": 0.62,
@@ -891,7 +896,8 @@
       "dining",
       "allergy-safe:shellfish",
       "family-dining",
-      "group-friendly"
+      "group-friendly",
+      "pet-friendly"
     ],
     "difficulty": null,
     "popularity": 0.72,
@@ -5508,42 +5514,6 @@
     "difficulty": "moderate",
     "popularity": 0.75,
     "source": "https://vi.wikipedia.org/?curid=19269605",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "mo_da_nui_voi",
-    "name": "Mỏ đá Núi Voi",
-    "province_id": "thai_nguyen",
-    "type": "attraction",
-    "lat": 21.638869,
-    "lon": 105.824209,
-    "opening_hours": {
-      "mon": "07:30-17:30",
-      "tue": "07:30-17:30",
-      "wed": "07:30-17:30",
-      "thu": "07:30-17:30",
-      "fri": "07:30-17:30",
-      "sat": "07:30-17:30",
-      "sun": "07:30-17:30"
-    },
-    "visit_minutes": {
-      "short": 90,
-      "long": 180
-    },
-    "price_vnd": 40000,
-    "tags": [
-      "nature",
-      "photography",
-      "scenic",
-      "adventure",
-      "hiking",
-      "steep",
-      "stairs",
-      "outdoor"
-    ],
-    "difficulty": "moderate",
-    "popularity": 0.75,
-    "source": "https://vi.wikipedia.org/?curid=19479449",
     "last_verified": "2026-12-04"
   },
   {
@@ -15197,38 +15167,6 @@
     "difficulty": "easy",
     "popularity": 0.72,
     "source": "https://www.openstreetmap.org/node/10220706862",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "lying_dragon_mountain",
-    "name": "Lying Dragon Mountain",
-    "province_id": "ninh_binh",
-    "type": "attraction",
-    "lat": 20.229538,
-    "lon": 105.933878,
-    "opening_hours": {
-      "mon": "07:30-17:30",
-      "tue": "07:30-17:30",
-      "wed": "07:30-17:30",
-      "thu": "07:30-17:30",
-      "fri": "07:30-17:30",
-      "sat": "07:30-17:30",
-      "sun": "07:30-17:30"
-    },
-    "visit_minutes": {
-      "short": 60,
-      "long": 120
-    },
-    "price_vnd": 40000,
-    "tags": [
-      "sightseeing",
-      "photography",
-      "culture",
-      "outdoor"
-    ],
-    "difficulty": "easy",
-    "popularity": 0.72,
-    "source": "https://www.openstreetmap.org/node/11913629654",
     "last_verified": "2026-12-04"
   },
   {
