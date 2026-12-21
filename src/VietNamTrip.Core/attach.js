@@ -4,6 +4,7 @@
 import { buildBackupSection, buildFoodSection, buildGuideAndContext, buildHealthcareSection } from "./attachSections.js";
 import { PrefixTrie } from "./spatialStructures.js";
 import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
+import { buildExplainReason } from "./explain.js";
 
 function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options) {
     const route = [];
@@ -26,12 +27,12 @@ function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options) 
     return { route, transport };
 }
 
-function buildActivitiesSection(scheduledDays, scoreDetails) {
+function buildActivitiesSection(scheduledDays, scoreDetails, profile = null) {
     return scheduledDays.map((stops, idx) => ({
         day: idx + 1,
         stops: stops.map((s) => {
             const detail = scoreDetails?.get(s.poi.id);
-            const reason = detail?.pinned ? "Được ghim ưu tiên (wishlist/must-visit)" : "Phù hợp sở thích và lịch mở cửa";
+            const reason = buildExplainReason(s.poi, detail, s, profile);
             return {
                 poiId: s.poi.id,
                 name: s.poi.name,
@@ -94,7 +95,8 @@ export function attachItinerary(input) {
     const edgeIndex = buildEdgeIndex(edges);
     const poiPool = pois.length > 0 ? pois : scheduledDays.flat().map((s) => s.poi);
     const { route, transport } = buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options);
-    const activities = buildActivitiesSection(scheduledDays, scoreDetails);
+    //const activities = buildActivitiesSection(scheduledDays, scoreDetails);
+    const activities = buildActivitiesSection(scheduledDays, scoreDetails, profile);
     const food = buildFoodSection(scheduledDays, orderedDays, poiPool, edgeIndex, options);
     const lodging = buildLodgingSection(orderedDays);
     const healthcare = buildHealthcareSection(orderedDays, scheduledDays, poiPool, edgeIndex, options);
