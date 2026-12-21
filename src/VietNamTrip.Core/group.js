@@ -2,6 +2,13 @@
 // Partitions selected POIs into daily geographic clusters via deterministic K-Means
 // and rebalances clusters against daily travel and active-time ceilings.
 
+import {
+    allocateProvinceDays,
+    clusterDiversityPenalty,
+    clusterImbalancePenalty,
+    mixedProvincePenalty,
+    rebalanceClusterList
+} from "./groupBalance.js";
 import { getPaceRule } from "./paceConfig.js";
 import { buildEdgeIndex, getTravelInfo, haversineKm } from "./travelGraph.js";
 
@@ -114,50 +121,33 @@ function estimateClusterTravel(cluster, edgeIndex, options) {
     return total;
 }
 
-function clusterPenalty(cluster, paceRule, edgeIndex, options) {
+function clusterHardPenalty(cluster, paceRule, edgeIndex, options) {
     const travel = estimateClusterTravel(cluster, edgeIndex, options);
     const visit = cluster.reduce((sum, p) => sum + (p.visit_minutes?.short ?? 60), 0);
-    const maxVisit = paceRule.maxActiveHours * 60;
-    return Math.max(0, travel - paceRule.maxTravelMinutes) + Math.max(0, visit + travel - maxVisit);
+    const effectiveMaxActive = Math.round(paceRule.maxActiveHours * 60 * (1 - paceRule.bufferRatio));
+    const poiExcess = Math.max(0, cluster.length - paceRule.poisPerDay[1]) * 200;
+    const travelExcess = Math.max(0, travel - paceRule.maxTravelMinutes) * 4;
+    const activeExcess = Math.max(0, visit + travel - effectiveMaxActive) * 4;
+    return travelExcess + activeExcess + poiExcess + mixedProvincePenalty(cluster);
 }
 
-function findBestMove(clusters, srcIdx, paceRule, edgeIndex, options) {
-    let best = null;
-    const baseScore = clusters.reduce((s, c) => s + clusterPenalty(c, paceRule, edgeIndex, options), 0);
-    let bestScore = baseScore;
-    for (let pIdx = 0; pIdx < clusters[srcIdx].length; pIdx++) {
-        for (let dstIdx = 0; dstIdx < clusters.length; dstIdx++) {
-            if (dstIdx === srcIdx) continue;
-            const trial = clusters.map((c) => [...c]);
-            trial[dstIdx].push(trial[srcIdx].splice(pIdx, 1)[0]);
-            const score = trial.reduce((s, c) => s + clusterPenalty(c, paceRule, edgeIndex, options), 0);
-            if (score < bestScore - 1e-9) {
-                bestScore = score;
-                best = { pIdx, dstIdx };
-            }
-        }
-    }
-    return best;
+function clusterIssuePenalty(cluster, paceRule, edgeIndex, options, balanceRange = null) {
+    return (
+        clusterHardPenalty(cluster, paceRule, edgeIndex, options) +
+        clusterImbalancePenalty(cluster, balanceRange) +
+        clusterDiversityPenalty(cluster)
+    );
 }
 
 function rebalanceClusters(clusters, paceRule, edgeIndex, options) {
-    const limit = clusters.reduce((s, c) => s + c.length, 0) * 2;
-    for (let step = 0; step < limit; step++) {
-        let worstIdx = -1;
-        let worstPenalty = 0;
-        clusters.forEach((c, idx) => {
-            if (c.length <= 1) return;
-            const pen = clusterPenalty(c, paceRule, edgeIndex, options);
-            if (pen > worstPenalty) {
-                worstPenalty = pen;
-                worstIdx = idx;
-            }
-        });
-        if (worstIdx === -1) break;
-        const move = findBestMove(clusters, worstIdx, paceRule, edgeIndex, options);
-        if (!move) break;
-        clusters[move.dstIdx].push(clusters[worstIdx].splice(move.pIdx, 1)[0]);
-    }
+    rebalanceClusterList(
+        clusters,
+        (cluster, balanceRange) =>
+            clusterIssuePenalty(cluster, paceRule, edgeIndex, options, balanceRange) +
+            estimateClusterTravel(cluster, edgeIndex, options) * 0.35,
+        (cluster, balanceRange) => clusterIssuePenalty(cluster, paceRule, edgeIndex, options, balanceRange),
+        (cluster) => clusterHardPenalty(cluster, paceRule, edgeIndex, options)
+    );
 }
 
 function orderClustersGeographically(clusters) {
@@ -184,6 +174,14 @@ function orderClustersGeographically(clusters) {
     return ordered.map((entry) => entry.items);
 }
 
+function clusterSubset(pois, dayCount, paceRule, edgeIndex, options) {
+    const k = Math.min(dayCount, pois.length);
+    const clusters = runDeterministicKMeans(pois, k);
+    rebalanceClusters(clusters, paceRule, edgeIndex, options);
+    const ordered = orderClustersGeographically(clusters);
+    return [...ordered, ...Array.from({ length: dayCount - ordered.length }, () => [])];
+}
+
 /**
  * Partition selected POIs into daily clusters bounded by travel and active-time caps.
  * @param {Object[]} selected
@@ -202,11 +200,10 @@ export function groupPois(selected, profile, edges = [], options = {}) {
     if (selected.length === 0) {
         return { days: Array.from({ length: profile.days }, () => []), meta: { clusterTravelMinutes: [], warnings } };
     }
-    const k = Math.min(profile.days, selected.length);
-    const clusters = runDeterministicKMeans(selected, k);
-    rebalanceClusters(clusters, paceRule, edgeIndex, options);
-    const ordered = orderClustersGeographically(clusters);
-    const days = [...ordered, ...Array.from({ length: profile.days - ordered.length }, () => [])];
+    const provinceGroups = allocateProvinceDays(selected, profile.days);
+    const days = provinceGroups
+        ? provinceGroups.flatMap((g) => clusterSubset(g.pois, g.days, paceRule, edgeIndex, options))
+        : clusterSubset(selected, profile.days, paceRule, edgeIndex, options);
     if (selected.length < profile.days) warnings.push({ code: "FEWER_POIS_THAN_DAYS", selectedCount: selected.length, days: profile.days });
     const clusterTravelMinutes = days.map((d) => estimateClusterTravel(d, edgeIndex, options));
     clusterTravelMinutes.forEach((minutes, i) => {

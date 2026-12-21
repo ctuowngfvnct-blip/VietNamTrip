@@ -7,6 +7,7 @@ import { ScoreStep } from "./score.js";
 import { KnapsackSelector } from "./knapsackSelector.js";
 import { createRepositories } from "./repository.js";
 import { createFullPipelineSteps} from "./pipelineSteps.js";
+import { dedupeWarnings } from "./validate.js";
 
 /**
  * @typedef {Object} PipelineContext
@@ -44,7 +45,7 @@ function collectWarnings(ctx) {
     const selectWarnings = Array.isArray(ctx.selectionMeta?.warnings)
         ? ctx.selectionMeta.warnings
         : [];
-    return [...filterWarnings, ...selectWarnings];
+    return dedupeWarnings([...filterWarnings, ...selectWarnings]);
 }
 
 function buildResult(ctx, status) {

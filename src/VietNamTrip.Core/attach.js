@@ -2,37 +2,61 @@
 // Produces the 11 mandatory itinerary sections using MinHeap Top-K and PrefixTrie.
 
 import { buildBackupSection, buildFoodSection, buildGuideAndContext, buildHealthcareSection } from "./attachSections.js";
+import { computeHeadcountFactors, computeLodgingNights, isLodgingChargedDay, normalizeLodgingNightsMode } from "./budgetRules.js";
+import { estimateInterProvinceTransfer, resolveDayAnchor } from "./interProvinceTravel.js";
 import { PrefixTrie } from "./spatialStructures.js";
 import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
-import { buildExplainReason } from "./explain.js";
 
-function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options) {
+function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options, scheduleMeta = null) {
     const route = [];
     const transport = [];
     for (let i = 0; i < scheduledDays.length; i++) {
         const stops = scheduledDays[i];
         const lodging = orderedDays[i]?.lodging ?? null;
-        const segments = [];
+        const transfer = scheduleMeta?.days?.[i]?.interProvinceTransfer ?? (
+            i > 0
+                ? estimateInterProvinceTransfer(
+                    resolveDayAnchor(orderedDays[i - 1], scheduledDays[i - 1], true),
+                    resolveDayAnchor(orderedDays[i], stops, false)
+                )
+                : null
+        );
+        const localSegments = [];
         let prev = lodging;
         for (const s of stops) {
-            if (prev) segments.push({ from: prev.id, to: s.poi.id, ...getTravelInfo(prev, s.poi, edgeIndex, options) });
+            if (prev) localSegments.push({ from: prev.id, to: s.poi.id, ...getTravelInfo(prev, s.poi, edgeIndex, options) });
             prev = s.poi;
         }
         if (lodging && stops.length > 0) {
-            segments.push({ from: prev.id, to: lodging.id, ...getTravelInfo(prev, lodging, edgeIndex, options) });
+            localSegments.push({ from: prev.id, to: lodging.id, ...getTravelInfo(prev, lodging, edgeIndex, options) });
         }
-        route.push({ day: i + 1, lodgingId: lodging?.id ?? null, stopIds: stops.map((s) => s.poi.id), travelMinutes: orderedDays[i]?.travelMinutes ?? segments.reduce((a, b) => a + b.minutes, 0) });
-        transport.push({ day: i + 1, segments, totalMinutes: segments.reduce((a, b) => a + b.minutes, 0), totalKm: Number(segments.reduce((a, b) => a + b.km, 0).toFixed(2)), totalCostVnd: segments.reduce((a, b) => a + b.costVnd, 0) });
+        const segments = transfer ? [{ ...transfer }, ...localSegments] : localSegments;
+        const localTravelMinutes = orderedDays[i]?.travelMinutes ?? localSegments.reduce((a, b) => a + b.minutes, 0);
+        route.push({
+            day: i + 1,
+            lodgingId: lodging?.id ?? null,
+            stopIds: stops.map((s) => s.poi.id),
+            travelMinutes: localTravelMinutes,
+            ...(transfer && { interProvinceTransfer: transfer, transferMinutes: transfer.minutes })
+        });
+        transport.push({
+            day: i + 1,
+            segments,
+            totalMinutes: segments.reduce((a, b) => a + b.minutes, 0),
+            totalKm: Number(segments.reduce((a, b) => a + b.km, 0).toFixed(2)),
+            totalCostVnd: segments.reduce((a, b) => a + b.costVnd, 0),
+            ...(transfer && { interProvinceTransfer: transfer })
+        });
     }
     return { route, transport };
 }
 
-function buildActivitiesSection(scheduledDays, scoreDetails, profile = null) {
+function buildActivitiesSection(scheduledDays, scoreDetails) {
     return scheduledDays.map((stops, idx) => ({
         day: idx + 1,
         stops: stops.map((s) => {
             const detail = scoreDetails?.get(s.poi.id);
-            const reason = buildExplainReason(s.poi, detail, s, profile);
+            const reason = detail?.pinned ? "Được ghim ưu tiên (wishlist/must-visit)" : "Phù hợp sở thích và lịch mở cửa";
             return {
                 poiId: s.poi.id,
                 name: s.poi.name,
@@ -49,20 +73,34 @@ function buildActivitiesSection(scheduledDays, scoreDetails, profile = null) {
     }));
 }
 
-function buildLodgingSection(orderedDays) {
-    return orderedDays.map((d, idx) => ({
-        day: idx + 1,
-        lodging: d.lodging ? { id: d.lodging.id, name: d.lodging.name, provinceId: d.lodging.province_id, priceVnd: d.lodging.price_vnd ?? 0 } : null
-    }));
+function buildLodgingSection(orderedDays, profile = {}) {
+    const { rooms } = computeHeadcountFactors(profile);
+    const totalDays = orderedDays.length;
+    return orderedDays.map((d, idx) => {
+        const charged = isLodgingChargedDay(idx, totalDays, profile);
+        const unitPrice = d.lodging?.price_vnd ?? 0;
+        const lodging = charged && d.lodging
+            ? { id: d.lodging.id, name: d.lodging.name, provinceId: d.lodging.province_id, priceVnd: unitPrice }
+            : null;
+        return {
+            day: idx + 1,
+            lodging,
+            rooms: lodging ? rooms : 0,
+            nightsCharged: lodging ? 1 : 0,
+            totalVnd: lodging ? unitPrice * rooms : 0
+        };
+    });
 }
 
 function buildBudgetSection(scheduledDays, food, lodging, transport, profile) {
-    const headcount = profile?.headcount ?? 1;
+    const { headcount, rooms, vehicles } = computeHeadcountFactors(profile);
+    const lodgingNightsMode = normalizeLodgingNightsMode(profile);
+    const nights = computeLodgingNights(scheduledDays.length, profile);
     const perDay = scheduledDays.map((stops, idx) => {
-        const activitiesVnd = stops.reduce((sum, s) => sum + (s.poi.price_vnd ?? 0), 0);
-        const foodVnd = (food[idx]?.meals ?? []).reduce((sum, m) => sum + (m.chosen?.priceVnd ?? 0), 0);
-        const lodgingVnd = lodging[idx]?.lodging?.priceVnd ?? 0;
-        const transportVnd = transport[idx]?.totalCostVnd ?? 0;
+        const activitiesVnd = stops.reduce((sum, s) => sum + (s.poi.price_vnd ?? 0), 0) * headcount;
+        const foodVnd = (food[idx]?.meals ?? []).reduce((sum, m) => sum + (m.chosen?.priceVnd ?? 0), 0) * headcount;
+        const lodgingVnd = lodging[idx]?.totalVnd ?? ((lodging[idx]?.lodging?.priceVnd ?? 0) * rooms);
+        const transportVnd = (transport[idx]?.totalCostVnd ?? 0) * vehicles;
         return { day: idx + 1, activitiesVnd, foodVnd, lodgingVnd, transportVnd, totalVnd: activitiesVnd + foodVnd + lodgingVnd + transportVnd };
     });
     const totalVnd = perDay.reduce((sum, d) => sum + d.totalVnd, 0);
@@ -70,6 +108,10 @@ function buildBudgetSection(scheduledDays, food, lodging, transport, profile) {
     return {
         budgetVnd,
         headcount,
+        rooms,
+        vehicles,
+        nights,
+        lodgingNightsMode,
         totalVnd,
         remainingVnd: Number.isFinite(budgetVnd) ? budgetVnd - totalVnd : null,
         withinBudget: totalVnd <= budgetVnd,
@@ -91,14 +133,13 @@ export function buildPoiSearchTrie(pois = []) {
  * @param {Object} input
  */
 export function attachItinerary(input) {
-    const { scheduledDays = [], orderedDays = [], pois = [], edges = [], contextRecords = [], profile = {}, scoreDetails = null, options = {} } = input;
+    const { scheduledDays = [], orderedDays = [], pois = [], edges = [], contextRecords = [], profile = {}, scoreDetails = null, scheduleMeta = null, options = {} } = input;
     const edgeIndex = buildEdgeIndex(edges);
     const poiPool = pois.length > 0 ? pois : scheduledDays.flat().map((s) => s.poi);
-    const { route, transport } = buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options);
-    //const activities = buildActivitiesSection(scheduledDays, scoreDetails);
-    const activities = buildActivitiesSection(scheduledDays, scoreDetails, profile);
-    const food = buildFoodSection(scheduledDays, orderedDays, poiPool, edgeIndex, options);
-    const lodging = buildLodgingSection(orderedDays);
+    const { route, transport } = buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options, scheduleMeta);
+    const activities = buildActivitiesSection(scheduledDays, scoreDetails);
+    const food = buildFoodSection(scheduledDays, orderedDays, poiPool, edgeIndex, options, scheduleMeta, profile);
+    const lodging = buildLodgingSection(orderedDays, profile);
     const healthcare = buildHealthcareSection(orderedDays, scheduledDays, poiPool, edgeIndex, options);
     const backup = buildBackupSection(scheduledDays, poiPool, edgeIndex, options);
     const { context, practicalGuide, souvenirs } = buildGuideAndContext(scheduledDays, poiPool, contextRecords, profile, scoreDetails);
@@ -125,8 +166,9 @@ export class AttachStep {
             contextRecords: ctx.contextRecords ?? [],
             profile: ctx.profile,
             scoreDetails: ctx.scoreDetails ?? null,
+            scheduleMeta: ctx.scheduleMeta ?? null,
             options: this.options
         });
-        return { ...ctx, plan, warnings: [...(ctx.warnings ?? []), ...warnings] };
+        return { ...ctx, plan, attachWarnings: warnings, warnings: [...(ctx.warnings ?? []), ...warnings] };
     }
 }

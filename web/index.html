@@ -11,6 +11,7 @@
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     >
+    <link rel="stylesheet" href="planner.css">
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
@@ -87,14 +88,18 @@
 
         #planner {
             position: fixed;
-            top: 10px;
-            right: 10px;
+            top: 12px;
+            right: 12px;
             z-index: 1000;
             background: white;
-            padding: 8px 12px;
-            max-width: 320px;
-            max-height: calc(100vh - 20px);
+            padding: 12px 14px;
+            width: 340px;
+            max-width: calc(100vw - 24px);
+            max-height: calc(100vh - 28px);
+            box-sizing: border-box;
             overflow-y: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
         }
     </style>
 

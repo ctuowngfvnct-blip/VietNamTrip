@@ -231,7 +231,7 @@ plannableProvinceIds = [
 **Module:** `src/VietNamTrip.Core/relaxation.js`
 
 ### 5.1. Cận dưới ngân sách khả thi (`estimateMinFeasibleBudget`)
-- **Công thức:** `perDayVnd = minLodging + sum(3 quán ăn rẻ nhất)`, `minBudgetVnd = days * perDayVnd`, `suggestedDays = floor(budgetVnd / perDayVnd)` (bằng `0` nếu `perDayVnd === 0`). Không nhân `headcount` để khớp với `buildBudgetSection` (`attach.js`).
+- **Công thức:** `rooms = ceil(headcount / 2)`, `nights = 0` nếu `days <= 1` (ngược lại `days - 1` theo mặc định `n_minus_1` hoặc `days` theo `n_nights`), `perDayFoodVnd = sum(3 quán ăn rẻ nhất) * headcount`, `perNightLodgingVnd = minLodging * rooms`, `minBudgetVnd = nights * perNightLodgingVnd + days * perDayFoodVnd`, `perDayVnd = round(minBudgetVnd / days)`. Số ngày gợi ý `suggestedDays = floor(budgetVnd / (perDayFoodVnd + perNightLodgingVnd))` cho chế độ `n_nights`, hoặc `floor((budgetVnd + perNightLodgingVnd) / (perDayFoodVnd + perNightLodgingVnd))` cho chế độ `n_minus_1` (bằng `0` nếu `budgetVnd < perDayFoodVnd` hoặc không có dữ liệu giá). Khớp hoàn toàn với `buildBudgetSection` (`attach.js`) và `budgetRules.js`.
 - **Độ phức tạp:** Time **$O(n + k)$** (duyệt tuyến tính 1 lượt `pois`, giữ top-3 quán ăn rẻ nhất trong $O(1)$, $k = |provinceIds|$), Space **$O(k)$**.
 
 ### 5.2. Nới lỏng ràng buộc mềm có thứ tự (`planWithRelaxation`)
@@ -254,8 +254,8 @@ profile = {
   dietary: ["vegetarian"], pace: "packed", interests: ["nature", "culture", "food"]
 }
 ```
-Trong `data/pois.json` của `ha_noi`: `lodging` rẻ nhất là `vyan_homestay` (`420.000đ`), 3 `restaurant` rẻ nhất là `xing` (`55.000đ`), `laike_cafe` (`55.000đ`), `dirty_bird` (`120.000đ`).
-$\Rightarrow$ `perDayVnd = 420.000 + 230.000 = 650.000đ`; `minBudgetVnd = 3 × 650.000 = 1.950.000đ > 1.000.000đ`; `suggestedDays = floor(1.000.000 / 650.000) = 1`.
+Trong `data/pois.json` của `ha_noi`: `lodging` rẻ nhất là `vyan_homestay` (`420.000đ`), 3 `restaurant` rẻ nhất là `xing` (`55.000đ`), `laike_cafe` (`55.000đ`), `dirty_bird` (`120.000đ`). Với `headcount = 2` (`rooms = 1`, mặc định `n_minus_1` cho `days = 3` ⇒ `nights = 2`):
+$\Rightarrow$ `perDayFoodVnd = 230.000 × 2 = 460.000đ`; `perNightLodgingVnd = 420.000 × 1 = 420.000đ`; `minBudgetVnd = 2 × 420.000 + 3 × 460.000 = 2.220.000đ > 1.000.000đ`; `perDayVnd = 740.000đ`; `suggestedDays = floor((1.000.000 + 420.000) / 880.000) = 1`.
 
 **Truy vết từng lần thử của `planWithRelaxation` (trường hợp thất bại hoàn toàn do ngân sách):**
 
@@ -269,6 +269,6 @@ $\Rightarrow$ `perDayVnd = 420.000 + 230.000 = 650.000đ`; `minBudgetVnd = 3 × 
 | **5** | Bậc 4a: `interests` | `interests=["nature","culture"]` (bỏ `"food"`) | `ok: false` |
 | **6** | Bậc 4b: `interests` | `interests=["nature"]` (bỏ `"culture"`, còn 1 sở thích → dừng giảm) | `ok: false` (đạt trần 6 lần gọi) |
 
-Kết quả trả về: `{ ...firstResult, relaxations: [dietary, lodging_type(skipped), pace(packed->balanced), pace(balanced->relaxed), interests(-food), interests(-culture)], budgetAdvice: { minBudgetVnd: 1950000, perDayVnd: 650000, suggestedDays: 1 } }`.
+Kết quả trả về: `{ ...firstResult, relaxations: [dietary, lodging_type(skipped), pace(packed->balanced), pace(balanced->relaxed), interests(-food), interests(-culture)], budgetAdvice: { minBudgetVnd: 2220000, perDayVnd: 740000, suggestedDays: 1, headcount: 2, rooms: 1, nights: 2, lodgingNightsMode: "n_minus_1" } }`.
 
 *(Ngược lại, nếu cùng profile trên nhưng `budgetVnd = 6.000.000đ` và chỉ vì `dietary: ["halal"]` khiến bước Filter loại hết quán ăn ở lần 1, thì ngay ở **lần gọi 2** sau khi bỏ `dietary`, `planFn` trả `ok: true` và hàm **dừng sớm** với `relaxations: [{ rule: "dietary", from: ["halal"], to: [] }]`, `budgetAdvice: null`.)*

@@ -36,7 +36,7 @@ function makePoi(id, type, priceVnd, provinceId = "p1") {
 }
 
 describe("estimateMinFeasibleBudget (A1a)", () => {
-    it("tính đúng cận dưới với lodging rẻ nhất + 3 quán ăn rẻ nhất, không nhân headcount và không thêm warnings khi đủ POI", () => {
+    it("tính đúng cận dưới theo headcount, rooms (ceil(headcount/2)) và nights n_minus_1 khi đủ POI", () => {
         const pois = [
             makePoi("l1", "lodging", 500000),
             makePoi("l2", "lodging", 300000),
@@ -56,9 +56,13 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
         const advice = estimateMinFeasibleBudget(pois, profile);
 
         expect(advice).toEqual({
-            perDayVnd: 450000,
-            minBudgetVnd: 1350000,
-            suggestedDays: 3
+            perDayVnd: 1000000,
+            minBudgetVnd: 3000000,
+            suggestedDays: 1,
+            headcount: 4,
+            rooms: 2,
+            nights: 2,
+            lodgingNightsMode: "n_minus_1"
         });
         expect("warnings" in advice).toBe(false);
         expect(JSON.stringify(pois)).toBe(poisSnapshot);
@@ -82,9 +86,13 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
         });
 
         expect(advice).toEqual({
-            perDayVnd: 510000,
-            minBudgetVnd: 1020000,
-            suggestedDays: 1
+            perDayVnd: 335000,
+            minBudgetVnd: 670000,
+            suggestedDays: 2,
+            headcount: 1,
+            rooms: 1,
+            nights: 1,
+            lodgingNightsMode: "n_minus_1"
         });
     });
 
@@ -96,10 +104,10 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
             provinceIds: ["ha_noi"]
         });
 
-        expect(advice.perDayVnd).toBe(650000);
-        expect(advice.minBudgetVnd).toBe(1950000);
+        expect(advice.perDayVnd).toBe(510000);
+        expect(advice.minBudgetVnd).toBe(1530000);
         expect(advice.minBudgetVnd).toBeGreaterThan(1000000);
-        expect(advice.suggestedDays).toBe(1);
+        expect(advice.suggestedDays).toBe(2);
         expect(advice.warnings).toBeUndefined();
     });
 
@@ -141,6 +149,10 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
             perDayVnd: 180000,
             minBudgetVnd: 360000,
             suggestedDays: 2,
+            headcount: 1,
+            rooms: 1,
+            nights: 1,
+            lodgingNightsMode: "n_minus_1",
             warnings: [{ code: "NO_LODGING_AVAILABLE", provinceIds: ["p1"] }]
         });
     });
@@ -159,9 +171,13 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
         });
 
         expect(advice).toEqual({
-            perDayVnd: 420000,
-            minBudgetVnd: 840000,
+            perDayVnd: 270000,
+            minBudgetVnd: 540000,
             suggestedDays: 2,
+            headcount: 1,
+            rooms: 1,
+            nights: 1,
+            lodgingNightsMode: "n_minus_1",
             warnings: [{ code: "INSUFFICIENT_RESTAURANTS", provinceIds: ["p1"], found: 2, required: 3 }]
         });
     });
@@ -176,9 +192,13 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
         });
 
         expect(advice).toEqual({
-            perDayVnd: 400000,
-            minBudgetVnd: 1200000,
-            suggestedDays: 2,
+            perDayVnd: 266667,
+            minBudgetVnd: 800000,
+            suggestedDays: 3,
+            headcount: 1,
+            rooms: 1,
+            nights: 2,
+            lodgingNightsMode: "n_minus_1",
             warnings: [{ code: "NO_RESTAURANT_AVAILABLE", provinceIds: ["p1"], found: 0, required: 3 }]
         });
     });
@@ -194,6 +214,10 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
             perDayVnd: 0,
             minBudgetVnd: 0,
             suggestedDays: 0,
+            headcount: 1,
+            rooms: 1,
+            nights: 2,
+            lodgingNightsMode: "n_minus_1",
             warnings: [
                 { code: "NO_LODGING_AVAILABLE", provinceIds: ["p1"] },
                 { code: "NO_RESTAURANT_AVAILABLE", provinceIds: ["p1"], found: 0, required: 3 }
@@ -230,8 +254,54 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
             perDayVnd: 550000,
             minBudgetVnd: 0,
             suggestedDays: 0,
+            headcount: 1,
+            rooms: 1,
+            nights: 0,
+            lodgingNightsMode: "n_minus_1",
             warnings: [{ code: "INSUFFICIENT_RESTAURANTS", provinceIds: ["p1"], found: 1, required: 3 }]
         });
+    });
+
+    it("chuyến đi 1 ngày luôn tính 0 đêm khách sạn kể cả khi lodgingNightsMode = n_nights", () => {
+        const pois = [
+            makePoi("l1", "lodging", 500000),
+            makePoi("r1", "restaurant", 50000),
+            makePoi("r2", "restaurant", 60000),
+            makePoi("r3", "restaurant", 70000)
+        ];
+        const advice = estimateMinFeasibleBudget(pois, {
+            days: 1,
+            budgetVnd: 500000,
+            provinceIds: ["p1"],
+            headcount: 2,
+            lodgingNightsMode: "n_nights"
+        });
+        expect(advice).toEqual({
+            perDayVnd: 360000,
+            minBudgetVnd: 360000,
+            suggestedDays: 1,
+            headcount: 2,
+            rooms: 1,
+            nights: 0,
+            lodgingNightsMode: "n_nights"
+        });
+    });
+
+    it("phân biệt lodgingNightsMode n_minus_1 (2 đêm) và n_nights (3 đêm) cho chuyến 3 ngày 4 người", () => {
+        const pois = [
+            makePoi("l1", "lodging", 300000),
+            makePoi("r1", "restaurant", 40000),
+            makePoi("r2", "restaurant", 50000),
+            makePoi("r3", "restaurant", 60000)
+        ];
+        const base = { days: 3, budgetVnd: 4000000, provinceIds: ["p1"], headcount: 4 };
+        const nMinus1 = estimateMinFeasibleBudget(pois, { ...base, lodgingNightsMode: "n_minus_1" });
+        const nNights = estimateMinFeasibleBudget(pois, { ...base, lodgingNightsMode: "n_nights" });
+
+        expect(nMinus1.nights).toBe(2);
+        expect(nMinus1.minBudgetVnd).toBe(2 * 600000 + 3 * 600000);
+        expect(nNights.nights).toBe(3);
+        expect(nNights.minBudgetVnd).toBe(3 * 600000 + 3 * 600000);
     });
 });
 
@@ -338,9 +408,13 @@ describe("planWithRelaxation (A1b)", () => {
         expect(res.error).toBe("BUDGET_EXCEEDED");
         expect(res.reason).toBe("luôn lỗi");
         expect(res.budgetAdvice).toEqual({
-            perDayVnd: 650000,
-            minBudgetVnd: 1950000,
-            suggestedDays: 1
+            perDayVnd: 740000,
+            minBudgetVnd: 2220000,
+            suggestedDays: 1,
+            headcount: 2,
+            rooms: 1,
+            nights: 2,
+            lodgingNightsMode: "n_minus_1"
         });
     });
 
@@ -383,9 +457,13 @@ describe("planWithRelaxation (A1b)", () => {
         expect(res.ok).toBe(false);
         expect(["BUDGET_EXCEEDED", "NO_FEASIBLE_SET"]).toContain(res.error);
         expect(res.budgetAdvice).toEqual({
-            perDayVnd: 650000,
-            minBudgetVnd: 1950000,
-            suggestedDays: 1
+            perDayVnd: 740000,
+            minBudgetVnd: 2220000,
+            suggestedDays: 1,
+            headcount: 2,
+            rooms: 1,
+            nights: 2,
+            lodgingNightsMode: "n_minus_1"
         });
         expect(res.relaxations.length).toBeGreaterThanOrEqual(4);
     });
