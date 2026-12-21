@@ -12,7 +12,8 @@ import {
 
 const map = L.map("map").setView([16.0, 106.0], 6);
 
-const MAU_MAC_DINH = "#bdbdbd";
+const MAU_MAC_DINH = "#24392e"; // tỉnh chưa mở: xanh thông tối, như chìm trong đêm
+const MAU_VIEN = "#3d5a49";
 
 let gameState = null;
 let tinhDangChoi = null;
@@ -60,7 +61,7 @@ async function khoiTaoBanDo() {
             style: feature => ({
                 fillColor: MAU_MAC_DINH,
                 fillOpacity: 1,
-                color: "#ffffff",
+                color: MAU_VIEN,
                 weight: 1
             }),
 
@@ -140,15 +141,15 @@ function capNhatMauBanDo() {
                 fillColor: province.map_color || MAU_MAC_DINH,
                 fillOpacity: 1,
                 color: explored.includes(province.id)
-                    ? "#333333"
-                    : "#ffffff",
+                    ? "#e0ad4a"
+                    : MAU_VIEN,
                 weight: explored.includes(province.id) ? 2 : 1
             });
         } else {
             layer.setStyle({
                 fillColor: MAU_MAC_DINH,
                 fillOpacity: 1,
-                color: "#ffffff",
+                color: MAU_VIEN,
                 weight: 1
             });
         }

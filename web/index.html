@@ -5,12 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Viet Nam Map</title>
+    <title>VietNamTrip - Bản đồ mở khoá</title>
 
     <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     >
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800;900&display=swap">
     <link rel="stylesheet" href="planner.css">
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -22,92 +25,188 @@
             height: 100%;
         }
 
+        /* Biển và nền: men ngọc nhạt, để các tỉnh nổi lên như gốm trên nền sương */
         #map {
             height: 100%;
-            background: #fff;
+            background: radial-gradient(ellipse at 70% 30%, #1d3628 0%, #0d1c14 55%, #060d09 100%);
         }
 
         .nhan-tinh {
-            font: 600 11px Arial, sans-serif;
-            color: #333;
+            font: 700 11px "Be Vietnam Pro", Arial, sans-serif;
+            color: var(--snow);
             white-space: nowrap;
             pointer-events: none;
             transform: translate(-50%, -50%);
             width: auto !important;
             height: auto !important;
-            text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+            text-shadow: 0 0 3px #060d09, 0 0 3px #060d09;
             background: none;
             border: none;
             box-shadow: none;
         }
 
+        .leaflet-bar a,
+        .leaflet-bar a:hover {
+            background: var(--surface);
+            color: var(--snow);
+            border-color: var(--line);
+        }
+
+        .leaflet-control-attribution { background: rgba(11, 22, 17, 0.7) !important; color: var(--muted); }
+        .leaflet-control-attribution a { color: var(--pine-bright); }
+
         .nhan-tinh::before {
             display: none;
+        }
+
+        .dau-trang {
+            position: fixed;
+            top: 28px;
+            right: 32px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .dau-trang h1 {
+            margin: 0;
+            font-size: clamp(28px, 4vw, 44px);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            color: var(--snow);
+            text-shadow: 0 0 30px rgba(108, 192, 143, 0.4);
+        }
+
+        .dau-trang p {
+            margin: 6px 0 0;
+            max-width: 30ch;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .nut-lap-lich {
+            position: fixed;
+            right: 20px;
+            bottom: 24px;
+            z-index: 1000;
+            padding: 14px 24px;
+            border-radius: 999px;
+            background: var(--burgundy);
+            border: 2px solid var(--gold);
+            color: var(--snow);
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 0 26px rgba(178, 58, 76, 0.6);
+        }
+
+        .nut-lap-lich:hover { background: var(--burgundy-bright); }
+
+        /* Tuyết rơi nhẹ trên bản đồ: 2 lớp chấm trắng trượt xuống, không chặn chuột */
+        .tuyet {
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            pointer-events: none;
+            background-image:
+                radial-gradient(2px 2px at 20px 30px, #f4f7f5 50%, transparent 51%),
+                radial-gradient(1.5px 1.5px at 90px 120px, #f4f7f5 50%, transparent 51%),
+                radial-gradient(2.5px 2.5px at 160px 60px, #f4f7f5 50%, transparent 51%);
+            background-size: 200px 200px;
+            opacity: 0.5;
+            animation: tuyet-roi 14s linear infinite;
+        }
+
+        .tuyet.xa { background-size: 120px 120px; opacity: 0.3; animation-duration: 22s; }
+
+        @keyframes tuyet-roi {
+            to { background-position: 40px 600px, 20px 600px, 60px 600px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tuyet { animation: none; }
         }
 
         #cua-so {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(4, 9, 6, 0.72);
             display: flex;
             align-items: center;
             justify-content: center;
             z-index: 1000;
+            perspective: 1000px;
         }
 
         #cua-so.an {
             display: none;
         }
 
+        /* Khung puzzle lật từ mặt sau ra khi mở: phản hồi cho cú bấm vào tỉnh */
         .hop {
-            background: #fff;
-            padding: 20px;
-            border-radius: 8px;
+            background: var(--vt-surface);
+            padding: 22px 26px;
+            border-radius: 18px;
             text-align: center;
+            border: 2px solid var(--gold);
+            border-top: 8px solid var(--burgundy);
+            animation: lat-mo 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .hop h2 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--snow);
+        }
+
+        @keyframes lat-mo {
+            from { transform: rotateY(-80deg) scale(0.9); opacity: 0; }
+            to { transform: none; opacity: 1; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hop { animation: none; }
         }
 
         #khu-ghep {
             display: grid;
             grid-template-columns: repeat(3, 100px);
-            gap: 2px;
+            gap: 4px;
             width: max-content;
-            margin: 12px auto;
+            margin: 14px auto;
+            padding: 4px;
+            border-radius: 10px;
+            background: var(--night);
         }
 
         .manh {
             width: 100px;
             height: 100px;
             background-size: 300% 300%;
+            border-radius: 6px;
             cursor: pointer;
         }
 
         .manh.trong {
-            background: #eee;
+            background: var(--night);
             cursor: default;
         }
 
-        #planner {
-            position: fixed;
-            top: 12px;
-            right: 12px;
-            z-index: 1000;
-            background: white;
-            padding: 12px 14px;
-            width: 340px;
-            max-width: calc(100vw - 24px);
-            max-height: calc(100vh - 28px);
-            box-sizing: border-box;
-            overflow-y: auto;
-            border-radius: 8px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+        #nut-dong {
+            padding: 9px 20px;
+            border: 1px solid var(--pine-bright);
+            border-radius: 999px;
+            background: transparent;
+            color: var(--pine-bright);
+            font-weight: 600;
+            cursor: pointer;
         }
     </style>
 
     <script type="module" src="map.js"></script>
-    <script type="module" src="planner.js"></script>
 </head>
 
-<body>
+<body class="planner-ui">
     <div id="map"></div>
 
     <div id="cua-so" class="an">
@@ -118,7 +217,15 @@
         </div>
     </div>
 
-    <div id="planner"></div>
+    <div class="tuyet" aria-hidden="true"></div>
+    <div class="tuyet xa" aria-hidden="true"></div>
+
+    <header class="dau-trang">
+        <h1>VietNamTrip</h1>
+        <p>Bấm vào một tỉnh, giải ghép hình để thắp sáng tỉnh đó.</p>
+    </header>
+
+    <a class="nut-lap-lich" href="/planner.html">Lập lịch trình</a>
 </body>
 
 </html>

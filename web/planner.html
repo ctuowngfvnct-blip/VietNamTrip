@@ -4,37 +4,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VietNamTrip - Lập lịch trình (Q1–Q7)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800;900&display=swap">
   <link rel="stylesheet" href="planner.css">
-  <style>
-    body { max-width: 860px; margin: 24px auto; padding: 0 16px 40px; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 12px; margin-bottom: 20px; }
-    a { color: #1565c0; text-decoration: none; }
-    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 14px; background: #fafafa; }
-    .card h3 { margin: 0 0 8px; font-size: 16px; }
-    .options { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-    label.opt { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-    .error { color: #b91c1c; font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 14px; }
-    th { background: #f0f4f8; }
-  </style>
 </head>
-<body class="planner-ui">
-  <header>
-    <h1>Lập lịch trình VietNamTrip</h1>
-    <a href="/">← Quay lại bản đồ mở khoá</a>
-  </header>
+<body class="planner-ui theme-page">
+  <section class="scape-wrap" aria-label="Giới thiệu">
+   <div class="scape">
+    <div class="scape-stage" id="scape-stage">
+      <div class="scape-headline" id="scape-headline">
+        <h1>Núi gọi thì mình đi</h1>
+        <p>Mùa Giáng sinh này, trả lời 7 câu hỏi và nhận lộ trình từng ngày: đi đâu, ăn gì, nghỉ ở đâu.</p>
+        <a class="scape-cta" href="#q-form">Bắt đầu trả lời</a>
+      </div>
+    </div>
+    <a class="scape-back" href="/">Về bản đồ mở khoá</a>
+    <p class="scape-hint" aria-hidden="true">Cuộn xuống để bay qua núi</p>
+   </div>
+  </section>
 
-  <form id="q-form">
-    <div id="questions">Đang tải câu hỏi...</div>
-    <button type="submit" class="planner-submit">Tạo lịch trình</button>
-  </form>
+  <main class="page-body">
+    <form id="q-form">
+      <div id="questions">Đang tải câu hỏi...</div>
+      <button type="submit" class="planner-submit">Tạo lịch trình</button>
+    </form>
 
-  <section id="result" style="margin-top: 24px;" aria-live="polite"></section>
+    <section id="result" aria-live="polite"></section>
+  </main>
 
   <script type="module">
     import { renderScreen, renderFailureAdvice } from "./plannerViews.js";
     import { attachMaxSelectGuard } from "./plannerViewFormatters.js";
+    import { buildLandscape } from "./landscape3d.js";
+    import { showPlanCard } from "./popup3d.js";
+
+    buildLandscape(document.getElementById("scape-stage"), document.getElementById("scape-headline"));
 
     const questionsEl = document.getElementById("questions");
     const resultEl = document.getElementById("result");
@@ -45,7 +50,7 @@
     function renderField(q) {
       const box = document.createElement("div");
       box.className = "card";
-      box.innerHTML = `<h3>${q.id}. ${q.title}</h3>`;
+      box.innerHTML = `<h3><span class="q-step">${q.id}</span>${q.title}</h3>`;
 
       if (q.type === "trip_dates") {
         box.innerHTML += `
@@ -145,12 +150,13 @@
         return;
       }
       renderScreen(resultEl, data, "attach", { provinceNames });
+      showPlanCard(data, { onClose: () => resultEl.scrollIntoView({ behavior: "smooth" }) });
     }
 
     function renderLodgingNightsField() {
       const box = document.createElement("div");
       box.className = "card";
-      box.innerHTML = `<h3>Q7. Số đêm tính phòng khách sạn (chuyến từ 2 ngày)?</h3>
+      box.innerHTML = `<h3><span class="q-step">Q7</span>Số đêm tính phòng khách sạn (chuyến từ 2 ngày)?</h3>
         <select id="q-lodgingNightsMode">
           <option value="n_minus_1" selected>N - 1 đêm (trả phòng ngày cuối)</option>
           <option value="n_nights">N đêm (tính đủ mọi ngày)</option>

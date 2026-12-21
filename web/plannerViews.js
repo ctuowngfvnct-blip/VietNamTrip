@@ -4,6 +4,7 @@ import {
   attachMaxSelectGuard, buildExplorerTable,
 } from "./plannerViewFormatters.js";
 import { buildItineraryViewModel, renderItinerary } from "./itinerary.js";
+import { buildTripChartData, renderTripChart } from "./itineraryChart.js";
 
 export { el, vnd, formatRelaxationItem, computeRecommendedBudget, attachMaxSelectGuard, buildExplorerTable };
 
@@ -76,7 +77,10 @@ export function renderSchedule(result, { provinceNames } = {}) {
 // Task C2: tab "Lịch trình" vẽ đủ 11 thành phần (thay cho renderAttach cũ chỉ có 5 mục + JSON thô).
 export function renderAttach(result, options = {}) {
   const wrap = el("div");
-  renderItinerary(wrap, buildItineraryViewModel(result, options));
+  if (result.ok === true && result.plan) renderTripChart(wrap, buildTripChartData(result.plan));
+  const body = el("div");
+  renderItinerary(body, buildItineraryViewModel(result, options));
+  wrap.appendChild(body);
   return wrap;
 }
 
