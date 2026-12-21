@@ -1,8 +1,9 @@
 import {
-  el, vnd, MODE_LABELS, MEAL_LABELS, DETAIL_LABELS, WARNING_LABELS,
+  el, vnd, MODE_LABELS, MEAL_LABELS, WARNING_LABELS,
   provLabel, formatRelaxationItem, computeRecommendedBudget,
   attachMaxSelectGuard, buildExplorerTable,
 } from "./plannerViewFormatters.js";
+import { buildItineraryViewModel, renderItinerary } from "./itinerary.js";
 
 export { el, vnd, formatRelaxationItem, computeRecommendedBudget, attachMaxSelectGuard, buildExplorerTable };
 
@@ -72,77 +73,10 @@ export function renderSchedule(result, { provinceNames } = {}) {
   return wrap;
 }
 
-function appendBudgetAndActivities(wrap, plan) {
-  const b = plan.budget;
-  const meta = [`${b.headcount ?? 1} khách`, `${b.rooms ?? 1} phòng`, `${b.vehicles ?? 1} xe`, `${b.nights ?? 0} đêm`];
-  wrap.appendChild(el("h4", "Ngân sách"));
-  wrap.appendChild(el("p", `Tổng chi ${vnd(b.totalVnd)} / ${vnd(b.budgetVnd)}, còn lại ${vnd(b.remainingVnd)} ` + (b.withinBudget ? "(trong ngân sách)" : "(VƯỢT NGÂN SÁCH)") + ` — ${meta.join(", ")}`));
-  wrap.appendChild(el("h4", "Hoạt động tham quan"));
-  for (const d of plan.activities) {
-    wrap.appendChild(el("strong", `Ngày ${d.day}`));
-    const ul = el("ul");
-    for (const s of d.stops) ul.appendChild(el("li", `${s.arrive}-${s.depart} ${s.name}: ${s.explainReason}`));
-    wrap.appendChild(ul);
-  }
-}
-
-function appendFoodAndLodging(wrap, plan) {
-  const headcount = plan.budget?.headcount ?? 1;
-  wrap.appendChild(el("h4", "Ăn uống"));
-  for (const d of plan.food) {
-    wrap.appendChild(el("strong", `Ngày ${d.day}`));
-    const ul = el("ul");
-    for (const m of d.meals) {
-      let pick = "Chưa có gợi ý";
-      if (m.chosen) {
-        const total = (m.chosen.priceVnd ?? 0) * headcount;
-        const detail = headcount > 1 ? `${vnd(m.chosen.priceVnd)} × ${headcount} = ${vnd(total)}` : vnd(total);
-        pick = `${m.chosen.name} (${detail})`;
-      }
-      const mealName = MEAL_LABELS[m.meal] ?? m.meal;
-      ul.appendChild(el("li", `${mealName} (${m.window}): ${pick}`));
-    }
-    wrap.appendChild(ul);
-  }
-  wrap.appendChild(el("h4", "Lưu trú"));
-  const lodgingList = el("ul");
-  for (const d of plan.lodging) {
-    if (!d.lodging || d.nightsCharged === 0) {
-      lodgingList.appendChild(el("li", `Ngày ${d.day}: Không nghỉ qua đêm (0 VND)`));
-    } else {
-      const rooms = d.rooms ?? 1;
-      const total = d.totalVnd ?? ((d.lodging.priceVnd ?? 0) * rooms);
-      const detail = rooms > 1 ? `${vnd(d.lodging.priceVnd ?? 0)} × ${rooms} phòng = ${vnd(total)}` : vnd(total);
-      lodgingList.appendChild(el("li", `Ngày ${d.day}: ${d.lodging.name} (${detail})`));
-    }
-  }
-  wrap.appendChild(lodgingList);
-}
-
-export function renderAttach(result, { provinceNames } = {}) {
-  const plan = result.plan;
+// Task C2: tab "Lịch trình" vẽ đủ 11 thành phần (thay cho renderAttach cũ chỉ có 5 mục + JSON thô).
+export function renderAttach(result, options = {}) {
   const wrap = el("div");
-  appendBudgetAndActivities(wrap, plan);
-  appendFoodAndLodging(wrap, plan);
-  wrap.appendChild(el("h4", "Di chuyển"));
-  const vehicles = plan.budget?.vehicles ?? 1;
-  const transportList = el("ul");
-  for (const d of plan.transport) {
-    const total = (d.totalCostVnd ?? 0) * vehicles;
-    const costText = vehicles > 1 ? `${vnd(d.totalCostVnd)} × ${vehicles} xe = ${vnd(total)}` : vnd(total);
-    const tr = d.interProvinceTransfer;
-    const trNote = tr
-      ? ` [gồm ${MODE_LABELS[tr.mode] ?? tr.mode} ${provLabel(tr.fromProvinceId, provinceNames)} → ${provLabel(tr.toProvinceId, provinceNames)}: ${tr.km} km, ${tr.minutes} phút]`
-      : "";
-    transportList.appendChild(el("li", `Ngày ${d.day}: ${d.totalMinutes} phút, ${d.totalKm} km, ${costText}${trNote}`));
-  }
-  wrap.appendChild(transportList);
-  for (const [key, label] of Object.entries(DETAIL_LABELS)) {
-    const details = el("details", null, "planner-details");
-    details.appendChild(el("summary", label));
-    details.appendChild(el("pre", JSON.stringify(plan[key], null, 2)));
-    wrap.appendChild(details);
-  }
+  renderItinerary(wrap, buildItineraryViewModel(result, options));
   return wrap;
 }
 
@@ -150,7 +84,7 @@ export const SCREENS = {
   group: { label: "Phân ngày", render: renderGroup },
   order: { label: "Lộ trình", render: renderOrder },
   schedule: { label: "Lịch giờ", render: renderSchedule },
-  attach: { label: "Chi tiết", render: renderAttach },
+  attach: { label: "Lịch trình đầy đủ", render: renderAttach },
 };
 
 export function buildRelaxationBanner(relaxations = []) {
