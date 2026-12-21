@@ -1,5 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
-import { contributions, topTwo } from "../../src/VietNamTrip.Core/explain.js";
+import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { planWithRelaxation } from "../../src/VietNamTrip.Core/relaxation.js";
+import { buildDefaultProfile } from "../../scripts/run-e2e.js";
 import { contributions, topTwo, buildExplainReason } from "../../src/VietNamTrip.Core/explain.js";
 
 const W = { wi: 0.3, wg: 0.15, ws: 0.15, wr: 0.15 };
@@ -59,5 +64,25 @@ describe("buildExplainReason", () => {
 
   it("cùng input thì ra cùng câu", () => {
     expect(buildExplainReason(poi, base, stop, profile)).toBe(buildExplainReason(poi, base, stop, profile));
+  });
+});
+
+describe("explainReason trong lịch trình thật (attach.js gọi buildExplainReason)", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8"));
+  const facade = new TripPlannerFacade();
+  const profile = buildDefaultProfile(questionnaire, {
+    provinceIds: ["ha_noi", "quang_ninh", "lam_dong", "da_nang", "ho_chi_minh"],
+    days: 7, startDate: "2026-12-25", budgetVnd: 50000000, interests: ["nature", "culture", "food"],
+  });
+
+  it("5 tỉnh × 7 ngày: không phải mọi điểm cùng một câu, mọi câu ≤ 120 ký tự", () => {
+    const res = planWithRelaxation((p) => facade.plan(p), profile, { pois: facade.poiRepo.findAll() });
+    expect(res.ok).toBe(true);
+    const reasons = res.plan.activities.flatMap((d) => d.stops.map((s) => s.explainReason));
+    for (const r of reasons) expect(r.length).toBeLessThanOrEqual(120);
+    // Bỏ phần giờ mở cửa để chắc là lý do thật sự khác nhau, không chỉ khác giờ.
+    const whyOnly = new Set(reasons.map((r) => r.split(", mở cửa")[0]));
+    expect(whyOnly.size).toBeGreaterThanOrEqual(3);
   });
 });

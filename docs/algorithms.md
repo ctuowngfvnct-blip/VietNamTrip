@@ -272,3 +272,37 @@ $\Rightarrow$ `perDayFoodVnd = 230.000 × 2 = 460.000đ`; `perNightLodgingVnd = 
 Kết quả trả về: `{ ...firstResult, relaxations: [dietary, lodging_type(skipped), pace(packed->balanced), pace(balanced->relaxed), interests(-food), interests(-culture)], budgetAdvice: { minBudgetVnd: 2220000, perDayVnd: 740000, suggestedDays: 1, headcount: 2, rooms: 1, nights: 2, lodgingNightsMode: "n_minus_1" } }`.
 
 *(Ngược lại, nếu cùng profile trên nhưng `budgetVnd = 6.000.000đ` và chỉ vì `dietary: ["halal"]` khiến bước Filter loại hết quán ăn ở lần 1, thì ngay ở **lần gọi 2** sau khi bỏ `dietary`, `planFn` trả `ok: true` và hàm **dừng sớm** với `relaxations: [{ rule: "dietary", from: ["halal"], to: [] }]`, `budgetAdvice: null`.)*
+
+## 6. C (Giao diện GĐ5) — Giải thích vì sao chọn mỗi điểm (Task C1)
+
+- **Ý tưởng:** câu lý do lấy thẳng từ các thành phần Score đã lưu trong `scoreDetails`, nên luôn khớp với lý do thuật toán thật sự dùng để chọn.
+- **Cách làm (`explain.js`):** tính đóng góp `w × giá trị` của I, G, S, R; bỏ thành phần bằng 0; sắp giảm dần, bằng nhau thì theo thứ tự cố định I → G → S → R (BR 8.3.4); lấy 2 cái đầu rồi chuyển thành lời. Thêm "mở cửa <thứ> lúc <giờ đến>", "Bạn đã đánh sao" nếu `pinned`, "(thông tin có thể đã thay đổi)" nếu `stale`.
+- **Độ phức tạp:** mỗi điểm sắp 4 phần tử, coi như O(1); cả lịch trình O(m) với m là số điểm.
+
+### 6.1. Ví dụ tính tay (Task C1)
+
+Profile 5 tỉnh × 7 ngày (giống test trong `explain.test.js`): `startDate = 2026-12-25`, `interests = ["nature", "culture", "food"]`, `groupTypes = ["friends"]`, `landmarks = "few"`.
+
+POI: **Chợ Đà Lạt** (`cho_da_lat`), tags `local-food, street-food, culture, shopping, market, outdoor`, rơi vào ngày 4 (28/12/2026).
+
+Trọng số trong `config/score.json`: `wi 0.30, wg 0.15, ws 0.15, wr 0.15, wu 0.15, wc 0.10`. Với `landmarks = "few"` hệ số của `wr` là 1.0 nên trọng số giữ nguyên (tổng vẫn bằng 1).
+
+| Thành phần | Giá trị | Vì sao | Trọng số | Đóng góp |
+|---|---|---|---|---|
+| I | 2/3 ≈ 0,6667 | khớp `culture` (tag culture) và `food` (tag local-food), không khớp `nature`: 2 trên 3 sở thích | 0,30 | **0,2000** |
+| G | 0 | không có tag nào trong `groupTags.friends` | 0,15 | 0 |
+| S | 0,90 | độ hợp mùa tháng 12 của Lâm Đồng | 0,15 | **0,1350** |
+| R | 0,72 | độ nổi tiếng | 0,15 | 0,1080 |
+| U | 0 | không được đánh sao | 0,15 | 0 |
+| C | 0,0147 | phạt giá (30.000đ so với ngân sách mỗi điểm) | −0,10 | −0,00147 |
+
+Score = 0,2000 + 0 + 0,1350 + 0,1080 + 0 − 0,00147 = **0,44153** (khớp `raw` trong `scoreDetails`).
+
+Câu giải thích chỉ xét {I, G, S, R}: đóng góp lần lượt 0,2000 / 0 / 0,1350 / 0,1080, nên 2 lớn nhất là **I** rồi **S**.
+- I → sở thích đầu tiên trong profile mà POI khớp là `culture` → "hợp sở thích văn hóa".
+- S → tháng của ngày đi là 12 → "đúng mùa tháng 12".
+- Ngày 4 = 25/12 + 3 ngày = 28/12/2026, thứ Hai (spec mục 10 ý 3); giờ đến từ Schedule là 10:48.
+
+Kết quả: **"Chọn vì hợp sở thích văn hóa và đúng mùa tháng 12, mở cửa thứ Hai lúc 10:48"**.
+
+Đối chiếu: **Thác Datanla** cùng ngày có I = 1/3 (đóng góp 0,10) nhưng R = 0,87 (0,1305) và S = 0,90 (0,135), nên câu của nó là "đúng mùa tháng 12 và được đánh giá cao". Đây là hệ quả bậc hai nêu trong task: khi I thấp, điểm được chọn nhờ R, và câu giải thích cho thấy điều đó.
