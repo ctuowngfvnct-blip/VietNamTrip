@@ -117,6 +117,7 @@ Bài toán: chọn tập POI có tổng Score lớn nhất, không vượt số 
 - Điểm có hai lần chặng tới khách sạn gần nhất vượt trần di chuyển thì bị loại, trừ khi được ghim.
 - Điểm ghim vượt phong bì tiền vẫn được giữ, kèm cảnh báo `PINNED_OVER_BUDGET`; Validate quyết định bằng hoá đơn thật.
 - Không chọn hai POI gần giống nhau cùng loại trong một ngày, trừ khi người dùng yêu cầu.
+- Chỗ chơi tối được chọn riêng trước knapsack, mỗi đêm ngủ lại tối đa một chỗ (`docs/algorithms.md` mục 8.1).
 
 Quy hoạch động 0/1 knapsack với hai chiều (thời gian, tiền):
 
@@ -144,6 +145,8 @@ Schedule: duyệt theo thứ tự đã có, gán giờ đến và giờ đi.
 - Nếu đến sớm hơn giờ mở cửa, chờ.
 - Nếu đến muộn so với giờ đóng cửa, đánh dấu để bước Validate xử lý.
 - Thêm đệm theo nhịp Q6.
+- Đổi khách sạn trong cùng tỉnh thì sáng hôm đó phải đi từ khách sạn cũ sang khách sạn mới trước.
+- Buổi tối (nếu có) chạy đồng hồ riêng: ăn tối từ 18:00, đi một chỗ, về trước 21:30 / 22:30 / 23:30 theo nhịp. Không tính vào các trần ban ngày trong bảng dưới.
 
 Bảng tham số nhịp độ (BR 8.2, giá trị khởi đầu để nhóm hiệu chỉnh):
 

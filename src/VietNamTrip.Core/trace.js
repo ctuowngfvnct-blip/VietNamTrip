@@ -15,6 +15,7 @@ function draftDays(ctx) {
             day: d.day,
             provinceId: provinceOf[i] ?? d.stops[0]?.province_id ?? null,
             stops: d.stops.map((p) => p.name),
+            evening: d.evening ? { name: d.evening.name, arrive: ctx.scheduledDays?.[i]?.at(-1)?.arrive ?? null, returnTime: meta.evening?.returnTime ?? null } : null,
             lodging: d.lodging ? { name: d.lodging.name, priceVnd: d.lodging.price_vnd ?? 0 } : null,
             algorithm: d.algorithm,
             estimatedMinutes: ctx.groupMeta?.clusterTravelMinutes?.[i] ?? null,
@@ -27,7 +28,8 @@ function draftDays(ctx) {
             spanMinutes: meta.totalSpanMinutes ?? 0,
             limitMinutes: meta.effectiveMaxActiveMinutes ?? 0,
             closed: meta.closedViolations ?? 0,
-            transferMinutes: meta.interProvinceTransfer?.minutes ?? 0
+            transferMinutes: meta.interProvinceTransfer?.minutes ?? 0,
+            hotelTransferMinutes: meta.hotelTransfer?.minutes ?? 0
         };
     });
 }

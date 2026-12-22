@@ -26,7 +26,8 @@ export function isPureCafe(poi) {
     return CAFE_NAME_RE.test(text) && !MAIN_FOOD_NAME_RE.test(text);
 }
 
-function buildDayMealSlots(dayMeta, dayStops) {
+function buildDayMealSlots(dayMeta, allStops) {
+    const dayStops = allStops.filter((s) => !s.evening);
     const firstArrive = dayStops[0]?.arriveMinutes ?? 8 * 60;
     const bStart = 7 * 60;
     const bEnd = firstArrive > bStart + 30 ? Math.min(8 * 60, firstArrive) : 8 * 60;
@@ -40,8 +41,10 @@ function buildDayMealSlots(dayMeta, dayStops) {
     }
 
     const lastDepart = dayStops.length > 0 ? (dayStops[dayStops.length - 1].departMinutes ?? 0) : 0;
-    const dStart = lastDepart > 0 ? Math.max(18 * 60, lastDepart + 15) : 18 * 60;
-    const dEnd = dStart === 18 * 60 ? 20 * 60 : dStart + 90;
+    // Tối còn đi chơi thì bữa tối theo đúng giờ Schedule đã chừa ra; không thì ăn thong thả.
+    const evening = dayMeta?.evening;
+    const dStart = evening?.dinnerStart ?? (lastDepart > 0 ? Math.max(18 * 60, lastDepart + 15) : 18 * 60);
+    const dEnd = evening?.dinnerEnd ?? (dStart === 18 * 60 ? 20 * 60 : dStart + 90);
 
     return [
         { meal: "breakfast", startMin: bStart, endMin: bEnd, window: `${fmtHHMM(bStart)}-${fmtHHMM(bEnd)}` },
@@ -215,6 +218,7 @@ export function buildBackupSection(scheduledDays, pois, edgeIndex, options) {
 
     scheduledDays.forEach((dayStops, idx) => {
         for (const stop of dayStops) {
+            if (stop.evening) continue; // tối mà mưa thì ở khách sạn, không cần chỗ thay thế
             const tags = (stop.poi.tags ?? []).map((t) => String(t).toLowerCase());
             if (!tags.includes("outdoor")) continue;
             const pool = indoorCandidates.filter((c) => c.province_id === stop.poi.province_id && c.id !== stop.poi.id && coversVisit(c, stop));

@@ -2,6 +2,7 @@
 // Orders each day's stops via IRouteOptimizer (Held-Karp <= 15 stops, NN + 2-opt > 15 stops),
 // starting and ending at the selected lodging for that day.
 
+import { splitEvening } from "./evening.js";
 import { chooseLodgingForStops, primaryProvinceOfDay } from "./lodgingChoice.js";
 import { tripWeekdayKeys } from "./openingHours.js";
 import { getPaceRule } from "./paceConfig.js";
@@ -71,7 +72,9 @@ export function orderDays(days, edges = [], lodgings = [], profile = {}, options
     const orderedDays = [];
     const warnings = [];
     let totalTravelMinutes = 0;
-    const stopsOfDay = days.map((d) => (Array.isArray(d) ? d : []));
+    // Đường ngắn nhất chỉ tính cho ban ngày. Chỗ chơi tối đi riêng một vòng từ khách sạn, Schedule xếp giờ sau.
+    const split = days.map((d) => splitEvening(Array.isArray(d) ? d : [], options.eveningIds));
+    const stopsOfDay = split.map((s) => s.daytime);
     const provinceOfDay = options.provinceDays?.flatMap((s) => Array(s.days).fill(s.provinceId)) ?? null;
     let prevLodging = null;
     const chosen = stopsOfDay.map((stops) => {
@@ -96,7 +99,8 @@ export function orderDays(days, edges = [], lodgings = [], profile = {}, options
             orderedDays[i - 1] ?? null, i, calendar, profile, edgeIndex, options
         );
         totalTravelMinutes += entry.travelMinutes;
-        orderedDays.push(entry);
+        const evening = split[i].evening[0];
+        orderedDays.push(evening ? { ...entry, evening } : entry);
     }
     return { orderedDays, meta: { totalTravelMinutes, warnings } };
 }
@@ -114,7 +118,7 @@ export class OrderStep {
             ctx.edges ?? this.options.edges ?? [],
             lodgings,
             ctx.profile,
-            { ...this.options, budgetPlan: ctx.budgetPlan ?? null, provinceDays: ctx.provinceDays ?? null }
+            { ...this.options, budgetPlan: ctx.budgetPlan ?? null, provinceDays: ctx.provinceDays ?? null, eveningIds: ctx.eveningIds ?? null }
         );
         return {
             ...ctx,

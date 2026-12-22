@@ -33,6 +33,7 @@ export function renderOrder(result) {
     const ol = el("ol");
     for (const poi of d.stops) ol.appendChild(el("li", poi.name));
     wrap.appendChild(ol);
+    if (d.evening) wrap.appendChild(el("p", `Buổi tối: ${d.evening.name}`));
     wrap.appendChild(el("p", `Di chuyển nội ngày: ${d.travelMinutes} phút`));
   }
   return wrap;
@@ -53,6 +54,10 @@ export function renderSchedule(result, { provinceNames } = {}) {
       if (!m.chosen) continue;
       const mealName = MEAL_LABELS[m.meal] ?? m.meal;
       items.push({ sortKey: m.startMinutes ?? 0, text: `${m.window}  [${mealName}] ${m.chosen.name}` });
+    }
+    const move = result.plan?.transport?.[i]?.hotelTransfer;
+    if (move) {
+      items.push({ sortKey: move.departMinutes, text: `${move.depart}-${move.arrive}  [Đổi chỗ ở] ${move.km} km, ${move.minutes} phút` });
     }
     const tr = result.plan?.transport?.[i]?.interProvinceTransfer;
     if (tr) {

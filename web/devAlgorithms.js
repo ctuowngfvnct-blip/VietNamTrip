@@ -84,7 +84,7 @@ export const ALGORITHMS = [
   {
     id: "knapsack", part: "Tám bước lập lịch", name: "3. Select: knapsack 2 chiều", file: "knapsackSelector.js, knapsackDp.js, budgetPlan.js, tripFrame.js",
     problem: "Vali có hai giới hạn cùng lúc: số phút và số tiền. Nhét những điểm nào để tổng Score lớn nhất?",
-    how: "Với mỗi điểm, mỗi mức thời gian và mỗi mức tiền, so hai khả năng lấy hoặc bỏ rồi ghi lại cái tốt hơn. Mỗi điểm nặng ít nhất bằng 1/kMax của một ngày, nên luật tối đa kMax điểm mỗi ngày nằm sẵn trong chiều thời gian. Mỗi tỉnh giải riêng, tỉnh nào cũng có phần.",
+    how: "Với mỗi điểm, mỗi mức thời gian và mỗi mức tiền, so hai khả năng lấy hoặc bỏ rồi ghi lại cái tốt hơn. Mỗi điểm nặng ít nhất bằng 1/kMax của một ngày, nên luật tối đa kMax điểm mỗi ngày nằm sẵn trong chiều thời gian. Mỗi tỉnh giải riêng, tỉnh nào cũng có phần. Chỗ chơi tối được chọn trước, mỗi đêm một chỗ: chỗ nào cũng chiếm đúng một suất nên lấy Score cao xuống là đã tối ưu.",
     structure: "Bảng dp hai chiều (ô thời gian × ô tiền) trải phẳng trong một mảng, và bảng đánh dấu lấy hay bỏ để lần ngược ra danh sách.",
     time: "O(n · T · M), T là số ô thời gian, M là số ô tiền", space: "O(n · T · M) byte cho bảng đánh dấu, có trần 16 MB",
     why: "Bản một chiều chỉ nhìn đồng hồ, nên bản nháp thường tốn gấp đôi ngân sách rồi để Validate cắt nát. Tham lam nhanh hơn nhưng có thể chọn hụt. Thử hết mọi cách thì tốn 2ⁿ.",
@@ -146,7 +146,7 @@ export const ALGORITHMS = [
   {
     id: "schedule", part: "Tám bước lập lịch", name: "6. Schedule: xếp giờ tham lam", file: "schedule.js",
     problem: "Đã có thứ tự đi, giờ cần biết mấy giờ tới, mấy giờ rời, có phải chờ mở cửa không.",
-    how: "Đi lần lượt từng điểm với một chiếc đồng hồ: cộng giờ đi đường, chờ nếu chưa mở cửa, cộng giờ tham quan.",
+    how: "Đi lần lượt từng điểm với một chiếc đồng hồ: cộng giờ đi đường, chờ nếu chưa mở cửa, cộng giờ tham quan. Hôm nào đổi khách sạn thì đồng hồ chạy từ khách sạn cũ. Buổi tối là một chiếc đồng hồ khác: ăn tối từ 18 giờ, ra phố một chỗ, rồi về.",
     structure: "Mảng theo ngày; Map giờ đi đường ở trên.",
     time: "O(m), m là tổng số điểm trong lịch", space: "O(m)",
     why: "Thứ tự đã được TSP chốt, nên chỉ cần đi một lượt, không phải thử lại.",
@@ -251,7 +251,7 @@ export const ALGORITHMS = [
 ];
 
 const ALGO = { "held-karp": "Held-Karp", "held-karp-time-windows": "Held-Karp có xét giờ mở cửa", "nearest-neighbor-2opt": "NN + 2-opt" };
-const REASON = { DAY_PAST_MIDNIGHT: "về sau nửa đêm", DAY_TRAVEL_EXCEEDED: "đi đường quá lâu", DAY_POI_LIMIT_EXCEEDED: "quá nhiều điểm trong ngày", DAY_ACTIVE_TIME_EXCEEDED: "quá giờ hoạt động trong ngày", CLOSED_VIOLATION: "trúng giờ đóng cửa", BUDGET_EXCEEDED: "vượt ngân sách" };
+const REASON = { EVENING_DOES_NOT_FIT: "không xếp vừa buổi tối", DAY_PAST_MIDNIGHT: "về sau nửa đêm", DAY_TRAVEL_EXCEEDED: "đi đường quá lâu", DAY_POI_LIMIT_EXCEEDED: "quá nhiều điểm trong ngày", DAY_ACTIVE_TIME_EXCEEDED: "quá giờ hoạt động trong ngày", CLOSED_VIOLATION: "trúng giờ đóng cửa", BUDGET_EXCEEDED: "vượt ngân sách" };
 const REJECT = { CLOSED_ALL_TRIP: "đóng cửa cả chuyến", MISSING_FIELD: "thiếu thông tin", CHILD_SAFETY: "không hợp trẻ nhỏ", SENIOR_SAFETY: "không hợp người lớn tuổi", PET_UNFRIENDLY: "không nhận thú cưng", INVALID_OPENING_HOURS: "giờ mở cửa ghi sai", ACCESSIBILITY: "khó đi lại", MUST_AVOID: "nằm trong danh sách tránh" };
 
 function count(list) {
@@ -352,7 +352,7 @@ function whyOrder(r) {
 function whySchedule(r) {
   if (!r?.trace) return null;
   return r.trace.draft.days.filter((d) => d.stops.length > 0).map((d) =>
-    `Ngày ${d.day}: ${d.startTime} tới ${d.returnTime}${d.transferMinutes ? ` (sáng chuyển tỉnh ${d.transferMinutes} phút)` : ""}. Tham quan ${d.visitMinutes} + đi đường ${d.travelMinutes} + chờ ${d.waitMinutes} = ${d.spanMinutes} phút, trần ${d.limitMinutes}.${d.closed ? ` ${d.closed} điểm trúng giờ đóng cửa, để Validate xử.` : ""}`);
+    `Ngày ${d.day}: ${d.startTime} tới ${d.returnTime}${d.transferMinutes ? ` (sáng chuyển tỉnh ${d.transferMinutes} phút)` : ""}${d.hotelTransferMinutes ? ` (sáng đổi khách sạn, ${d.hotelTransferMinutes} phút)` : ""}. Tham quan ${d.visitMinutes} + đi đường ${d.travelMinutes} + chờ ${d.waitMinutes} = ${d.spanMinutes} phút, trần ${d.limitMinutes}.${d.closed ? ` ${d.closed} điểm trúng giờ đóng cửa, để Validate xử.` : ""}${d.evening ? ` Tối ăn xong ra ${d.evening.name} lúc ${d.evening.arrive}, về ${d.evening.returnTime}; không tính vào trần ban ngày.` : ""}`);
 }
 
 function whyAttach(r) {

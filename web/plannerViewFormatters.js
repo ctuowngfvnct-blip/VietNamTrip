@@ -25,6 +25,7 @@ export const WARNING_LABELS = {
   NO_LODGING_AVAILABLE: "Chưa có dữ liệu lưu trú",
   NO_RESTAURANT_AVAILABLE: "Chưa có dữ liệu quán ăn",
   PINNED_OVER_CAPACITY: "Có điểm đã ghim không vừa số ngày",
+  PINNED_NO_EVENING: "Có chỗ chơi tối đã ghim mà không còn tối nào hợp: hết đêm, trùng ngày đóng cửa, hoặc quá xa khách sạn",
   PINNED_OVER_BUDGET: "Có điểm đã ghim vượt phần tiền dành cho tham quan",
   PINNED_NOT_SELECTABLE: "Có chỗ đã ghim không phải điểm tham quan; quán ăn và khách sạn thì được ưu tiên khi xếp bữa, xếp phòng",
   NO_HOSPITAL_IN_PROVINCE: "Dữ liệu chưa có bệnh viện ở tỉnh này",

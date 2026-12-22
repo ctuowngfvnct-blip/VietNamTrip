@@ -34,13 +34,13 @@ describe("restorePrunedPois", () => {
 
 describe("Validate thêm lại điểm trên dữ liệu thật", () => {
     const profile = {
-        // Đổi từ Lâm Đồng 15tr: bản nháp ở đó giờ sạch sẵn, không có điểm nào bị bỏ để thêm lại.
-        startDate: "2026-12-25", days: 3, budgetVnd: 5_000_000, provinceIds: ["ninh_binh"], groupTypes: ["friends"],
+        // Đổi từ Ninh Bình 5tr: phố cổ Hoa Lư giờ đi buổi tối nên ban ngày rộng chỗ, không còn điểm nào phải bỏ rồi thêm lại.
+        startDate: "2026-12-25", days: 3, budgetVnd: 4_000_000, provinceIds: ["quang_ninh"], groupTypes: ["friends"],
         headcount: 2, interests: ["nature", "culture"], pace: "balanced"
     };
     const facade = new TripPlannerFacade(frozenRepositories());
 
-    it("Ninh Bình 3 ngày: có điểm được thêm lại, lịch vẫn hợp lệ và không trùng điểm", () => {
+    it("Quảng Ninh 3 ngày: có điểm được thêm lại, lịch vẫn hợp lệ và không trùng điểm", () => {
         const r = facade.plan(profile);
         const restored = r.validation.repairActions.filter((a) => a.action === "RESTORED_POI");
         const inPlan = r.plan.activities.flatMap((d) => d.stops.map((s) => s.poiId));
@@ -52,7 +52,7 @@ describe("Validate thêm lại điểm trên dữ liệu thật", () => {
             expect(r.validation.prunedPoiIds).not.toContain(a.poiId);
         }
         expect(new Set(inPlan).size).toBe(inPlan.length);
-        for (const d of r.plan.activities) expect(d.stops.length).toBeLessThanOrEqual(4);
+        for (const d of r.plan.activities) expect(d.stops.filter((s) => !s.evening).length).toBeLessThanOrEqual(4);
         expect(r.selected.length).toBe(inPlan.length + r.validation.prunedPoiIds.length);
     });
 

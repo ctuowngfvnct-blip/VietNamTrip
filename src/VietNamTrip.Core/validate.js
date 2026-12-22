@@ -6,6 +6,7 @@
 // Once the plan is valid, pruned stops are offered back (restore.js), because an early prune may fit again later.
 
 import { attachItinerary } from "./attach.js";
+import { isNightOnly, splitEvening } from "./evening.js";
 import { groupPois } from "./group.js";
 import { comparePois } from "./knapsackSelector.js";
 import { orderDays } from "./order.js";
@@ -40,12 +41,18 @@ export function dedupeWarnings(warnings = []) {
     return result;
 }
 
+// Buổi tối nằm ngoài quỹ giờ, trần đi đường và trần số điểm của ban ngày.
+const daytimeOf = (stops) => stops.filter((s) => !s.evening);
+
 function collectScheduleViolations(scheduledDays, scheduleMeta, plan, pace) {
     const paceRule = getPaceRule(pace);
     const violations = [];
-    scheduledDays.forEach((dayStops, idx) => {
-        for (const stop of dayStops) {
-            if (stop.closedViolation) {
+    scheduledDays.forEach((allStops, idx) => {
+        const dayStops = daytimeOf(allStops);
+        for (const stop of allStops) {
+            if (stop.evening) {
+                if (stop.violationReason) violations.push({ code: "EVENING_DOES_NOT_FIT", day: idx + 1, poiId: stop.poi.id, reason: stop.violationReason });
+            } else if (stop.closedViolation) {
                 violations.push({ code: "CLOSED_VIOLATION", day: idx + 1, poiId: stop.poi.id, reason: stop.violationReason });
             }
         }
@@ -97,7 +104,7 @@ function collectMissingParts(plan, scheduledDays, profile) {
     const missing = [];
     const days = scheduledDays.length;
     scheduledDays.forEach((stops, i) => {
-        if (stops.length === 0) missing.push({ code: "EMPTY_DAY", day: i + 1 });
+        if (daytimeOf(stops).length === 0) missing.push({ code: "EMPTY_DAY", day: i + 1 });
         if (isLodgingChargedDay(i, days, profile) && !plan.lodging?.[i]?.lodging) {
             missing.push({ code: "NIGHT_WITHOUT_LODGING", day: i + 1 });
         }
@@ -159,13 +166,13 @@ function pickActiveTimeCandidate(scheduledDays, daySet, removable, scores) {
 function pickWorstValue(scheduledDays, orderedDays, removable, scores, factors, edgeIndex, options) {
     const cost = (a, b) => (a && b ? getTravelInfo(a, b, edgeIndex, options).costVnd : 0);
     const pool = [];
-    scheduledDays.forEach((stops, day) => {
-        if (stops.length <= 1) return;
+    scheduledDays.forEach((all, day) => {
+        const daytime = daytimeOf(all);
         const hotel = orderedDays?.[day]?.lodging ?? null;
-        stops.forEach((stop, i) => {
-            if (!removable(stop)) return;
-            const prev = stops[i - 1]?.poi ?? hotel;
-            const next = stops[i + 1]?.poi ?? hotel;
+        all.forEach((stop, i) => {
+            if (!removable(stop) || (!stop.evening && daytime.length <= 1)) return;
+            const prev = (stop.evening ? null : daytime[i - 1]?.poi) ?? hotel;
+            const next = (stop.evening ? null : daytime[i + 1]?.poi) ?? hotel;
             const detour = Math.max(0, cost(prev, stop.poi) + cost(stop.poi, next) - cost(prev, next));
             const saved = (stop.poi.price_vnd ?? 0) * factors.headcount + detour * factors.vehicles;
             if (saved > 0) pool.push({ poi: stop.poi, ratio: (scores.get(stop.poi.id) ?? 0) / saved });
@@ -175,8 +182,13 @@ function pickWorstValue(scheduledDays, orderedDays, removable, scores, factors, 
     return pool[0]?.poi ?? null;
 }
 
-export function pickPruneCandidate(violations, scheduledDays, orderedDays, scores, pinnedIds, factors, edgeIndex, options) {
+export function pickPruneCandidate(violations, allDays, orderedDays, scores, pinnedIds, factors, edgeIndex, options) {
     const removable = (stop) => !pinnedIds.has(stop.poi.id);
+    // Buổi tối không hợp thì chỉ mất buổi tối. Mọi bệnh "thừa" của ban ngày thì chỉ tìm thủ phạm trong ban ngày.
+    const badNights = new Set(violations.filter((v) => v.code === "EVENING_DOES_NOT_FIT").map((v) => v.poiId));
+    const badNight = allDays.flat().find((s) => s.evening && removable(s) && badNights.has(s.poi.id));
+    if (badNight) return { poi: badNight.poi, reason: "EVENING_DOES_NOT_FIT" };
+    const scheduledDays = allDays.map(daytimeOf);
     const overTravelDays = violations.filter((v) => v.code === "DAY_TRAVEL_EXCEEDED").map((v) => v.day);
     for (const dayNum of overTravelDays) {
         const pick = pickTravelOutlier(scheduledDays[dayNum - 1] ?? [], orderedDays?.[dayNum - 1]?.lodging, scores, pinnedIds, edgeIndex, options);
@@ -195,23 +207,24 @@ export function pickPruneCandidate(violations, scheduledDays, orderedDays, score
         if (pick) return { poi: pick, reason: "CLOSED_VIOLATION" };
     }
     if (violations.some((v) => v.code === "BUDGET_EXCEEDED")) {
-        const pick = pickWorstValue(scheduledDays, orderedDays, removable, scores, factors, edgeIndex, options);
+        const pick = pickWorstValue(allDays, orderedDays, removable, scores, factors, edgeIndex, options);
         if (pick) return { poi: pick, reason: "BUDGET_EXCEEDED" };
     }
     return null;
 }
 
 function recomputePlanFromDays(days, ctx, baseOptions, regroup = false) {
-    const options = { ...baseOptions, budgetPlan: ctx.budgetPlan ?? null, provinceDays: ctx.provinceDays ?? null };
+    const options = { ...baseOptions, budgetPlan: ctx.budgetPlan ?? null, provinceDays: ctx.provinceDays ?? null, eveningIds: ctx.eveningIds ?? null };
     const edges = ctx.edges ?? options.edges ?? [];
     const pois = ctx.validPois?.length ? ctx.validPois : ctx.pois ?? [];
     const lodgings = options.lodgings ?? pois.filter((p) => p?.type === "lodging");
     const grp = regroup ? groupPois(days.flat(), ctx.profile, edges, { ...options, lodgings }) : null;
     const nextDays = grp ? grp.days : days;
+    const daytimeCount = splitEvening(nextDays.flat(), ctx.eveningIds).daytime.length;
     const groupWarnings = grp
         ? grp.meta.warnings
-        : (nextDays.flat().length < ctx.profile.days
-            ? [{ code: "FEWER_POIS_THAN_DAYS", selectedCount: nextDays.flat().length, days: ctx.profile.days }]
+        : (daytimeCount < ctx.profile.days
+            ? [{ code: "FEWER_POIS_THAN_DAYS", selectedCount: daytimeCount, days: ctx.profile.days }]
             : []);
     const ord = orderDays(nextDays, edges, lodgings, ctx.profile, options);
     const sch = scheduleDays(ord.orderedDays, ctx.profile, edges, options);
@@ -246,6 +259,7 @@ function primaryFailureInfo(violations, remainingStops) {
         DAY_POI_LIMIT_EXCEEDED: () => `Ngày ${first.day} vượt trần số điểm (${first.count} > ${first.limit} điểm)`,
         DAY_ACTIVE_TIME_EXCEEDED: () => `Ngày ${first.day} vượt quỹ giờ hoạt động (${first.spanMinutes} > ${first.limitMinutes} phút)`,
         DAY_PAST_MIDNIGHT: () => `Ngày ${first.day} về tới nơi nghỉ sau nửa đêm`,
+        EVENING_DOES_NOT_FIT: () => `Điểm ${first.poiId} không xếp được vào buổi tối ngày ${first.day}`,
         EMPTY_DAY: () => `Ngày ${first.day} không xếp được điểm tham quan nào`,
         NIGHT_WITHOUT_LODGING: () => `Đêm ${first.day} không có chỗ ngủ phù hợp trong dữ liệu`,
         PROVINCE_DROPPED: () => `Không xếp được điểm nào ở ${first.provinceId}`,
@@ -290,8 +304,14 @@ function initialState(ctx) {
 // Thử thêm lại các điểm đã tỉa vào một lịch đang hợp lệ; lịch trả về vẫn luôn hợp lệ.
 function restoreIntoValidPlan(state, prunedPois, scores, ctx, options) {
     const candidates = [...prunedPois].sort((a, b) => comparePois(a, b, scores));
+    const maxPerDay = getPaceRule(ctx.profile?.pace ?? "balanced").poisPerDay[1];
+    const eveningIds = new Set(ctx.eveningIds ?? []);
     return restorePrunedPois(state, candidates, {
-        maxPerDay: getPaceRule(ctx.profile?.pace ?? "balanced").poisPerDay[1],
+        maxPerDay,
+        hasRoom: (poi, stops) => {
+            const { daytime, evening } = splitEvening(stops, eveningIds);
+            return eveningIds.has(poi.id) ? evening.length === 0 : daytime.length < maxPerDay;
+        },
         maxAttempts: restoreAttemptLimit((ctx.validPois ?? ctx.pois ?? []).length),
         fitsDay: dayMatcher(ctx),
         tryDays: (days) => {
@@ -306,8 +326,13 @@ const violationsOf = (state, ctx) => collectPlanViolations(state.plan, state.sch
 // Ngày nào thuộc tỉnh nào đã chốt từ Select; không cho điểm của tỉnh này chen vào ngày của tỉnh kia.
 function dayMatcher(ctx) {
     const provinceOf = ctx.provinceDays?.flatMap((s) => Array(s.days).fill(s.provinceId));
-    return (poi, dayIndex) => !provinceOf || provinceOf[dayIndex] === poi.province_id;
+    const eveningIds = new Set(ctx.eveningIds ?? []);
+    return (poi, dayIndex) => (!provinceOf || provinceOf[dayIndex] === poi.province_id)
+        && (!eveningIds.has(poi.id) || isLodgingChargedDay(dayIndex, ctx.profile.days, ctx.profile));
 }
+
+// Chỗ đắp hoặc đổi vào ban ngày: không lấy chỗ đã dành cho buổi tối, cũng không lấy chỗ ban ngày đóng cửa.
+const isDaytimeChoice = (poi, ctx) => !(ctx.eveningIds ?? []).includes(poi.id) && !isNightOnly(poi);
 
 /**
  * Đắp điểm vào ngày rỗng: lấy điểm cùng tỉnh chưa có trong lịch, Score cao trước, nhận ngay điểm đầu tiên làm
@@ -319,13 +344,13 @@ function fillEmptyDay(state, violations, scores, ctx, options, budget) {
     const inPlan = new Set(state.days.flat().map((p) => p.id));
     const pool = (ctx.validPois ?? ctx.pois ?? [])
         .filter((p) => (p.type === "attraction" || p.type === "experience") && p.visit_minutes?.short > 0)
-        .filter((p) => !inPlan.has(p.id) && (scores.get(p.id) ?? 0) > 0)
+        .filter((p) => !inPlan.has(p.id) && (scores.get(p.id) ?? 0) > 0 && isDaytimeChoice(p, ctx))
         .sort((a, b) => comparePois(a, b, scores));
     for (const { day } of violations.filter((v) => v.code === "EMPTY_DAY")) {
         for (const poi of pool) {
             if (!fits(poi, day - 1) || budget.left <= 0) continue;
             budget.left--;
-            const next = recomputePlanFromDays(state.days.map((d, i) => (i === day - 1 ? [poi] : d)), ctx, options);
+            const next = recomputePlanFromDays(state.days.map((d, i) => (i === day - 1 ? [poi, ...splitEvening(d, ctx.eveningIds).evening] : d)), ctx, options);
             if (violationsOf(next, ctx).length < violations.length) return { state: next, poiId: poi.id, day };
         }
     }
@@ -345,10 +370,11 @@ function swapForCheaper(state, ctx, scores, pinnedIds, factors, options) {
     const inPlan = new Set(state.days.flat().map((p) => p.id));
     const fits = dayMatcher(ctx);
     const pool = (ctx.validPois ?? []).filter((p) =>
-        legs.has(p.id) && !ctx.tripFrame.unreachable.has(p.id) && !inPlan.has(p.id) && (scores.get(p.id) ?? 0) > 0
+        legs.has(p.id) && !ctx.tripFrame.unreachable.has(p.id) && !inPlan.has(p.id) && (scores.get(p.id) ?? 0) > 0 && isDaytimeChoice(p, ctx)
     ).sort((a, b) => comparePois(a, b, scores));
     let best = null;
-    state.days.forEach((stops, day) => {
+    state.days.forEach((all, day) => {
+        const stops = splitEvening(all, ctx.eveningIds).daytime;
         if (stops.length !== 1 || pinnedIds.has(stops[0].id)) return;
         for (const poi of pool) {
             const saved = dayCost(stops[0]) - dayCost(poi);
@@ -356,7 +382,7 @@ function swapForCheaper(state, ctx, scores, pinnedIds, factors, options) {
         }
     });
     if (!best) return null;
-    const days = state.days.map((d, i) => (i === best.day ? [best.poi] : d));
+    const days = state.days.map((d, i) => (i === best.day ? [best.poi, ...splitEvening(d, ctx.eveningIds).evening] : d));
     return { ...best, state: recomputePlanFromDays(days, ctx, options) };
 }
 
@@ -437,7 +463,8 @@ export function validateAndRepairPlan(inputCtx, options = {}) {
 }
 
 // Có ngày vừa bị cắt rỗng mà tỉnh đó vẫn còn đủ điểm cho mọi ngày thì chia lại ngày.
-function canRegroup(days, ctx) {
+function canRegroup(allDays, ctx) {
+    const days = allDays.map((d) => splitEvening(d, ctx.eveningIds).daytime);
     if (!days.some((d) => d.length === 0)) return false;
     if (!ctx.provinceDays) return days.flat().length >= days.length;
     let start = 0;

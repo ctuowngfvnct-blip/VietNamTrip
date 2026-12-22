@@ -2,6 +2,7 @@
 // Assigns concrete arrival/departure times and waiting durations respecting opening hours,
 // pace buffers, and smart start-time shifting to avoid long morning waits.
 
+import { planEvening } from "./evening.js";
 import { estimateInterProvinceTransfer, resolveDayAnchor } from "./interProvinceTravel.js";
 import { parseOpeningRanges, tripDates, tripWeekdayKeys } from "./openingHours.js";
 import { effectiveActiveMinutes, getPaceRule } from "./paceConfig.js";
@@ -144,15 +145,23 @@ function chooseBestStartSchedule(stops, lodging, weekday, dateIso, paceRule, edg
 function normalizeDayInputs(orderedDays) {
     return orderedDays.map((entry, idx) =>
         Array.isArray(entry)
-            ? { day: idx + 1, lodging: null, stops: entry }
-            : { day: entry.day ?? idx + 1, lodging: entry.lodging ?? null, stops: entry.stops ?? [] }
+            ? { day: idx + 1, lodging: null, stops: entry, evening: null }
+            : { day: entry.day ?? idx + 1, lodging: entry.lodging ?? null, stops: entry.stops ?? [], evening: entry.evening ?? null }
     );
 }
 
-function resolveTransferScheduleOptions(prevDay, curDay, options) {
+// Đổi khách sạn trong cùng một tỉnh: sáng ra phải chở đồ từ chỗ cũ sang chỗ mới rồi mới đi chơi. Giờ và tiền lấy từ đồ thị đường đi.
+function hotelTransferBetween(from, to, departMinutes, edgeIndex, options) {
+    if (!from || !to || from.id === to.id || from.province_id !== to.province_id) return null;
+    const travel = getTravelInfo(from, to, edgeIndex, options);
+    return { isHotelTransfer: true, from: from.id, to: to.id, mode: "road", ...travel, departMinutes, arriveMinutes: departMinutes + travel.minutes };
+}
+
+function resolveTransferScheduleOptions(prevDay, curDay, edgeIndex, options) {
     const baseStart = options.startMinutes ?? DEFAULT_START_MINUTES;
     const rawTransfer = prevDay
         ? estimateInterProvinceTransfer(resolveDayAnchor(prevDay, [], true), resolveDayAnchor(curDay, [], false), baseStart)
+            ?? hotelTransferBetween(prevDay.lodging, curDay.lodging, baseStart, edgeIndex, options)
         : null;
     if (!rawTransfer) return { transfer: null, dayOptions: options };
     const transfer = {
@@ -187,17 +196,31 @@ function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMi
             totalWaitMinutes: run.totalWait, bufferMinutes, maxActiveMinutes, effectiveMaxActiveMinutes,
             startMinutes: run.startMinutes, returnMinutes: run.returnMinutes, totalSpanMinutes: spanMinutes, closedViolations: run.closedViolations,
             lunchBreak: run.lunchBreak,
-            ...(transfer && { interProvinceTransfer: transfer })
+            ...(transfer && { [transfer.isHotelTransfer ? "hotelTransfer" : "interProvinceTransfer"]: transfer })
         }
     };
 }
 
+/** Xếp giờ cho chỗ chơi tối: ăn tối gần khách sạn, đi một vòng khách sạn - chỗ chơi - khách sạn. O(1). */
+function scheduleEvening(poi, lodging, weekday, dateIso, dayReturnMinutes, pace, edgeIndex, options) {
+    const legMinutes = getTravelInfo(lodging, poi, edgeIndex, options).minutes;
+    const times = planEvening(poi, weekday, { legMinutes, dayReturnMinutes, pace });
+    const stop = {
+        poi, evening: true,
+        arrive: formatMinutesAsHHMM(times.arrive), depart: formatMinutesAsHHMM(times.depart),
+        arriveMinutes: times.arrive, departMinutes: times.depart,
+        waitMinutes: times.wait, travelMinutesFromPrev: legMinutes, visitMinutes: times.visit,
+        date: dateIso, weekday, closedViolation: times.reason === "EVENING_CLOSED", violationReason: times.reason
+    };
+    return { stop, times: { poiId: poi.id, legMinutes, ...times, returnTime: formatMinutesAsHHMM(times.back) } };
+}
+
 /**
  * Chạy đồng hồ cho đúng một ngày. Order cũng gọi hàm này để biết một thứ tự có bị trúng giờ đóng cửa không.
- * `dayOptions.startMinutes` là giờ xuất phát (đã cộng chặng chuyển tỉnh nếu có). O(m), m là số điểm trong ngày.
+ * `dayOptions.startMinutes` là giờ xuất phát (đã cộng chặng chuyển tỉnh hoặc đổi khách sạn nếu có). O(m), m là số điểm trong ngày.
  */
 export function simulateDay(prevDay, curDay, { weekday, dateIso, paceRule, edgeIndex, options = {} }) {
-    const { transfer, dayOptions } = resolveTransferScheduleOptions(prevDay, curDay, options);
+    const { transfer, dayOptions } = resolveTransferScheduleOptions(prevDay, curDay, edgeIndex, options);
     const run = chooseBestStartSchedule(curDay.stops, curDay.lodging, weekday, dateIso, paceRule, edgeIndex, dayOptions);
     return { run, transfer, dayOptions };
 }
@@ -223,13 +246,16 @@ export function scheduleDays(orderedDays, profile, edges = [], options = {}) {
     const warnings = [];
 
     for (let i = 0; i < normalized.length; i++) {
-        const { day, lodging } = normalized[i];
+        const { day, lodging, evening } = normalized[i];
         const dateIso = dates[i]?.toISOString().slice(0, 10) ?? profile.startDate;
         const weekday = weekdays[i] ?? weekdays[0];
         const { run, transfer } = simulateDay(i > 0 ? normalized[i - 1] : null, normalized[i], { weekday, dateIso, paceRule, edgeIndex, options });
         const built = buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes, transfer);
-        scheduledDays.push(run.scheduled);
-        daysMeta.push(built.summary);
+        const night = evening
+            ? scheduleEvening(evening, lodging, weekday, dateIso, run.scheduled.length > 0 ? run.returnMinutes : 0, profile?.pace, edgeIndex, options)
+            : null;
+        scheduledDays.push(night ? [...run.scheduled, night.stop] : run.scheduled);
+        daysMeta.push(night ? { ...built.summary, evening: night.times } : built.summary);
         warnings.push(...built.warnings);
     }
     return { scheduledDays, meta: { days: daysMeta, warnings } };

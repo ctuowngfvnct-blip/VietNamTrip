@@ -43,8 +43,9 @@ function assertFix1And2Invariants(result, profile, edges, poiById, options = {})
     const effectiveProfile = result.profile ?? profile;
     const paceRule = getPaceRule(effectiveProfile.pace ?? "balanced");
 
+    // Buổi tối (evening) là suất riêng, không tính vào trần số điểm ban ngày.
     // Lỗi #2: trần poisPerDay[1] và effectiveMaxActiveMinutes (bufferRatio)
-    expect(result.plan.activities.every((d) => d.stops.length <= paceRule.poisPerDay[1])).toBe(true);
+    expect(result.plan.activities.every((d) => d.stops.filter((s) => !s.evening).length <= paceRule.poisPerDay[1])).toBe(true);
     const schMeta = scheduleDays(result.orderedDays, effectiveProfile, edges).meta;
     schMeta.days.forEach((dayMeta, dayIdx) => {
         expect(dayMeta.totalSpanMinutes).toBeLessThanOrEqual(dayMeta.effectiveMaxActiveMinutes);
@@ -134,10 +135,10 @@ describe("Regression Fix #1 & #2 across 12 multi-province scenarios", () => {
         });
     }
 
-    it("Case 12: TP.HCM 2 ngày packed ngân sách 4.500.000đ qua planWithRelaxation", () => {
+    it("Case 12: TP.HCM 2 ngày packed ngân sách 5.000.000đ qua planWithRelaxation", () => {
         // Đổi từ Lâm Đồng 2.500.000đ: Select giờ biết tính tiền nên bộ cũ không còn cần nới lỏng.
         const profile = {
-            days: 2, startDate: "2026-12-10", budgetVnd: 4500000,
+            days: 2, startDate: "2026-12-10", budgetVnd: 5000000, // Đổi từ 4.500.000đ: lịch cũ vừa ví chỉ vì chuyến dọn sang khách sạn thứ hai được tính 0 đồng.
             provinceIds: ["ho_chi_minh_city"], groupTypes: ["friends"], headcount: 4,
             interests: ["nature", "culture", "food"], pace: "packed"
         };
