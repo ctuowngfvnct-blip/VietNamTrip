@@ -806,6 +806,39 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "trung_tam_bun_khoang_nong_mui_ne",
+    "name": "Trung tâm Bùn khoáng nóng Mũi Né",
+    "province_id": "lam_dong",
+    "type": "experience",
+    "lat": 10.952737,
+    "lon": 108.21386,
+    "opening_hours": {
+      "mon": "08:00-18:00",
+      "tue": "08:00-18:00",
+      "wed": "08:00-18:00",
+      "thu": "08:00-18:00",
+      "fri": "08:00-18:00",
+      "sat": "08:00-18:00",
+      "sun": "08:00-18:00"
+    },
+    "visit_minutes": {
+      "short": 105,
+      "long": 150
+    },
+    "price_vnd": 300000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "wellness",
+      "spa",
+      "relaxation",
+      "local-food"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.1d0b5855-1a42-472e-ad89-b93b55f22028#17/10.95274/108.21386",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "lang_chai_mui_ne",
     "name": "Làng chài Mũi Né",
     "province_id": "lam_dong",
@@ -864,6 +897,36 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/5139681925",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_hang_chay_tu_hanh_dl",
+    "name": "Nhà hàng Chay Từ Hạnh Đà Lạt",
+    "province_id": "lam_dong",
+    "type": "restaurant",
+    "lat": 11.940654,
+    "lon": 108.422205,
+    "opening_hours": {
+      "mon": "07:00-20:30",
+      "tue": "07:00-20:30",
+      "wed": "07:00-20:30",
+      "thu": "07:00-20:30",
+      "fri": "07:00-20:30",
+      "sat": "07:00-20:30",
+      "sun": "07:00-20:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 80000,
+    "tags": [
+      "indoor",
+      "vegetarian-friendly",
+      "vegan",
+      "healthy-food",
+      "vietnamese-food",
+      "dining"
+    ],
+    "difficulty": null,
+    "source": "https://visitlamdong.vn/vi/digitalmap",
     "last_verified": "2026-12-22"
   },
   {
@@ -952,6 +1015,36 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/2283324650",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bamboo_village_resort_mui_ne",
+    "name": "Bamboo Village Beach Resort & Spa Mũi Né",
+    "province_id": "lam_dong",
+    "type": "lodging",
+    "lat": 10.945858,
+    "lon": 108.198784,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 1850000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "accommodation",
+      "beachfront",
+      "eco-resort",
+      "spa"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.6b709eb0-81a4-40eb-858f-1275dbe6b1f8#17/10.94586/108.19878",
     "last_verified": "2026-12-22"
   },
   {
@@ -2478,6 +2571,33 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "ben_xe_khach_tuyen_quang",
+    "name": "Bến xe khách Tuyên Quang",
+    "province_id": "tuyen_quang",
+    "type": "transport_hub",
+    "lat": 21.8113,
+    "lon": 105.213936,
+    "opening_hours": {
+      "mon": "05:00-22:30",
+      "tue": "05:00-22:30",
+      "wed": "05:00-22:30",
+      "thu": "05:00-22:30",
+      "fri": "05:00-22:30",
+      "sat": "05:00-22:30",
+      "sun": "05:00-22:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.ac60e874-7f55-4128-a9de-924874012adf#17/21.81130/105.21394",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "bun_cha_thao_vinh",
     "name": "Bún Chả Thảo Vinh",
     "province_id": "tuyen_quang",
@@ -3352,35 +3472,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "cau_me_transport_service_cooperative",
-    "name": "Cau Me Transport Service Cooperative",
-    "province_id": "tuyen_quang",
-    "type": "transport_hub",
-    "lat": 22.80119,
-    "lon": 104.980624,
-    "opening_hours": {
-      "mon": "05:00-22:30",
-      "tue": "05:00-22:30",
-      "wed": "05:00-22:30",
-      "thu": "05:00-22:30",
-      "fri": "05:00-22:30",
-      "sat": "05:00-22:30",
-      "sun": "05:00-22:30"
-    },
-    "visit_minutes": null,
-    "price_vnd": 50000,
-    "tags": [
-      "indoor",
-      "outdoor",
-      "transport",
-      "step-free"
-    ],
-    "difficulty": null,
-    "popularity": 0.7,
-    "source": "https://www.openstreetmap.org/node/3326508393",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "thac_ban_gioc_cao_bang",
     "name": "Thác Bản Giốc",
     "province_id": "cao_bang",
@@ -3740,6 +3831,39 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/node/13697786501",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "ho_ban_viet_trung_khanh",
+    "name": "Hồ Bản Viết Trùng Khánh",
+    "province_id": "cao_bang",
+    "type": "attraction",
+    "lat": 22.802022,
+    "lon": 106.600119,
+    "opening_hours": {
+      "mon": "06:30-18:00",
+      "tue": "06:30-18:00",
+      "wed": "06:30-18:00",
+      "thu": "06:30-18:00",
+      "fri": "06:30-18:00",
+      "sat": "06:30-18:00",
+      "sun": "06:30-18:00"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 130
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "lake",
+      "lake-view",
+      "forest",
+      "romantic",
+      "relaxation",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://caobangtourism.com.vn/vi/dia-diem-du-lich/ho-ban-viet-73",
     "last_verified": "2026-12-22"
   },
   {
@@ -4915,6 +5039,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "suoi_nuoc_nong_vang_po_phong_tho",
+    "name": "Suối nước nóng Vàng Pó Phong Thổ",
+    "province_id": "lai_chau",
+    "type": "attraction",
+    "lat": 22.53882,
+    "lon": 103.31702,
+    "opening_hours": {
+      "mon": "07:00-20:00",
+      "tue": "07:00-20:00",
+      "wed": "07:00-20:00",
+      "thu": "07:00-20:00",
+      "fri": "07:00-20:00",
+      "sat": "07:00-20:00",
+      "sun": "07:00-20:00"
+    },
+    "visit_minutes": {
+      "short": 120,
+      "long": 180
+    },
+    "price_vnd": 80000,
+    "tags": [
+      "wellness",
+      "spa",
+      "relaxation",
+      "nature",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://dulich.laichau.gov.vn/vi/blog/details/suoi-nuoc-nong-vang-po-133",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "cao_nguyen_sin_ho_lai_chau",
     "name": "Cao nguyên Sìn Hồ",
     "province_id": "lai_chau",
@@ -5011,6 +5167,64 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/way/705960777",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "khach_san_muong_thanh_lai_chau",
+    "name": "Khách sạn Mường Thanh Lai Châu",
+    "province_id": "lai_chau",
+    "type": "lodging",
+    "lat": 22.396467,
+    "lon": 103.471436,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 950000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "family-friendly",
+      "step-free",
+      "spa"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.360f74ab-666e-4db8-835c-5d7ea60213b7#17/22.39647/103.47144",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "sin_suoi_ho_bungalow_hmong",
+    "name": "Sin Suối Hồ Homestay & Bungalow",
+    "province_id": "lai_chau",
+    "type": "lodging",
+    "lat": 22.479568,
+    "lon": 103.515923,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 300000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "eco-resort",
+      "family-friendly",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.5640d8e5-54fb-491b-971c-8c9622275210#17/22.47957/103.51592",
     "last_verified": "2026-12-22"
   },
   {
@@ -6354,6 +6568,38 @@
     "popularity": 0.66
   },
   {
+    "id": "thung_lung_hoa_bac_ha",
+    "name": "Thung lũng Hoa Bắc Hà",
+    "province_id": "lao_cai",
+    "type": "attraction",
+    "lat": 22.528019,
+    "lon": 104.301018,
+    "opening_hours": {
+      "mon": "07:00-17:30",
+      "tue": "07:00-17:30",
+      "wed": "07:00-17:30",
+      "thu": "07:00-17:30",
+      "fri": "07:00-17:30",
+      "sat": "07:00-17:30",
+      "sun": "07:00-17:30"
+    },
+    "visit_minutes": {
+      "short": 55,
+      "long": 90
+    },
+    "price_vnd": 30000,
+    "tags": [
+      "outdoor",
+      "flower-garden",
+      "photography",
+      "family-friendly",
+      "garden"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.19a683fb-f35f-4859-83a5-ef49bb8d0470#17/22.52802/104.30102",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "den_bao_ha_lao_cai",
     "name": "Đền Bảo Hà (Đền Ông Hoàng Bảy)",
     "province_id": "lao_cai",
@@ -6487,6 +6733,71 @@
     "source": "https://vi.wikipedia.org/wiki/%C4%90%C3%A8o_Khau_Ph%E1%BA%A1",
     "last_verified": "2026-12-22",
     "popularity": 0.73
+  },
+  {
+    "id": "ruong_bac_thang_che_cu_nha",
+    "name": "Ruộng bậc thang Chế Cu Nha",
+    "province_id": "lao_cai",
+    "type": "attraction",
+    "lat": 21.818326,
+    "lon": 104.129005,
+    "opening_hours": {
+      "mon": "06:30-17:30",
+      "tue": "06:30-17:30",
+      "wed": "06:30-17:30",
+      "thu": "06:30-17:30",
+      "fri": "06:30-17:30",
+      "sat": "06:30-17:30",
+      "sun": "06:30-17:30"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 20000,
+    "tags": [
+      "outdoor",
+      "nature",
+      "hiking",
+      "ethnic-culture",
+      "scenic"
+    ],
+    "difficulty": "moderate",
+    "source": "https://explore.overturemaps.org/?feature=places.place.36d80790-4fbf-48ec-9a78-31884014fbb5#17/21.81833/104.12901",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "suoi_khoang_nong_tu_le",
+    "name": "Suối khoáng nóng Tú Lệ (Văn Chấn)",
+    "province_id": "lao_cai",
+    "type": "attraction",
+    "lat": 21.788254,
+    "lon": 104.310928,
+    "opening_hours": {
+      "mon": "07:00-20:00",
+      "tue": "07:00-20:00",
+      "wed": "07:00-20:00",
+      "thu": "07:00-20:00",
+      "fri": "07:00-20:00",
+      "sat": "07:00-20:00",
+      "sun": "07:00-20:00"
+    },
+    "visit_minutes": {
+      "short": 105,
+      "long": 180
+    },
+    "price_vnd": 50000,
+    "tags": [
+      "outdoor",
+      "wellness",
+      "spa",
+      "eco-resort",
+      "relaxation",
+      "mountain"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.47f6e83d-fc46-412f-ada4-4ea56440475c#17/21.78825/104.31093",
+    "last_verified": "2026-12-22"
   },
   {
     "id": "lang_che_ban_pho_bac_ha",
@@ -6643,6 +6954,35 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/8326571318",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "com_lam_ga_nuong_muong_lo",
+    "name": "Nhà hàng Ẩm thực Thái Mường Lò Nghĩa Lộ",
+    "province_id": "lao_cai",
+    "type": "restaurant",
+    "lat": 21.602809,
+    "lon": 104.506264,
+    "opening_hours": {
+      "mon": "07:00-21:30",
+      "tue": "07:00-21:30",
+      "wed": "07:00-21:30",
+      "thu": "07:00-21:30",
+      "fri": "07:00-21:30",
+      "sat": "07:00-21:30",
+      "sun": "07:00-21:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 140000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "grilled-food",
+      "specialty",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.3e63a18c-f41d-4b73-a532-82358bbea086#17/21.60281/104.50626",
     "last_verified": "2026-12-22"
   },
   {
@@ -8061,6 +8401,72 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "lang_nha_san_thai_hai_tn",
+    "name": "Khu bảo tồn Làng nhà sàn dân tộc sinh thái Thái Hải",
+    "province_id": "thai_nguyen",
+    "type": "attraction",
+    "lat": 21.533475,
+    "lon": 105.814453,
+    "opening_hours": {
+      "mon": "07:30-19:00",
+      "tue": "07:30-19:00",
+      "wed": "07:30-19:00",
+      "thu": "07:30-19:00",
+      "fri": "07:30-19:00",
+      "sat": "07:30-19:00",
+      "sun": "07:30-19:00"
+    },
+    "visit_minutes": {
+      "short": 120,
+      "long": 210
+    },
+    "price_vnd": 60000,
+    "tags": [
+      "ethnic-culture",
+      "eco-resort",
+      "wellness",
+      "relaxation",
+      "local-food",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.d352c481-f557-4da3-b068-26a00c828349#17/21.53347/105.81445",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "ho_ghenh_che_thai_nguyen",
+    "name": "Hồ Ghềnh Chè Sông Công",
+    "province_id": "thai_nguyen",
+    "type": "attraction",
+    "lat": 21.513909,
+    "lon": 105.779472,
+    "opening_hours": {
+      "mon": "06:30-18:00",
+      "tue": "06:30-18:00",
+      "wed": "06:30-18:00",
+      "thu": "06:30-18:00",
+      "fri": "06:30-18:00",
+      "sat": "06:30-18:00",
+      "sun": "06:30-18:00"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 20000,
+    "tags": [
+      "lake",
+      "lake-view",
+      "boat-tour",
+      "photography",
+      "pet-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.dd49ec7a-74c1-48b1-ae3a-3a8cda884f22#17/21.51391/105.77947",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "ba_be_lake_view_homestay_tn",
     "name": "Ba Bể Lake View Homestay Bản Pác Ngòi",
     "province_id": "thai_nguyen",
@@ -8086,6 +8492,33 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/7077475586",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "khach_san_bac_kan_center_tn",
+    "name": "Khách sạn Bắc Kạn Center",
+    "province_id": "thai_nguyen",
+    "type": "lodging",
+    "lat": 22.144181,
+    "lon": 105.835068,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 480000,
+    "tags": [
+      "indoor",
+      "family-friendly",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.d1051fb5-4937-4c4f-a228-de36b5bcf9a8#17/22.14418/105.83507",
     "last_verified": "2026-12-22"
   },
   {
@@ -9377,6 +9810,39 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "den_tho_liet_si_chien_truong_dbp",
+    "name": "Đền thờ Liệt sĩ tại Chiến trường Điện Biên Phủ",
+    "province_id": "dien_bien",
+    "type": "attraction",
+    "lat": 21.381339,
+    "lon": 103.017075,
+    "opening_hours": {
+      "mon": "07:00-18:00",
+      "tue": "07:00-18:00",
+      "wed": "07:00-18:00",
+      "thu": "07:00-18:00",
+      "fri": "07:00-18:00",
+      "sat": "07:00-18:00",
+      "sun": "07:00-18:00"
+    },
+    "visit_minutes": {
+      "short": 50,
+      "long": 90
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "spiritual",
+      "temple",
+      "architecture",
+      "heritage",
+      "indoor",
+      "step-free"
+    ],
+    "difficulty": "easy",
+    "source": "https://dulichdienbien.vn/vi/location/_8d6bdecb-6961-48b6-8e38-a08889af1538",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "canh_dong_muong_thanh_db",
     "name": "Cánh đồng Mường Thanh",
     "province_id": "dien_bien",
@@ -9406,6 +9872,38 @@
     ],
     "difficulty": "easy",
     "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BB%93ng_b%E1%BA%B1ng_M%C6%B0%E1%BB%9Dng_Thanh",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "suoi_khoang_nong_hua_pe_db",
+    "name": "Khu du lịch Suối khoáng nóng Hua Pe",
+    "province_id": "dien_bien",
+    "type": "attraction",
+    "lat": 21.392338,
+    "lon": 103.010857,
+    "opening_hours": {
+      "mon": "07:30-19:30",
+      "tue": "07:30-19:30",
+      "wed": "07:30-19:30",
+      "thu": "07:30-19:30",
+      "fri": "07:30-19:30",
+      "sat": "07:30-19:30",
+      "sun": "07:30-19:30"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 70000,
+    "tags": [
+      "wellness",
+      "spa",
+      "eco-resort",
+      "relaxation",
+      "indoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.789340cf-febe-4f01-9b2b-791e8617cb31#17/21.39234/103.01086",
     "last_verified": "2026-12-22"
   },
   {
@@ -9521,6 +10019,87 @@
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/6419214996",
     "last_verified": "2026-12-22"
+  },
+  {
+    "id": "dtbt_binh_minh",
+    "name": "DTBT Bình Minh",
+    "province_id": "dien_bien",
+    "type": "pharmacy",
+    "lat": 21.41819,
+    "lon": 103.041971,
+    "opening_hours": {
+      "mon": "07:00-21:30",
+      "tue": "07:00-21:30",
+      "wed": "07:00-21:30",
+      "thu": "07:00-21:30",
+      "fri": "07:00-21:30",
+      "sat": "07:00-21:30",
+      "sun": "07:00-21:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "healthcare",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://www.openstreetmap.org/node/8482376417",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "fpt_long_chau_vo_nguyen_giap_dien_bien",
+    "name": "Nhà thuốc FPT Long Châu Võ Nguyên Giáp",
+    "province_id": "dien_bien",
+    "type": "pharmacy",
+    "lat": 21.38201,
+    "lon": 103.01591,
+    "opening_hours": {
+      "mon": "07:00-22:00",
+      "tue": "07:00-22:00",
+      "wed": "07:00-22:00",
+      "thu": "07:00-22:00",
+      "fri": "07:00-22:00",
+      "sat": "07:00-22:00",
+      "sun": "07:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "healthcare",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.daa96cb5-fdb6-4e93-806b-933833fa50e4#17/21.38201/103.01591",
+    "last_verified": "2026-12-23"
+  },
+  {
+    "id": "nha_thuoc_so_2_tran_lan_dien_bien",
+    "name": "Nhà thuốc Số 2 Trần Lan",
+    "province_id": "dien_bien",
+    "type": "pharmacy",
+    "lat": 21.393,
+    "lon": 103.0164,
+    "opening_hours": {
+      "mon": "07:00-22:00",
+      "tue": "07:00-22:00",
+      "wed": "07:00-22:00",
+      "thu": "07:00-22:00",
+      "fri": "07:00-22:00",
+      "sat": "07:00-22:00",
+      "sun": "07:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "healthcare",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.1096cc54-633a-49f1-ace4-d8649d4b78b6#17/21.393/103.0164",
+    "last_verified": "2026-12-23"
   },
   {
     "id": "bao_tang_chien_thang_dien_bien_phu",
@@ -10172,60 +10751,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "km98",
-    "name": "Km98",
-    "province_id": "dien_bien",
-    "type": "pharmacy",
-    "lat": 22.014053,
-    "lon": 103.157522,
-    "opening_hours": {
-      "mon": "07:00-22:00",
-      "tue": "07:00-22:00",
-      "wed": "07:00-22:00",
-      "thu": "07:00-22:00",
-      "fri": "07:00-22:00",
-      "sat": "07:00-22:00",
-      "sun": "07:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 50000,
-    "tags": [
-      "indoor",
-      "healthcare",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/8481423917",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "km96",
-    "name": "Km96",
-    "province_id": "dien_bien",
-    "type": "pharmacy",
-    "lat": 22.031338,
-    "lon": 103.159966,
-    "opening_hours": {
-      "mon": "07:00-22:00",
-      "tue": "07:00-22:00",
-      "wed": "07:00-22:00",
-      "thu": "07:00-22:00",
-      "fri": "07:00-22:00",
-      "sat": "07:00-22:00",
-      "sun": "07:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 50000,
-    "tags": [
-      "indoor",
-      "healthcare",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/8481382117",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "sieu_thi_thuy_quy",
     "name": "Siêu thị Thuý Quý",
     "province_id": "dien_bien",
@@ -10681,6 +11206,39 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "bao_tang_tinh_lang_son",
+    "name": "Bảo tàng tỉnh Lạng Sơn",
+    "province_id": "lang_son",
+    "type": "attraction",
+    "lat": 21.844501,
+    "lon": 106.757771,
+    "opening_hours": {
+      "mon": "07:30-17:00",
+      "tue": "07:30-17:00",
+      "wed": "07:30-17:00",
+      "thu": "07:30-17:00",
+      "fri": "07:30-17:00",
+      "sat": "07:30-17:00",
+      "sun": "07:30-17:00"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 120
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "museum",
+      "history",
+      "exhibition",
+      "education",
+      "indoor",
+      "step-free"
+    ],
+    "difficulty": "easy",
+    "source": "https://langsontourism.com.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "khu_sinh_thai_thac_khe_dau_hl",
     "name": "Khu sinh thái Suối khoáng và Thác Khe Dầu Hữu Liên",
     "province_id": "lang_son",
@@ -10714,6 +11272,123 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "nha_hang_vit_quay_huong_nga_ls",
+    "name": "Nhà hàng Vịt Quay Hương Nga Lạng Sơn",
+    "province_id": "lang_son",
+    "type": "restaurant",
+    "lat": 21.85954,
+    "lon": 106.75747,
+    "opening_hours": {
+      "mon": "09:00-22:00",
+      "tue": "09:00-22:00",
+      "wed": "09:00-22:00",
+      "thu": "09:00-22:00",
+      "fri": "09:00-22:00",
+      "sat": "09:00-22:00",
+      "sun": "09:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 180000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "specialty",
+      "grilled-meat",
+      "vietnamese-food",
+      "dining",
+      "group-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://langsontourism.com.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_hang_thao_vien_khau_nhuc_ls",
+    "name": "Nhà hàng Thảo Viên - Khâu Nhục Xứ Lạng",
+    "province_id": "lang_son",
+    "type": "restaurant",
+    "lat": 21.84913,
+    "lon": 106.76757,
+    "opening_hours": {
+      "mon": "09:30-22:00",
+      "tue": "09:30-22:00",
+      "wed": "09:30-22:00",
+      "thu": "09:30-22:00",
+      "fri": "09:30-22:00",
+      "sat": "09:30-22:00",
+      "sun": "09:30-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 190000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "specialty",
+      "vietnamese-food",
+      "dining",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://langsontourism.com.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "rung_xanh_homestay_huu_lien",
+    "name": "Rừng Xanh Homestay Hữu Liên",
+    "province_id": "lang_son",
+    "type": "lodging",
+    "lat": 21.698563,
+    "lon": 106.376801,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 280000,
+    "tags": [
+      "indoor",
+      "hostel",
+      "garden",
+      "family-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://langsontourism.com.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "homestay_quynh_son_bac_son_ls",
+    "name": "Homestay Nhà Sàn Quỳnh Sơn Bắc Sơn",
+    "province_id": "lang_son",
+    "type": "lodging",
+    "lat": 21.905643,
+    "lon": 106.338974,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 260000,
+    "tags": [
+      "indoor",
+      "hostel",
+      "social",
+      "family-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.177e0d57-e8d8-4ef2-bdd9-3b429706f7c5#17/21.90564/106.33897",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "bv_da_khoa_tinh_lang_son",
     "name": "Bệnh viện Đa khoa tỉnh Lạng Sơn",
     "province_id": "lang_son",
@@ -10737,6 +11412,32 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/1219667635",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_thuoc_long_chau_lang_son",
+    "name": "Nhà thuốc Long Châu TP Lạng Sơn",
+    "province_id": "lang_son",
+    "type": "pharmacy",
+    "lat": 21.852802,
+    "lon": 106.757187,
+    "opening_hours": {
+      "mon": "07:00-22:00",
+      "tue": "07:00-22:00",
+      "wed": "07:00-22:00",
+      "thu": "07:00-22:00",
+      "fri": "07:00-22:00",
+      "sat": "07:00-22:00",
+      "sun": "07:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.0d88b60a-bf2a-4212-8f06-386fc38ecc4b#17/21.85280/106.75719",
     "last_verified": "2026-12-22"
   },
   {
@@ -10821,34 +11522,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/12682591169",
-    "last_verified": "2026-12-22"
-  },
-  {
-    "id": "duong_hai",
-    "name": "Dương Hải",
-    "province_id": "lang_son",
-    "type": "restaurant",
-    "lat": 21.859492,
-    "lon": 106.756728,
-    "opening_hours": {
-      "mon": "10:00-22:00",
-      "tue": "10:00-22:00",
-      "wed": "10:00-22:00",
-      "thu": "10:00-22:00",
-      "fri": "10:00-22:00",
-      "sat": "10:00-22:00",
-      "sun": "10:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 110000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/12682623395",
     "last_verified": "2026-12-22"
   },
   {
@@ -11504,37 +12177,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "hava_hostel",
-    "name": "Hava Hostel",
-    "province_id": "lang_son",
-    "type": "lodging",
-    "lat": 21.84395,
-    "lon": 106.760432,
-    "opening_hours": {
-      "mon": "00:00-23:59",
-      "tue": "00:00-23:59",
-      "wed": "00:00-23:59",
-      "thu": "00:00-23:59",
-      "fri": "00:00-23:59",
-      "sat": "00:00-23:59",
-      "sun": "00:00-23:59"
-    },
-    "visit_minutes": null,
-    "price_vnd": 420000,
-    "tags": [
-      "indoor",
-      "accommodation",
-      "hostel",
-      "social",
-      "pet-friendly",
-      "family-friendly",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/14189481901",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "trung_tam_y_te_huyen_loc_binh",
     "name": "Trung tâm Y tế huyện Lộc Bình",
     "province_id": "lang_son",
@@ -11912,6 +12554,40 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "ban_vat_moc_chau_exp",
+    "name": "Bản Vặt Mộc Châu - Văn hóa và Ẩm thực Thái",
+    "province_id": "son_la",
+    "type": "experience",
+    "lat": 20.813658,
+    "lon": 104.604073,
+    "opening_hours": {
+      "mon": "08:00-20:00",
+      "tue": "08:00-20:00",
+      "wed": "08:00-20:00",
+      "thu": "08:00-20:00",
+      "fri": "08:00-20:00",
+      "sat": "08:00-20:00",
+      "sun": "08:00-20:00"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 100000,
+    "tags": [
+      "ethnic-culture",
+      "culture",
+      "local-food",
+      "specialty",
+      "craft",
+      "shopping",
+      "indoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.fb1a1bf1-012c-49f4-94c2-726c9e420222#17/20.81366/104.60407",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "dinh_pha_luong_son_la",
     "name": "Đỉnh Pha Luông",
     "province_id": "son_la",
@@ -11976,6 +12652,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "chua_chien_vien_moc_chau",
+    "name": "Chùa Chiền Viện (Chùa Vặt Hồng Mộc Châu)",
+    "province_id": "son_la",
+    "type": "attraction",
+    "lat": 20.820593,
+    "lon": 104.59935,
+    "opening_hours": {
+      "mon": "06:00-18:00",
+      "tue": "06:00-18:00",
+      "wed": "06:00-18:00",
+      "thu": "06:00-18:00",
+      "fri": "06:00-18:00",
+      "sat": "06:00-18:00",
+      "sun": "06:00-18:00"
+    },
+    "visit_minutes": {
+      "short": 45,
+      "long": 75
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "spiritual",
+      "pagoda",
+      "heritage",
+      "quiet",
+      "indoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.69d3be50-95b9-4da0-8c96-9052aba67278#17/20.82059/104.59935",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "nong_trai_dau_tay_chimi_moc_chau",
     "name": "Nông trại dâu tây và đặc sản Chimi Farm Mộc Châu",
     "province_id": "son_la",
@@ -12009,6 +12717,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "suoi_khoang_nong_ban_mong_sl",
+    "name": "Suối khoáng nóng Bản Mòng TP Sơn La",
+    "province_id": "son_la",
+    "type": "attraction",
+    "lat": 21.290217,
+    "lon": 103.900749,
+    "opening_hours": {
+      "mon": "07:30-20:00",
+      "tue": "07:30-20:00",
+      "wed": "07:30-20:00",
+      "thu": "07:30-20:00",
+      "fri": "07:30-20:00",
+      "sat": "07:30-20:00",
+      "sun": "07:30-20:00"
+    },
+    "visit_minutes": {
+      "short": 120,
+      "long": 180
+    },
+    "price_vnd": 90000,
+    "tags": [
+      "wellness",
+      "spa",
+      "relaxation",
+      "indoor",
+      "step-free"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.585e24f5-341d-450e-a6b4-018a9fa60f38#17/21.29022/103.90075",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "nha_hang_be_chao_64_moc_chau",
     "name": "Nhà hàng Bê Chao 64 Mộc Châu",
     "province_id": "son_la",
@@ -12036,6 +12776,64 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/4416006294",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_hang_ca_hoi_vuon_dao_mc",
+    "name": "Nhà hàng Cá Hồi Vườn Đào Mộc Châu",
+    "province_id": "son_la",
+    "type": "restaurant",
+    "lat": 20.816779,
+    "lon": 104.684769,
+    "opening_hours": {
+      "mon": "09:30-22:00",
+      "tue": "09:30-22:00",
+      "wed": "09:30-22:00",
+      "thu": "09:30-22:00",
+      "fri": "09:30-22:00",
+      "sat": "09:30-22:00",
+      "sun": "09:30-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 240000,
+    "tags": [
+      "indoor",
+      "seafood",
+      "specialty",
+      "hotpot",
+      "dining",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.eb4b7139-6b89-47e6-aeb3-9d53f03154af#17/20.81678/104.68477",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bo_house_homestay_moc_chau",
+    "name": "Bơ House Homestay Mộc Châu",
+    "province_id": "son_la",
+    "type": "lodging",
+    "lat": 20.837568,
+    "lon": 104.681961,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 280000,
+    "tags": [
+      "indoor",
+      "hostel",
+      "social",
+      "garden"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.900c2d68-9b9f-496f-92c1-46fc34ead926#17/20.83757/104.68196",
     "last_verified": "2026-12-22"
   },
   {
@@ -12068,6 +12866,33 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "ta_xua_clouds_homestay_sl",
+    "name": "Tà Xùa Clouds Homestay Bắc Yên",
+    "province_id": "son_la",
+    "type": "lodging",
+    "lat": 21.279657,
+    "lon": 104.428131,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 450000,
+    "tags": [
+      "indoor",
+      "eco-resort",
+      "family-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.0977e2bf-5d90-4c5b-847e-99181bd124a4#17/21.27966/104.42813",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "bv_da_khoa_moc_chau_sl",
     "name": "Bệnh viện Đa khoa Mộc Châu",
     "province_id": "son_la",
@@ -12091,6 +12916,32 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/1125854001",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_thuoc_long_chau_son_la",
+    "name": "Nhà thuốc Long Châu TP Sơn La",
+    "province_id": "son_la",
+    "type": "pharmacy",
+    "lat": 21.336084,
+    "lon": 103.910515,
+    "opening_hours": {
+      "mon": "07:00-22:00",
+      "tue": "07:00-22:00",
+      "wed": "07:00-22:00",
+      "thu": "07:00-22:00",
+      "fri": "07:00-22:00",
+      "sat": "07:00-22:00",
+      "sun": "07:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.f0235fb1-de8e-44fc-b8bc-3bcb68ba0950#17/21.33608/103.91051",
     "last_verified": "2026-12-22"
   },
   {
@@ -12804,34 +13655,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "truc_linh_bungalow",
-    "name": "Truc Linh Bungalow",
-    "province_id": "son_la",
-    "type": "lodging",
-    "lat": 20.840129,
-    "lon": 104.671077,
-    "opening_hours": {
-      "mon": "00:00-23:59",
-      "tue": "00:00-23:59",
-      "wed": "00:00-23:59",
-      "thu": "00:00-23:59",
-      "fri": "00:00-23:59",
-      "sat": "00:00-23:59",
-      "sun": "00:00-23:59"
-    },
-    "visit_minutes": null,
-    "price_vnd": 420000,
-    "tags": [
-      "indoor",
-      "accommodation",
-      "family-friendly",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/6556801106",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "benh_vien_da_khoa_khu_vuc_phu_yen",
     "name": "Bệnh viện Đa khoa khu vực Phù Yên",
     "province_id": "son_la",
@@ -13376,6 +14199,39 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "doi_che_long_coc_phu_tho",
+    "name": "Đồi chè Long Cốc Tân Sơn",
+    "province_id": "phu_tho",
+    "type": "attraction",
+    "lat": 21.127648,
+    "lon": 105.0746,
+    "opening_hours": {
+      "mon": "06:00-18:30",
+      "tue": "06:00-18:30",
+      "wed": "06:00-18:30",
+      "thu": "06:00-18:30",
+      "fri": "06:00-18:30",
+      "sat": "06:00-18:30",
+      "sun": "06:00-18:30"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 120
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "garden",
+      "nature",
+      "photography",
+      "scenic",
+      "outdoor",
+      "pet-friendly"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.90d096e7-ee0c-422b-ab34-cf2681e9c97c#17/21.12765/105.07460",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "hang_chieu_mai_chau",
     "name": "Hang Chiều Mai Châu",
     "province_id": "phu_tho",
@@ -13408,6 +14264,123 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "nha_hang_chay_lien_hoa_viet_tri",
+    "name": "Nhà hàng Chay Liên Hoa Việt Trì",
+    "province_id": "phu_tho",
+    "type": "restaurant",
+    "lat": 21.307561,
+    "lon": 105.405403,
+    "opening_hours": {
+      "mon": "06:30-21:00",
+      "tue": "06:30-21:00",
+      "wed": "06:30-21:00",
+      "thu": "06:30-21:00",
+      "fri": "06:30-21:00",
+      "sat": "06:30-21:00",
+      "sun": "06:30-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 75000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "vietnamese-food",
+      "dining",
+      "vegetarian-friendly",
+      "healthy-food"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.188b0a46-dff7-4059-b136-586080365940#17/21.30756/105.40540",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bun_cha_pho_sang_mai_chau",
+    "name": "Quán Bún Chả & Phở Sáng Thị trấn Mai Châu",
+    "province_id": "phu_tho",
+    "type": "restaurant",
+    "lat": 20.656828,
+    "lon": 105.080956,
+    "opening_hours": {
+      "mon": "06:00-20:30",
+      "tue": "06:00-20:30",
+      "wed": "06:00-20:30",
+      "thu": "06:00-20:30",
+      "fri": "06:00-20:30",
+      "sat": "06:00-20:30",
+      "sun": "06:00-20:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 45000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "vietnamese-food",
+      "dining",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.65ca200c-ac7a-4580-aab3-b9366a62ef05#17/20.65683/105.08096",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "khach_san_muong_thanh_phu_tho",
+    "name": "Khách sạn Mường Thanh Luxury Phú Thọ",
+    "province_id": "phu_tho",
+    "type": "lodging",
+    "lat": 21.314034,
+    "lon": 105.392769,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 1100000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "family-friendly",
+      "step-free",
+      "spa"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.af30868c-b9bf-4cf9-b204-83a38658ac8e#17/21.31403/105.39277",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "venus_hotel_tam_dao",
+    "name": "Khách sạn Venus Tam Đảo",
+    "province_id": "phu_tho",
+    "type": "lodging",
+    "lat": 21.453959,
+    "lon": 105.64225,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 1450000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "family-friendly",
+      "step-free",
+      "spa"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.a229df93-593a-4b87-835d-d7826668dbf5#17/21.45396/105.64225",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "trung_tam_y_te_mai_chau_phu_tho",
     "name": "Trung tâm Y tế huyện Mai Châu",
     "province_id": "phu_tho",
@@ -13433,6 +14406,33 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/1220485460",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_thuoc_long_chau_viet_tri",
+    "name": "Nhà thuốc Long Châu Việt Trì Phú Thọ",
+    "province_id": "phu_tho",
+    "type": "pharmacy",
+    "lat": 21.319761,
+    "lon": 105.386703,
+    "opening_hours": {
+      "mon": "07:00-22:00",
+      "tue": "07:00-22:00",
+      "wed": "07:00-22:00",
+      "thu": "07:00-22:00",
+      "fri": "07:00-22:00",
+      "sat": "07:00-22:00",
+      "sun": "07:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "healthcare",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.a280721a-02b8-4fee-b94c-bbeac292264c#17/21.31976/105.38670",
     "last_verified": "2026-12-22"
   },
   {
@@ -14169,37 +15169,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "cao_cuong_vua_tho_viet_tri",
-    "name": "Cao Cường - Vua thỏ Việt Trì",
-    "province_id": "phu_tho",
-    "type": "restaurant",
-    "lat": 21.309322,
-    "lon": 105.385933,
-    "opening_hours": {
-      "mon": "09:00-20:00",
-      "tue": "09:00-20:00",
-      "wed": "09:00-20:00",
-      "thu": "09:00-20:00",
-      "fri": "09:00-20:00",
-      "sat": "09:00-20:00",
-      "sun": "09:00-20:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 120000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining",
-      "family-dining",
-      "group-friendly"
-    ],
-    "difficulty": null,
-    "popularity": 0.67,
-    "source": "https://www.openstreetmap.org/node/11662128969",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "ha_thi_trang_homestay_15",
     "name": "Ha Thi Trang Homestay 15",
     "province_id": "phu_tho",
@@ -14228,34 +15197,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/12345081488",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "hai_anh",
-    "name": "Hai Anh",
-    "province_id": "phu_tho",
-    "type": "lodging",
-    "lat": 20.753876,
-    "lon": 105.514051,
-    "opening_hours": {
-      "mon": "00:00-23:59",
-      "tue": "00:00-23:59",
-      "wed": "00:00-23:59",
-      "thu": "00:00-23:59",
-      "fri": "00:00-23:59",
-      "sat": "00:00-23:59",
-      "sun": "00:00-23:59"
-    },
-    "visit_minutes": null,
-    "price_vnd": 420000,
-    "tags": [
-      "indoor",
-      "accommodation",
-      "family-friendly",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/5544758723",
     "last_verified": "2026-12-04"
   },
   {
@@ -16679,6 +17620,39 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "lang_ngoc_trai_tung_sau_ha_long",
+    "name": "Làng nuôi cấy ngọc trai Tùng Sâu",
+    "province_id": "quang_ninh",
+    "type": "experience",
+    "lat": 20.844131,
+    "lon": 107.09447,
+    "opening_hours": {
+      "mon": "08:00-17:00",
+      "tue": "08:00-17:00",
+      "wed": "08:00-17:00",
+      "thu": "08:00-17:00",
+      "fri": "08:00-17:00",
+      "sat": "08:00-17:00",
+      "sun": "08:00-17:00"
+    },
+    "visit_minutes": {
+      "short": 60,
+      "long": 105
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "craft",
+      "shopping",
+      "education",
+      "bay",
+      "indoor",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://www.openstreetmap.org/node/13687940701",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "pho_am_thuc_gieng_don_ha_long",
     "name": "Phố ẩm thực Giếng Đồn Hòn Gai",
     "province_id": "quang_ninh",
@@ -16737,6 +17711,62 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/12998514201",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "khach_san_van_don_quang_ninh",
+    "name": "Khách sạn Diamond Vân Đồn",
+    "province_id": "quang_ninh",
+    "type": "lodging",
+    "lat": 21.049306,
+    "lon": 107.400917,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 550000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "family-friendly",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.de05b4b7-6d61-4519-b04e-070dee69cd3b#17/21.04931/107.40092",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "homestay_coto_village",
+    "name": "Coto Village Homestay Đảo Cô Tô",
+    "province_id": "quang_ninh",
+    "type": "lodging",
+    "lat": 20.991144,
+    "lon": 107.775963,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 300000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "beachfront",
+      "family-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.89be03fc-e9ad-4842-8e7a-dd5761edd07f#17/20.99114/107.77596",
     "last_verified": "2026-12-22"
   },
   {
@@ -17463,37 +18493,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/1526046781",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "banana_and_rose_homestay",
-    "name": "Banana and Rose Homestay",
-    "province_id": "quang_ninh",
-    "type": "lodging",
-    "lat": 20.932208,
-    "lon": 106.994876,
-    "opening_hours": {
-      "mon": "00:00-23:59",
-      "tue": "00:00-23:59",
-      "wed": "00:00-23:59",
-      "thu": "00:00-23:59",
-      "fri": "00:00-23:59",
-      "sat": "00:00-23:59",
-      "sun": "00:00-23:59"
-    },
-    "visit_minutes": null,
-    "price_vnd": 420000,
-    "tags": [
-      "indoor",
-      "accommodation",
-      "hostel",
-      "social",
-      "pet-friendly",
-      "family-friendly",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/5374431321",
     "last_verified": "2026-12-04"
   },
   {
@@ -18540,6 +19539,39 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "tan_da_spa_resort_ba_vi",
+    "name": "Suối khoáng nóng Tản Đà Spa Resort",
+    "province_id": "ha_noi",
+    "type": "experience",
+    "lat": 21.099259,
+    "lon": 105.420448,
+    "opening_hours": {
+      "mon": "08:00-19:00",
+      "tue": "08:00-19:00",
+      "wed": "08:00-19:00",
+      "thu": "08:00-19:00",
+      "fri": "08:00-19:00",
+      "sat": "08:00-19:00",
+      "sun": "08:00-19:00"
+    },
+    "visit_minutes": {
+      "short": 150,
+      "long": 240
+    },
+    "price_vnd": 250000,
+    "tags": [
+      "wellness",
+      "spa",
+      "eco-resort",
+      "relaxation",
+      "indoor",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.fff60b3c-40e3-4719-a625-c49fd5350e06#17/21.09926/105.42045",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "sen_tai_thu_cham_soc_suc_khoe",
     "name": "Chăm sóc sức khỏe Y học cổ truyền Sen Tài Thu",
     "province_id": "ha_noi",
@@ -18741,6 +19773,34 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/4806919623",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "hanoi_old_quarter_hostel",
+    "name": "Hanoi Old Quarter Hostel",
+    "province_id": "ha_noi",
+    "type": "lodging",
+    "lat": 21.03561,
+    "lon": 105.853409,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 250000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "hostel",
+      "social"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.d0d37269-1ca0-45be-b998-724fe823e233#17/21.03561/105.85341",
     "last_verified": "2026-12-22"
   },
   {
@@ -20136,6 +21196,64 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "banh_da_cua_ba_cu_hai_phong",
+    "name": "Bánh Đa Cua Bà Cụ Cầu Đất",
+    "province_id": "hai_phong",
+    "type": "restaurant",
+    "lat": 20.852664,
+    "lon": 106.685478,
+    "opening_hours": {
+      "mon": "06:30-21:00",
+      "tue": "06:30-21:00",
+      "wed": "06:30-21:00",
+      "thu": "06:30-21:00",
+      "fri": "06:30-21:00",
+      "sat": "06:30-21:00",
+      "sun": "06:30-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "seafood",
+      "local-food",
+      "specialty"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.554c6b61-f944-41a2-9f68-fe4c3d0d567b#17/20.85266/106.68548",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "lau_cua_dong_minh_quynh_hai_phong",
+    "name": "Lẩu Cua Đồng Minh Quỳnh Hải Phòng",
+    "province_id": "hai_phong",
+    "type": "restaurant",
+    "lat": 20.835133,
+    "lon": 106.701378,
+    "opening_hours": {
+      "mon": "10:00-22:00",
+      "tue": "10:00-22:00",
+      "wed": "10:00-22:00",
+      "thu": "10:00-22:00",
+      "fri": "10:00-22:00",
+      "sat": "10:00-22:00",
+      "sun": "10:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 220000,
+    "tags": [
+      "seafood",
+      "local-food",
+      "hotpot",
+      "specialty",
+      "group-friendly",
+      "indoor"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.cc8ca94d-5898-4502-86ed-102bddb49747#17/20.83513/106.70138",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "cat_ba_central_hostel",
     "name": "Cat Ba Central Hostel",
     "province_id": "hai_phong",
@@ -20652,39 +21770,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/13385805801",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "hungsen_homestsay_restaurant",
-    "name": "Hungsen_Homestsay & Restaurant",
-    "province_id": "hai_phong",
-    "type": "restaurant",
-    "lat": 20.732972,
-    "lon": 107.045826,
-    "opening_hours": {
-      "mon": "00:00-23:59",
-      "tue": "00:00-23:59",
-      "wed": "00:00-23:59",
-      "thu": "00:00-23:59",
-      "fri": "00:00-23:59",
-      "sat": "00:00-23:59",
-      "sun": "00:00-23:59"
-    },
-    "visit_minutes": null,
-    "price_vnd": 120000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining",
-      "vegetarian-friendly",
-      "healthy-food",
-      "family-dining",
-      "group-friendly"
-    ],
-    "difficulty": null,
-    "popularity": 0.67,
-    "source": "https://www.openstreetmap.org/node/13831192201",
     "last_verified": "2026-12-04"
   },
   {
@@ -21392,6 +22477,70 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "lang_nghe_huong_cao_thon_hung_yen",
+    "name": "Làng nghề Làm Hương Xạ Cao Thôn Hưng Yên",
+    "province_id": "hung_yen",
+    "type": "experience",
+    "lat": 20.693722,
+    "lon": 106.059491,
+    "opening_hours": {
+      "mon": "07:30-17:30",
+      "tue": "07:30-17:30",
+      "wed": "07:30-17:30",
+      "thu": "07:30-17:30",
+      "fri": "07:30-17:30",
+      "sat": "07:30-17:30",
+      "sun": "07:30-17:30"
+    },
+    "visit_minutes": {
+      "short": 65,
+      "long": 110
+    },
+    "price_vnd": 30000,
+    "tags": [
+      "craft",
+      "culture",
+      "shopping",
+      "photography",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://dulich.hungyen.gov.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "vuon_nhan_long_pho_hien_hung_yen",
+    "name": "Vườn nhãn lồng Hưng Yên",
+    "province_id": "hung_yen",
+    "type": "experience",
+    "lat": 20.635717,
+    "lon": 106.070923,
+    "opening_hours": {
+      "mon": "07:30-17:30",
+      "tue": "07:30-17:30",
+      "wed": "07:30-17:30",
+      "thu": "07:30-17:30",
+      "fri": "07:30-17:30",
+      "sat": "07:30-17:30",
+      "sun": "07:30-17:30"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 120
+    },
+    "price_vnd": 50000,
+    "tags": [
+      "garden",
+      "local-food",
+      "specialty",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.f9e9c53e-79d3-4c80-a190-796824bcb4ed#17/20.63572/106.07092",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "chua_nom_lang_co_nom_hung_yen",
     "name": "Chùa Nôm & Làng cổ Nôm Văn Lâm",
     "province_id": "hung_yen",
@@ -21491,6 +22640,133 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "lang_nghe_cham_bac_dong_xam_thai_binh",
+    "name": "Trải nghiệm Làng nghề Chạm Bạc Đồng Xâm Thái Bình",
+    "province_id": "hung_yen",
+    "type": "experience",
+    "lat": 20.459283,
+    "lon": 106.463828,
+    "opening_hours": {
+      "mon": "08:00-17:30",
+      "tue": "08:00-17:30",
+      "wed": "08:00-17:30",
+      "thu": "08:00-17:30",
+      "fri": "08:00-17:30",
+      "sat": "08:00-17:30",
+      "sun": "08:00-17:30"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 120
+    },
+    "price_vnd": 60000,
+    "tags": [
+      "craft",
+      "heritage",
+      "shopping",
+      "education",
+      "indoor",
+      "step-free"
+    ],
+    "difficulty": "easy",
+    "source": "https://dulich.hungyen.gov.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "trai_nghiem_roi_nuoc_nguyen_xa_thai_binh",
+    "name": "Thưởng thức Múa Rối Nước Truyền thống Làng Nguyên Xá",
+    "province_id": "hung_yen",
+    "type": "experience",
+    "lat": 20.544631,
+    "lon": 106.366358,
+    "opening_hours": {
+      "mon": "08:00-17:30",
+      "tue": "08:00-17:30",
+      "wed": "08:00-17:30",
+      "thu": "08:00-17:30",
+      "fri": "08:00-17:30",
+      "sat": "08:00-17:30",
+      "sun": "08:00-17:30"
+    },
+    "visit_minutes": {
+      "short": 65,
+      "long": 110
+    },
+    "price_vnd": 90000,
+    "tags": [
+      "culture",
+      "entertainment",
+      "family-friendly",
+      "indoor",
+      "step-free"
+    ],
+    "difficulty": "easy",
+    "source": "https://dulich.hungyen.gov.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bun_thang_luon_pho_hien_hung_yen",
+    "name": "Quán Bún Thang Lươn & Phở Gà Phố Hiến",
+    "province_id": "hung_yen",
+    "type": "restaurant",
+    "lat": 20.650291,
+    "lon": 106.056252,
+    "opening_hours": {
+      "mon": "06:00-21:00",
+      "tue": "06:00-21:00",
+      "wed": "06:00-21:00",
+      "thu": "06:00-21:00",
+      "fri": "06:00-21:00",
+      "sat": "06:00-21:00",
+      "sun": "06:00-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 60000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "vietnamese-food",
+      "specialty",
+      "dining",
+      "family-dining",
+      "seafood"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.2b049438-3e1a-4ccd-b4d8-d6e17426a084#17/20.65029/106.05625",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bun_ca_quynh_coi_thai_binh",
+    "name": "Quán Canh Cá Quỳnh Côi TP Thái Bình",
+    "province_id": "hung_yen",
+    "type": "restaurant",
+    "lat": 20.438799,
+    "lon": 106.331146,
+    "opening_hours": {
+      "mon": "06:00-21:00",
+      "tue": "06:00-21:00",
+      "wed": "06:00-21:00",
+      "thu": "06:00-21:00",
+      "fri": "06:00-21:00",
+      "sat": "06:00-21:00",
+      "sun": "06:00-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 45000,
+    "tags": [
+      "indoor",
+      "seafood",
+      "local-food",
+      "vietnamese-food",
+      "specialty",
+      "dining",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.940c9bee-2e51-4fb5-b354-25f58e8fb990#17/20.43880/106.33115",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "benh_vien_da_khoa_tinh_hung_yen",
     "name": "Bệnh viện Đa khoa tỉnh Hưng Yên",
     "province_id": "hung_yen",
@@ -21516,34 +22792,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/974940956",
-    "last_verified": "2026-12-22"
-  },
-  {
-    "id": "loi_song_moi",
-    "name": "Loi Song Moi",
-    "province_id": "hung_yen",
-    "type": "restaurant",
-    "lat": 20.439131,
-    "lon": 106.331134,
-    "opening_hours": {
-      "mon": "10:00-22:00",
-      "tue": "10:00-22:00",
-      "wed": "10:00-22:00",
-      "thu": "10:00-22:00",
-      "fri": "10:00-22:00",
-      "sat": "10:00-22:00",
-      "sun": "10:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 110000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/6396200385",
     "last_verified": "2026-12-22"
   },
   {
@@ -22771,6 +24019,38 @@
     "difficulty": "easy",
     "popularity": 0.63,
     "source": "https://vi.wikipedia.org/wiki/%C4%90%E1%BB%99ng_Thi%C3%AAn_H%C3%A0",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bai_bien_thinh_long_hai_hau",
+    "name": "Bãi biển Thịnh Long",
+    "province_id": "ninh_binh",
+    "type": "attraction",
+    "lat": 20.027063,
+    "lon": 106.221565,
+    "opening_hours": {
+      "mon": "05:30-19:30",
+      "tue": "05:30-19:30",
+      "wed": "05:30-19:30",
+      "thu": "05:30-19:30",
+      "fri": "05:30-19:30",
+      "sat": "05:30-19:30",
+      "sun": "05:30-19:30"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "beach",
+      "swimming",
+      "beachfront",
+      "outdoor",
+      "pet-friendly"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.dc16e89c-6470-4be8-89aa-5b98adfdd558#17/20.02706/106.22157",
     "last_verified": "2026-12-22"
   },
   {
@@ -24330,6 +25610,40 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "bai_bien_hai_tien_hoang_hoa",
+    "name": "Bãi biển Hải Tiến Hoằng Hóa",
+    "province_id": "thanh_hoa",
+    "type": "attraction",
+    "lat": 19.845725,
+    "lon": 105.936081,
+    "opening_hours": {
+      "mon": "05:30-20:00",
+      "tue": "05:30-20:00",
+      "wed": "05:30-20:00",
+      "thu": "05:30-20:00",
+      "fri": "05:30-20:00",
+      "sat": "05:30-20:00",
+      "sun": "05:30-20:00"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 180
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "beach",
+      "swimming",
+      "quiet",
+      "relaxation",
+      "wellness",
+      "outdoor",
+      "pet-friendly"
+    ],
+    "difficulty": "easy",
+    "source": "https://visitthanhhoa.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "bai_bien_quang_cu_sam_son",
     "name": "Bãi biển Quảng Cư & Cửa Lạch Hới Sầm Sơn",
     "province_id": "thanh_hoa",
@@ -24360,6 +25674,38 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/node/8112016638",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "cong_vien_nuoc_sun_world_sam_son",
+    "name": "Công viên Nước Sun World Sầm Sơn",
+    "province_id": "thanh_hoa",
+    "type": "attraction",
+    "lat": 19.757342,
+    "lon": 105.88488,
+    "opening_hours": {
+      "mon": "08:30-18:30",
+      "tue": "08:30-18:30",
+      "wed": "08:30-18:30",
+      "thu": "08:30-18:30",
+      "fri": "08:30-18:30",
+      "sat": "08:30-18:30",
+      "sun": "08:30-18:30"
+    },
+    "visit_minutes": {
+      "short": 180,
+      "long": 240
+    },
+    "price_vnd": 350000,
+    "tags": [
+      "water-park",
+      "amusement-park",
+      "recreation",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.a38bf0d7-1d4b-4db1-9a41-c08225a1fa18#17/19.75734/105.88488",
     "last_verified": "2026-12-22"
   },
   {
@@ -24424,6 +25770,129 @@
     ],
     "difficulty": "moderate",
     "source": "https://www.openstreetmap.org/node/11990107404",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "thien_vien_truc_lam_ham_rong",
+    "name": "Thiền viện Trúc Lâm Hàm Rồng Thanh Hóa",
+    "province_id": "thanh_hoa",
+    "type": "attraction",
+    "lat": 19.842535,
+    "lon": 105.787109,
+    "opening_hours": {
+      "mon": "06:30-18:00",
+      "tue": "06:30-18:00",
+      "wed": "06:30-18:00",
+      "thu": "06:30-18:00",
+      "fri": "06:30-18:00",
+      "sat": "06:30-18:00",
+      "sun": "06:30-18:00"
+    },
+    "visit_minutes": {
+      "short": 50,
+      "long": 90
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "pagoda",
+      "spiritual",
+      "viewpoint",
+      "quiet",
+      "indoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.a1353594-5af9-4d7b-bf6c-9f19c5b06157#17/19.84254/105.78711",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "lang_co_dong_son_thanh_hoa",
+    "name": "Làng cổ Đông Sơn & Không gian Văn hóa Đông Sơn",
+    "province_id": "thanh_hoa",
+    "type": "experience",
+    "lat": 19.850866,
+    "lon": 105.783114,
+    "opening_hours": {
+      "mon": "07:00-18:00",
+      "tue": "07:00-18:00",
+      "wed": "07:00-18:00",
+      "thu": "07:00-18:00",
+      "fri": "07:00-18:00",
+      "sat": "07:00-18:00",
+      "sun": "07:00-18:00"
+    },
+    "visit_minutes": {
+      "short": 65,
+      "long": 120
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "heritage",
+      "walking-tour",
+      "local-food",
+      "photography",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://visitthanhhoa.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "hai_san_tuan_nam_sam_son",
+    "name": "Nhà hàng Hải Sản Tuấn Năm Bãi Biển Sầm Sơn",
+    "province_id": "thanh_hoa",
+    "type": "restaurant",
+    "lat": 19.758222,
+    "lon": 105.913868,
+    "opening_hours": {
+      "mon": "09:30-22:30",
+      "tue": "09:30-22:30",
+      "wed": "09:30-22:30",
+      "thu": "09:30-22:30",
+      "fri": "09:30-22:30",
+      "sat": "09:30-22:30",
+      "sun": "09:30-22:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 230000,
+    "tags": [
+      "indoor",
+      "seafood",
+      "local-food",
+      "vietnamese-food",
+      "dining",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://visitthanhhoa.vn/vi/digitalmap",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_nghi_lam_son_tp_thanh_hoa",
+    "name": "Khách sạn Bình Dân Lam Sơn TP Thanh Hóa",
+    "province_id": "thanh_hoa",
+    "type": "lodging",
+    "lat": 19.801583,
+    "lon": 105.776529,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 270000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "hostel",
+      "family-friendly",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://visitthanhhoa.vn/vi/digitalmap",
     "last_verified": "2026-12-22"
   },
   {
@@ -25721,6 +27190,71 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "bai_bien_quynh_quynh_luu",
+    "name": "Bãi biển Quỳnh",
+    "province_id": "nghe_an",
+    "type": "attraction",
+    "lat": 19.165277,
+    "lon": 105.732513,
+    "opening_hours": {
+      "mon": "05:30-19:30",
+      "tue": "05:30-19:30",
+      "wed": "05:30-19:30",
+      "thu": "05:30-19:30",
+      "fri": "05:30-19:30",
+      "sat": "05:30-19:30",
+      "sun": "05:30-19:30"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 150
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "beach",
+      "swimming",
+      "quiet",
+      "outdoor",
+      "pet-friendly"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.e95219c6-ca9a-4cce-8516-925b47b7019a#17/19.16528/105.73251",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bai_bien_bai_lu_nghi_loc",
+    "name": "Bãi biển Bãi Lữ",
+    "province_id": "nghe_an",
+    "type": "attraction",
+    "lat": 18.882207,
+    "lon": 105.665596,
+    "opening_hours": {
+      "mon": "06:00-19:00",
+      "tue": "06:00-19:00",
+      "wed": "06:00-19:00",
+      "thu": "06:00-19:00",
+      "fri": "06:00-19:00",
+      "sat": "06:00-19:00",
+      "sun": "06:00-19:00"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 135
+    },
+    "price_vnd": 20000,
+    "tags": [
+      "beach",
+      "beachfront",
+      "mountain",
+      "scenic",
+      "photography",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.66f3d7cc-2e00-4d98-a0f8-ea508b1fb2fb#17/18.88221/105.66560",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "khu_sinh_thai_muong_thanh_dien_lam",
     "name": "Khu sinh thái Mường Thanh Diễn Lâm",
     "province_id": "nghe_an",
@@ -25815,6 +27349,151 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/way/184883569",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "canh_dong_hoa_huong_duong_nghia_dan",
+    "name": "Cánh đồng hoa hướng dương Nghĩa Đàn",
+    "province_id": "nghe_an",
+    "type": "experience",
+    "lat": 19.41445,
+    "lon": 105.44365,
+    "opening_hours": {
+      "mon": "06:00-18:00",
+      "tue": "06:00-18:00",
+      "wed": "06:00-18:00",
+      "thu": "06:00-18:00",
+      "fri": "06:00-18:00",
+      "sat": "06:00-18:00",
+      "sun": "06:00-18:00"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 120
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "flower-garden",
+      "photography",
+      "nature",
+      "scenic",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://baonghean.vn/en/print/10089068.html",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "chao_luon_ba_lieu_vinh",
+    "name": "Cháo Lươn Bà Liễu TP Vinh",
+    "province_id": "nghe_an",
+    "type": "restaurant",
+    "lat": 18.699162,
+    "lon": 105.675423,
+    "opening_hours": {
+      "mon": "06:00-20:30",
+      "tue": "06:00-20:30",
+      "wed": "06:00-20:30",
+      "thu": "06:00-20:30",
+      "fri": "06:00-20:30",
+      "sat": "06:00-20:30",
+      "sun": "06:00-20:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 45000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "specialty",
+      "vietnamese-food",
+      "seafood"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.7de307b9-497f-4936-aa8c-c67fd271ca74#17/18.69916/105.67542",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "hai_san_thuy_hieu_cua_lo",
+    "name": "Nhà hàng Hải sản Thúy Hiếu Cửa Lò",
+    "province_id": "nghe_an",
+    "type": "restaurant",
+    "lat": 18.806312,
+    "lon": 105.724625,
+    "opening_hours": {
+      "mon": "09:30-22:00",
+      "tue": "09:30-22:00",
+      "wed": "09:30-22:00",
+      "thu": "09:30-22:00",
+      "fri": "09:30-22:00",
+      "sat": "09:30-22:00",
+      "sun": "09:30-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 280000,
+    "tags": [
+      "seafood",
+      "vietnamese-food",
+      "group-friendly",
+      "indoor"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.995b957f-66cb-4cd3-9b5e-4def61811c61#17/18.80631/105.72462",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_nghi_binh_minh_cua_lo",
+    "name": "Khách sạn Bình Minh Cửa Lò",
+    "province_id": "nghe_an",
+    "type": "lodging",
+    "lat": 18.806228,
+    "lon": 105.722603,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 260000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "beachfront",
+      "family-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.01b90daf-c931-43ef-9fb7-c792e01cc098#17/18.80623/105.72260",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "dac_san_xu_nghe_vinh",
+    "name": "Cửa hàng Đặc sản Xứ Nghệ TP Vinh",
+    "province_id": "nghe_an",
+    "type": "shop",
+    "lat": 18.676308,
+    "lon": 105.678886,
+    "opening_hours": {
+      "mon": "07:30-21:00",
+      "tue": "07:30-21:00",
+      "wed": "07:30-21:00",
+      "thu": "07:30-21:00",
+      "fri": "07:30-21:00",
+      "sat": "07:30-21:00",
+      "sun": "07:30-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 100000,
+    "tags": [
+      "indoor",
+      "shopping",
+      "specialty",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.f694e7da-4cf2-420f-826c-b38032376434#17/18.67631/105.67889",
     "last_verified": "2026-12-22"
   },
   {
@@ -26307,39 +27986,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/5344389424",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "un_ni_quan",
-    "name": "Un Ni Quân",
-    "province_id": "nghe_an",
-    "type": "restaurant",
-    "lat": 19.400269,
-    "lon": 104.148663,
-    "opening_hours": {
-      "mon": "07:00-22:00",
-      "tue": "07:00-22:00",
-      "wed": "07:00-22:00",
-      "thu": "07:00-22:00",
-      "fri": "07:00-22:00",
-      "sat": "07:00-22:00",
-      "sun": "07:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 120000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining",
-      "family-dining",
-      "group-friendly",
-      "vegetarian-friendly",
-      "pet-friendly"
-    ],
-    "difficulty": null,
-    "popularity": 0.67,
-    "source": "https://www.openstreetmap.org/node/5198186130",
     "last_verified": "2026-12-04"
   },
   {
@@ -26926,6 +28572,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "bai_bien_xuan_thanh_nghi_xuan",
+    "name": "Bãi biển Xuân Thành",
+    "province_id": "ha_tinh",
+    "type": "attraction",
+    "lat": 18.641549,
+    "lon": 105.807938,
+    "opening_hours": {
+      "mon": "05:30-19:30",
+      "tue": "05:30-19:30",
+      "wed": "05:30-19:30",
+      "thu": "05:30-19:30",
+      "fri": "05:30-19:30",
+      "sat": "05:30-19:30",
+      "sun": "05:30-19:30"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "beach",
+      "swimming",
+      "relaxation",
+      "outdoor",
+      "pet-friendly"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.290e0e4d-3f37-4aa9-ab67-dfb39d59bab5#17/18.64155/105.80794",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "bai_bien_loc_ha_ha_tinh",
     "name": "Bãi biển Xuân Hải (Lộc Hà)",
     "province_id": "ha_tinh",
@@ -27019,6 +28697,38 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/node/369491381",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "khu_du_lich_sinh_thai_hai_thuong",
+    "name": "Khu du lịch sinh thái & Nghỉ dưỡng Hải Thượng",
+    "province_id": "ha_tinh",
+    "type": "attraction",
+    "lat": 18.533797,
+    "lon": 105.43071,
+    "opening_hours": {
+      "mon": "07:30-19:00",
+      "tue": "07:30-19:00",
+      "wed": "07:30-19:00",
+      "thu": "07:30-19:00",
+      "fri": "07:30-19:00",
+      "sat": "07:30-19:00",
+      "sun": "07:30-19:00"
+    },
+    "visit_minutes": {
+      "short": 120,
+      "long": 180
+    },
+    "price_vnd": 80000,
+    "tags": [
+      "wellness",
+      "eco-resort",
+      "garden",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.a7981df6-39cd-4f10-ad1f-355b8e3d4c61#17/18.53380/105.43071",
     "last_verified": "2026-12-22"
   },
   {
@@ -27172,6 +28882,34 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/367547098",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "keo_cu_do_phong_nga_ha_tinh",
+    "name": "Cơ sở Đặc sản Kẹo Cu Đơ Phong Nga",
+    "province_id": "ha_tinh",
+    "type": "shop",
+    "lat": 18.337728,
+    "lon": 105.861755,
+    "opening_hours": {
+      "mon": "07:00-21:00",
+      "tue": "07:00-21:00",
+      "wed": "07:00-21:00",
+      "thu": "07:00-21:00",
+      "fri": "07:00-21:00",
+      "sat": "07:00-21:00",
+      "sun": "07:00-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 100000,
+    "tags": [
+      "indoor",
+      "shopping",
+      "specialty",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.35388b8f-35d7-4858-ae33-fcb4ce974ebb#17/18.33773/105.86176",
     "last_verified": "2026-12-22"
   },
   {
@@ -28474,6 +30212,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "bai_da_nhay_bo_trach",
+    "name": "Bãi Đá Nhảy Bố Trạch",
+    "province_id": "quang_tri",
+    "type": "attraction",
+    "lat": 17.662436,
+    "lon": 106.511551,
+    "opening_hours": {
+      "mon": "06:00-18:30",
+      "tue": "06:00-18:30",
+      "wed": "06:00-18:30",
+      "thu": "06:00-18:30",
+      "fri": "06:00-18:30",
+      "sat": "06:00-18:30",
+      "sun": "06:00-18:30"
+    },
+    "visit_minutes": {
+      "short": 65,
+      "long": 120
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "beach",
+      "bay",
+      "photography",
+      "scenic",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.544bc4a7-635d-4679-a80e-a097585e62a1#17/17.66244/106.51155",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "bai_bien_bao_ninh_dong_hoi",
     "name": "Bãi biển Bảo Ninh Đồng Hới",
     "province_id": "quang_tri",
@@ -28600,6 +30370,38 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/relation/19411538",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "chua_cam_lo_sac_tu_quang_tri",
+    "name": "Chùa Sắc Tứ Tịnh Quang Triệu Phong",
+    "province_id": "quang_tri",
+    "type": "attraction",
+    "lat": 16.769649,
+    "lon": 107.164116,
+    "opening_hours": {
+      "mon": "06:00-18:00",
+      "tue": "06:00-18:00",
+      "wed": "06:00-18:00",
+      "thu": "06:00-18:00",
+      "fri": "06:00-18:00",
+      "sat": "06:00-18:00",
+      "sun": "06:00-18:00"
+    },
+    "visit_minutes": {
+      "short": 45,
+      "long": 85
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "pagoda",
+      "spiritual",
+      "heritage",
+      "quiet",
+      "indoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.ef1af7b4-b39c-4f31-894e-71e9f3dc07e4#17/16.76965/107.16412",
     "last_verified": "2026-12-22"
   },
   {
@@ -30037,6 +31839,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "suoi_khoang_alba_thanh_tan",
+    "name": "Suối khoáng nóng Alba Thanh Tân",
+    "province_id": "hue",
+    "type": "attraction",
+    "lat": 16.4906,
+    "lon": 107.382393,
+    "opening_hours": {
+      "mon": "08:00-17:30",
+      "tue": "08:00-17:30",
+      "wed": "08:00-17:30",
+      "thu": "08:00-17:30",
+      "fri": "08:00-17:30",
+      "sat": "08:00-17:30",
+      "sun": "08:00-17:30"
+    },
+    "visit_minutes": {
+      "short": 150,
+      "long": 240
+    },
+    "price_vnd": 220000,
+    "tags": [
+      "wellness",
+      "spa",
+      "recreation",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.f619a53b-5caf-48ca-9038-28b6b0f8b83b#17/16.49060/107.38239",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "doi_vong_canh_hue",
     "name": "Đồi Vọng Cảnh",
     "province_id": "hue",
@@ -30278,6 +32112,62 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/11914764769",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_hang_chay_bo_de_hue",
+    "name": "Nhà hàng Chay Bồ Đề Lê Lợi",
+    "province_id": "hue",
+    "type": "restaurant",
+    "lat": 16.464955,
+    "lon": 107.587418,
+    "opening_hours": {
+      "mon": "07:00-21:00",
+      "tue": "07:00-21:00",
+      "wed": "07:00-21:00",
+      "thu": "07:00-21:00",
+      "fri": "07:00-21:00",
+      "sat": "07:00-21:00",
+      "sun": "07:00-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 75000,
+    "tags": [
+      "indoor",
+      "dining",
+      "vegetarian-friendly",
+      "healthy-food"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.de2404d3-1545-4e3c-bd62-46b6b9702e94#17/16.46496/107.58742",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "hai_san_dam_chuon_hue",
+    "name": "Nhà hàng Hải sản Đầm Chuồn",
+    "province_id": "hue",
+    "type": "restaurant",
+    "lat": 16.516734,
+    "lon": 107.645615,
+    "opening_hours": {
+      "mon": "09:30-21:00",
+      "tue": "09:30-21:00",
+      "wed": "09:30-21:00",
+      "thu": "09:30-21:00",
+      "fri": "09:30-21:00",
+      "sat": "09:30-21:00",
+      "sun": "09:30-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 250000,
+    "tags": [
+      "seafood",
+      "local-food",
+      "specialty",
+      "outdoor"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.dd4f8468-5c62-46fc-b71f-2ddd0e28a59f#17/16.51673/107.64561",
     "last_verified": "2026-12-22"
   },
   {
@@ -30993,36 +32883,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/4741643641",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "phung_nam_cafe_cuisine_familiale",
-    "name": "Phung Nam café cuisine familiale",
-    "province_id": "hue",
-    "type": "restaurant",
-    "lat": 16.466784,
-    "lon": 107.593084,
-    "opening_hours": {
-      "mon": "09:30-22:00",
-      "tue": "09:30-22:00",
-      "wed": "09:30-22:00",
-      "thu": "09:30-22:00",
-      "fri": "09:30-22:00",
-      "sat": "09:30-22:00",
-      "sun": "09:30-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 120000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining",
-      "family-dining",
-      "group-friendly"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/10556602409",
     "last_verified": "2026-12-04"
   },
   {
@@ -33735,6 +35595,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "trai_nghiem_nong_trai_mang_den",
+    "name": "Vườn dâu tây 37 hộ Măng Đen",
+    "province_id": "quang_ngai",
+    "type": "experience",
+    "lat": 14.607244,
+    "lon": 108.290642,
+    "opening_hours": {
+      "mon": "07:30-17:30",
+      "tue": "07:30-17:30",
+      "wed": "07:30-17:30",
+      "thu": "07:30-17:30",
+      "fri": "07:30-17:30",
+      "sat": "07:30-17:30",
+      "sun": "07:30-17:30"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 120
+    },
+    "price_vnd": 70000,
+    "tags": [
+      "garden",
+      "local-food",
+      "specialty",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.d73a1074-5047-4377-ae22-5cd92429ab2d#17/14.60724/108.29064",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "cheo_sup_bien_my_khe_quang_ngai",
     "name": "Chèo SUP & Đón Bình Minh Biển Mỹ Khê Quảng Ngãi",
     "province_id": "quang_ngai",
@@ -33798,6 +35690,36 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "ga_nuong_com_lam_co_sinh_mang_den",
+    "name": "Nhà hàng Gà Nướng Cơm Lam Cô Sinh Măng Đen",
+    "province_id": "quang_ngai",
+    "type": "restaurant",
+    "lat": 14.590179,
+    "lon": 108.282127,
+    "opening_hours": {
+      "mon": "06:30-21:30",
+      "tue": "06:30-21:30",
+      "wed": "06:30-21:30",
+      "thu": "06:30-21:30",
+      "fri": "06:30-21:30",
+      "sat": "06:30-21:30",
+      "sun": "06:30-21:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 140000,
+    "tags": [
+      "indoor",
+      "grilled-meat",
+      "local-food",
+      "vietnamese-food",
+      "specialty",
+      "dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.df2d2d64-22e9-4789-abe0-f0843b3be543#17/14.59018/108.28213",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "goi_la_ut_cung_kon_tum",
     "name": "Quán Gỏi Lá Út Cưng & Phở Khô Kon Tum",
     "province_id": "quang_ngai",
@@ -33825,6 +35747,36 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/12595715136",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "muong_thanh_holiday_ly_son",
+    "name": "Khách sạn Mường Thanh Holiday Lý Sơn",
+    "province_id": "quang_ngai",
+    "type": "lodging",
+    "lat": 15.371795,
+    "lon": 109.115936,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 1200000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "beachfront",
+      "family-friendly",
+      "step-free",
+      "spa"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.737de21d-abb3-4030-aa02-2921e9ee869f#17/15.37179/109.11594",
     "last_verified": "2026-12-22"
   },
   {
@@ -33996,6 +35948,62 @@
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/4642065289",
     "last_verified": "2026-12-22"
+  },
+  {
+    "id": "ben_xe_quang_ngai",
+    "name": "Bến xe Quảng Ngãi",
+    "province_id": "quang_ngai",
+    "type": "transport_hub",
+    "lat": 15.10775,
+    "lon": 108.81955,
+    "opening_hours": {
+      "mon": "05:00-22:30",
+      "tue": "05:00-22:30",
+      "wed": "05:00-22:30",
+      "thu": "05:00-22:30",
+      "fri": "05:00-22:30",
+      "sat": "05:00-22:30",
+      "sun": "05:00-22:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "transport",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.5dbaa05c-010d-458b-82ca-1701cf77dac6#17/15.10775/108.81955",
+    "last_verified": "2026-12-23"
+  },
+  {
+    "id": "ben_xe_kon_tum",
+    "name": "Bến xe Kon Tum",
+    "province_id": "quang_ngai",
+    "type": "transport_hub",
+    "lat": 14.36668,
+    "lon": 107.99442,
+    "opening_hours": {
+      "mon": "05:00-22:30",
+      "tue": "05:00-22:30",
+      "wed": "05:00-22:30",
+      "thu": "05:00-22:30",
+      "fri": "05:00-22:30",
+      "sat": "05:00-22:30",
+      "sun": "05:00-22:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "transport",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.4cb3f92c-8efc-48a3-aba1-99c9c8ca5464#17/14.36668/107.99442",
+    "last_verified": "2026-12-23"
   },
   {
     "id": "kon_tum_museum",
@@ -34695,63 +36703,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "tan_anh_bus_company",
-    "name": "Tan Anh Bus Company",
-    "province_id": "quang_ngai",
-    "type": "transport_hub",
-    "lat": 14.340616,
-    "lon": 107.999819,
-    "opening_hours": {
-      "mon": "05:00-22:30",
-      "tue": "05:00-22:30",
-      "wed": "05:00-22:30",
-      "thu": "05:00-22:30",
-      "fri": "05:00-22:30",
-      "sat": "05:00-22:30",
-      "sun": "05:00-22:30"
-    },
-    "visit_minutes": null,
-    "price_vnd": 50000,
-    "tags": [
-      "indoor",
-      "outdoor",
-      "transport",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/13631119706",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "san_bay_kon_tum",
-    "name": "Sân bay Kon Tum",
-    "province_id": "quang_ngai",
-    "type": "transport_hub",
-    "lat": 14.356944,
-    "lon": 108.008333,
-    "opening_hours": {
-      "mon": "05:00-22:30",
-      "tue": "05:00-22:30",
-      "wed": "05:00-22:30",
-      "thu": "05:00-22:30",
-      "fri": "05:00-22:30",
-      "sat": "05:00-22:30",
-      "sun": "05:00-22:30"
-    },
-    "visit_minutes": null,
-    "price_vnd": 50000,
-    "tags": [
-      "indoor",
-      "outdoor",
-      "transport",
-      "step-free"
-    ],
-    "difficulty": null,
-    "popularity": 0.64,
-    "source": "https://vi.wikipedia.org/?curid=561696",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "bao_tang_quang_trung_tay_son",
     "name": "Bảo tàng Quang Trung Tây Sơn",
     "province_id": "gia_lai",
@@ -35019,6 +36970,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "dao_hon_kho_nhon_hai",
+    "name": "Đảo Hòn Khô Nhơn Hải",
+    "province_id": "gia_lai",
+    "type": "attraction",
+    "lat": 13.771502,
+    "lon": 109.291344,
+    "opening_hours": {
+      "mon": "07:00-17:30",
+      "tue": "07:00-17:30",
+      "wed": "07:00-17:30",
+      "thu": "07:00-17:30",
+      "fri": "07:00-17:30",
+      "sat": "07:00-17:30",
+      "sun": "07:00-17:30"
+    },
+    "visit_minutes": {
+      "short": 120,
+      "long": 210
+    },
+    "price_vnd": 100000,
+    "tags": [
+      "island",
+      "beach",
+      "swimming",
+      "boat-tour",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.eabf859e-f734-4bf5-ad01-c3860541efd9#17/13.77150/109.29134",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "tinh_xa_ngoc_hoa_nhon_ly",
     "name": "Tịnh xá Ngọc Hòa & Tượng Phật Đôi Nhơn Lý",
     "province_id": "gia_lai",
@@ -35280,6 +37263,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "trung_tam_kham_pha_khoa_hoc_quy_nhon",
+    "name": "Trung tâm Khám phá Khoa học & Đổi mới Sáng tạo Quy Nhơn",
+    "province_id": "gia_lai",
+    "type": "attraction",
+    "lat": 13.717735,
+    "lon": 109.213326,
+    "opening_hours": {
+      "mon": "08:00-17:00",
+      "tue": "08:00-17:00",
+      "wed": "08:00-17:00",
+      "thu": "08:00-17:00",
+      "fri": "08:00-17:00",
+      "sat": "08:00-17:00",
+      "sun": "08:00-17:00"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 120000,
+    "tags": [
+      "interactive-museum",
+      "education",
+      "family-friendly",
+      "step-free",
+      "indoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.0e598d24-580e-4389-8b8c-49b0ba7cae88#17/13.71774/109.21333",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "pho_kho_ngoc_son_pleiku",
     "name": "Phở Khô Hai Tô Ngọc Sơn Pleiku",
     "province_id": "gia_lai",
@@ -35307,6 +37322,66 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/5081735522",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_hang_chay_an_nhien_pleiku",
+    "name": "Nhà hàng Chay An Nhiên Pleiku",
+    "province_id": "gia_lai",
+    "type": "restaurant",
+    "lat": 13.980383,
+    "lon": 107.99437,
+    "opening_hours": {
+      "mon": "06:30-21:00",
+      "tue": "06:30-21:00",
+      "wed": "06:30-21:00",
+      "thu": "06:30-21:00",
+      "fri": "06:30-21:00",
+      "sat": "06:30-21:00",
+      "sun": "06:30-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 75000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "vietnamese-food",
+      "dining",
+      "vegetarian-friendly",
+      "healthy-food"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.7eaf4685-7201-45ab-9845-fb3d0604c766#17/13.98038/107.99437",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "hai_san_hoang_thao_eo_gio",
+    "name": "Nhà hàng Hải Sản Hoàng Thao Eo Gió",
+    "province_id": "gia_lai",
+    "type": "restaurant",
+    "lat": 13.885475,
+    "lon": 109.289444,
+    "opening_hours": {
+      "mon": "09:00-21:30",
+      "tue": "09:00-21:30",
+      "wed": "09:00-21:30",
+      "thu": "09:00-21:30",
+      "fri": "09:00-21:30",
+      "sat": "09:00-21:30",
+      "sun": "09:00-21:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 240000,
+    "tags": [
+      "indoor",
+      "seafood",
+      "local-food",
+      "vietnamese-food",
+      "dining",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.95900a8a-bcd5-4f2a-8fe9-20db0b3c1ca0#17/13.88548/109.28944",
     "last_verified": "2026-12-22"
   },
   {
@@ -35478,6 +37553,34 @@
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/4736269122",
     "last_verified": "2026-12-22"
+  },
+  {
+    "id": "dac_san_tay_nguyen_an_thinh",
+    "name": "Đặc sản Tây Nguyên An Thịnh",
+    "province_id": "gia_lai",
+    "type": "shop",
+    "lat": 13.98725,
+    "lon": 108.01038,
+    "opening_hours": {
+      "mon": "08:00-21:00",
+      "tue": "08:00-21:00",
+      "wed": "08:00-21:00",
+      "thu": "08:00-21:00",
+      "fri": "08:00-21:00",
+      "sat": "08:00-21:00",
+      "sun": "08:00-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 100000,
+    "tags": [
+      "indoor",
+      "shopping",
+      "specialty",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.cc1b31f0-c457-4c94-9603-26c04a0f90d0#17/13.98725/108.01038",
+    "last_verified": "2026-12-23"
   },
   {
     "id": "bao_tang_binh_doan_tay_nguyen",
@@ -35865,37 +37968,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "mi_cay_sanu_an_nhon",
-    "name": "Mì Cay SanU An Nhơn",
-    "province_id": "gia_lai",
-    "type": "restaurant",
-    "lat": 13.884534,
-    "lon": 109.119441,
-    "opening_hours": {
-      "mon": "09:00-22:00",
-      "tue": "09:00-22:00",
-      "wed": "09:00-22:00",
-      "thu": "09:00-22:00",
-      "fri": "09:00-22:00",
-      "sat": "09:00-22:00",
-      "sun": "09:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 120000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining",
-      "family-dining",
-      "group-friendly"
-    ],
-    "difficulty": null,
-    "popularity": 0.67,
-    "source": "https://www.openstreetmap.org/node/13610032976",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "hai_huong_hotel",
     "name": "Hai Huong Hotel",
     "province_id": "gia_lai",
@@ -36122,37 +38194,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/231881945",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "commercial_ttcplazagialai_stories_4",
-    "name": "Commercial_TTCPlazaGiaLai Stories 4",
-    "province_id": "gia_lai",
-    "type": "shop",
-    "lat": 13.978465,
-    "lon": 108.003779,
-    "opening_hours": {
-      "mon": "08:30-21:30",
-      "tue": "08:30-21:30",
-      "wed": "08:30-21:30",
-      "thu": "08:30-21:30",
-      "fri": "08:30-21:30",
-      "sat": "08:30-21:30",
-      "sun": "08:30-21:30"
-    },
-    "visit_minutes": null,
-    "price_vnd": 100000,
-    "tags": [
-      "indoor",
-      "shopping",
-      "specialty",
-      "step-free",
-      "shopping-mall",
-      "family-friendly",
-      "pet-friendly"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/way/1495428692",
     "last_verified": "2026-12-04"
   },
   {
@@ -36775,6 +38816,36 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "nha_hang_chay_an_lac_bmt",
+    "name": "Nhà hàng Chay An Lạc Buôn Ma Thuột",
+    "province_id": "dak_lak",
+    "type": "restaurant",
+    "lat": 12.680039,
+    "lon": 108.049232,
+    "opening_hours": {
+      "mon": "06:30-21:00",
+      "tue": "06:30-21:00",
+      "wed": "06:30-21:00",
+      "thu": "06:30-21:00",
+      "fri": "06:30-21:00",
+      "sat": "06:30-21:00",
+      "sun": "06:30-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 70000,
+    "tags": [
+      "indoor",
+      "vegetarian-friendly",
+      "vegan",
+      "healthy-food",
+      "vietnamese-food",
+      "dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.278a018f-e1f2-471f-b0ae-953553140b86#17/12.68004/108.04923",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "mat_ca_ngu_ba_tam_tuy_hoa",
     "name": "Quán Mắt Cá Ngừ Đại Dương Bà Tám Tuy Hòa",
     "province_id": "dak_lak",
@@ -36830,6 +38901,35 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/11818225598",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "lee_house_homestay_bmt",
+    "name": "Lee House Homestay Buôn Ma Thuột",
+    "province_id": "dak_lak",
+    "type": "lodging",
+    "lat": 12.691551,
+    "lon": 108.054977,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 280000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "accommodation",
+      "hostel",
+      "garden"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.1735b302-93e3-4a85-bed2-4fc95cb90845#17/12.69155/108.05498",
     "last_verified": "2026-12-22"
   },
   {
@@ -38307,6 +40407,39 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "du_thuyen_vinh_nha_trang_hoang_hon",
+    "name": "Du thuyền Hoàng hôn & Tiệc tối Emperor Cruises Nha Trang",
+    "province_id": "khanh_hoa",
+    "type": "experience",
+    "lat": 12.211854,
+    "lon": 109.206459,
+    "opening_hours": {
+      "mon": "08:30-21:00",
+      "tue": "08:30-21:00",
+      "wed": "08:30-21:00",
+      "thu": "08:30-21:00",
+      "fri": "08:30-21:00",
+      "sat": "08:30-21:00",
+      "sun": "08:30-21:00"
+    },
+    "visit_minutes": {
+      "short": 150,
+      "long": 210
+    },
+    "price_vnd": 650000,
+    "tags": [
+      "cruise",
+      "boat-tour",
+      "bay",
+      "romantic",
+      "seafood",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.e7e2b0ad-b15b-4c3e-b033-f76e0e99b821#17/12.21185/109.20646",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "lang_nghe_truong_son_nha_trang",
     "name": "Làng nghề Truyền thống Trường Sơn Nha Trang",
     "province_id": "khanh_hoa",
@@ -38437,6 +40570,38 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/way/477666512",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "vuon_nho_thai_an_ninh_hai",
+    "name": "Tham quan & Hái Nho Vườn Nho Thái An Vĩnh Hy",
+    "province_id": "khanh_hoa",
+    "type": "experience",
+    "lat": 11.665285,
+    "lon": 109.172585,
+    "opening_hours": {
+      "mon": "07:00-17:30",
+      "tue": "07:00-17:30",
+      "wed": "07:00-17:30",
+      "thu": "07:00-17:30",
+      "fri": "07:00-17:30",
+      "sat": "07:00-17:30",
+      "sun": "07:00-17:30"
+    },
+    "visit_minutes": {
+      "short": 65,
+      "long": 110
+    },
+    "price_vnd": 20000,
+    "tags": [
+      "garden",
+      "local-food",
+      "specialty",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.b8476545-0527-49d7-807d-ced754fb0d09#17/11.66529/109.17258",
     "last_verified": "2026-12-22"
   },
   {
@@ -38594,6 +40759,35 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "com_ga_ha_nha_trang",
+    "name": "Cơm Gà Hà Ngô Gia Tự Nha Trang",
+    "province_id": "khanh_hoa",
+    "type": "restaurant",
+    "lat": 12.242079,
+    "lon": 109.189369,
+    "opening_hours": {
+      "mon": "06:30-21:30",
+      "tue": "06:30-21:30",
+      "wed": "06:30-21:30",
+      "thu": "06:30-21:30",
+      "fri": "06:30-21:30",
+      "sat": "06:30-21:30",
+      "sun": "06:30-21:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 60000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "vietnamese-food",
+      "dining",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.f22c5c60-140f-4c11-aad1-6a3a69289695#17/12.24208/109.18937",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "hai_san_cam_ranh_bai_dai",
     "name": "Nhà hàng Hải Sản Đầm Thủy Triều Cam Ranh",
     "province_id": "khanh_hoa",
@@ -38714,6 +40908,36 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "saigon_ninh_chu_hotel_phan_rang",
+    "name": "Khách sạn Sài Gòn - Ninh Chữ Phan Rang",
+    "province_id": "khanh_hoa",
+    "type": "lodging",
+    "lat": 11.589089,
+    "lon": 109.03717,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 980000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "beachfront",
+      "family-friendly",
+      "step-free",
+      "spa"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.f1a0bdb9-4ac6-4578-a697-a23762a7292e#17/11.58909/109.03717",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "benh_vien_da_khoa_tinh_ninh_thuan_khanh_hoa",
     "name": "Bệnh viện Đa khoa Khu vực Phan Rang",
     "province_id": "khanh_hoa",
@@ -38825,6 +41049,60 @@
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/12829458601",
     "last_verified": "2026-12-22"
+  },
+  {
+    "id": "an_khang_nguyen_trai_nha_trang",
+    "name": "Nhà thuốc An Khang Nguyễn Trãi",
+    "province_id": "khanh_hoa",
+    "type": "pharmacy",
+    "lat": 12.24371,
+    "lon": 109.18684,
+    "opening_hours": {
+      "mon": "07:00-22:00",
+      "tue": "07:00-22:00",
+      "wed": "07:00-22:00",
+      "thu": "07:00-22:00",
+      "fri": "07:00-22:00",
+      "sat": "07:00-22:00",
+      "sun": "07:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "healthcare",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.e7605150-13a2-4e59-923b-95f300fe310e#17/12.24371/109.18684",
+    "last_verified": "2026-12-23"
+  },
+  {
+    "id": "an_khang_thong_nhat_nha_trang",
+    "name": "Nhà thuốc An Khang Thống Nhất",
+    "province_id": "khanh_hoa",
+    "type": "pharmacy",
+    "lat": 12.25121,
+    "lon": 109.18751,
+    "opening_hours": {
+      "mon": "07:00-22:00",
+      "tue": "07:00-22:00",
+      "wed": "07:00-22:00",
+      "thu": "07:00-22:00",
+      "fri": "07:00-22:00",
+      "sat": "07:00-22:00",
+      "sun": "07:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 50000,
+    "tags": [
+      "indoor",
+      "healthcare",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.bfce915e-26a5-41ad-af23-29e40290bc18#17/12.25121/109.18751",
+    "last_verified": "2026-12-23"
   },
   {
     "id": "bao_tang_alexandre_yersin",
@@ -39413,33 +41691,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "1001",
-    "name": "1001",
-    "province_id": "khanh_hoa",
-    "type": "pharmacy",
-    "lat": 12.238552,
-    "lon": 109.193461,
-    "opening_hours": {
-      "mon": "07:00-22:00",
-      "tue": "07:00-22:00",
-      "wed": "07:00-22:00",
-      "thu": "07:00-22:00",
-      "fri": "07:00-22:00",
-      "sat": "07:00-22:00",
-      "sun": "07:00-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 50000,
-    "tags": [
-      "indoor",
-      "healthcare",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/4456497789",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "cho_dam",
     "name": "Chợ Đầm",
     "province_id": "khanh_hoa",
@@ -39821,6 +42072,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "vuon_trai_cay_long_khanh",
+    "name": "Vườn trái cây Dì Hai Long Khánh",
+    "province_id": "dong_nai",
+    "type": "experience",
+    "lat": 11.023793,
+    "lon": 107.256767,
+    "opening_hours": {
+      "mon": "07:30-17:30",
+      "tue": "07:30-17:30",
+      "wed": "07:30-17:30",
+      "thu": "07:30-17:30",
+      "fri": "07:30-17:30",
+      "sat": "07:30-17:30",
+      "sun": "07:30-17:30"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 80000,
+    "tags": [
+      "garden",
+      "local-food",
+      "specialty",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.841d51ea-95d4-4cb3-be0b-0bfe36dcda68#17/11.02379/107.25677",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "khu_sinh_thai_bo_cap_vang",
     "name": "Khu du lịch Sinh thái Bò Cạp Vàng Nhơn Trạch",
     "province_id": "dong_nai",
@@ -40040,6 +42323,35 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/1041585888",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "cat_tien_jungle_lodge",
+    "name": "Cat Tien Jungle Lodge Nam Cát Tiên",
+    "province_id": "dong_nai",
+    "type": "lodging",
+    "lat": 11.425351,
+    "lon": 107.433044,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 1150000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "eco-resort",
+      "family-friendly",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.fa42fdea-dac3-44b0-a244-c5874f5dee97#17/11.42535/107.43304",
     "last_verified": "2026-12-22"
   },
   {
@@ -41414,6 +43726,169 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "thung_lung_ma_thien_lanh_tn",
+    "name": "Thung lũng Ma Thiên Lãnh",
+    "province_id": "tay_ninh",
+    "type": "attraction",
+    "lat": 11.390806,
+    "lon": 106.156883,
+    "opening_hours": {
+      "mon": "06:30-17:30",
+      "tue": "06:30-17:30",
+      "wed": "06:30-17:30",
+      "thu": "06:30-17:30",
+      "fri": "06:30-17:30",
+      "sat": "06:30-17:30",
+      "sun": "06:30-17:30"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "mountain",
+      "hiking",
+      "stream",
+      "adventure",
+      "pet-friendly",
+      "outdoor"
+    ],
+    "difficulty": "moderate",
+    "source": "https://explore.overturemaps.org/?feature=places.place.f4c45461-b355-4067-86b8-9f6f2ce97c73#17/11.39081/106.15688",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "khu_du_lich_long_dien_son_tn",
+    "name": "Khu du lịch Long Điền Sơn",
+    "province_id": "tay_ninh",
+    "type": "attraction",
+    "lat": 11.360096,
+    "lon": 106.122314,
+    "opening_hours": {
+      "mon": "07:30-18:00",
+      "tue": "07:30-18:00",
+      "wed": "07:30-18:00",
+      "thu": "07:30-18:00",
+      "fri": "07:30-18:00",
+      "sat": "07:30-18:00",
+      "sun": "07:30-18:00"
+    },
+    "visit_minutes": {
+      "short": 120,
+      "long": 210
+    },
+    "price_vnd": 80000,
+    "tags": [
+      "water-park",
+      "amusement-park",
+      "recreation",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.8c46b392-9bd5-4b59-bbf1-ce51ea2ad593#17/11.36010/106.12231",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bao_tang_tinh_tay_ninh",
+    "name": "Bảo tàng tỉnh Tây Ninh",
+    "province_id": "tay_ninh",
+    "type": "attraction",
+    "lat": 11.30654,
+    "lon": 106.106133,
+    "opening_hours": {
+      "mon": "07:30-17:00",
+      "tue": "07:30-17:00",
+      "wed": "07:30-17:00",
+      "thu": "07:30-17:00",
+      "fri": "07:30-17:00",
+      "sat": "07:30-17:00",
+      "sun": "07:30-17:00"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 120
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "museum",
+      "history",
+      "exhibition",
+      "education",
+      "indoor",
+      "step-free"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.e9d6a69f-59c3-44c8-862d-7199d610c1fb#17/11.30654/106.10613",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "vuon_mang_cau_ba_den_tn",
+    "name": "Vườn mãng cầu Bà Đen",
+    "province_id": "tay_ninh",
+    "type": "experience",
+    "lat": 11.422569,
+    "lon": 106.130371,
+    "opening_hours": {
+      "mon": "07:30-17:00",
+      "tue": "07:30-17:00",
+      "wed": "07:30-17:00",
+      "thu": "07:30-17:00",
+      "fri": "07:30-17:00",
+      "sat": "07:30-17:00",
+      "sun": "07:30-17:00"
+    },
+    "visit_minutes": {
+      "short": 75,
+      "long": 120
+    },
+    "price_vnd": 60000,
+    "tags": [
+      "local-food",
+      "specialty",
+      "farm",
+      "garden",
+      "family-friendly",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.d53c8eab-dd8f-4c9c-b030-f3595c2b3637#17/11.42257/106.13037",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bo_to_nam_sanh_tay_ninh",
+    "name": "Bò Tơ Tây Ninh Năm Sánh",
+    "province_id": "tay_ninh",
+    "type": "restaurant",
+    "lat": 11.28735,
+    "lon": 106.106285,
+    "opening_hours": {
+      "mon": "09:30-22:30",
+      "tue": "09:30-22:30",
+      "wed": "09:30-22:30",
+      "thu": "09:30-22:30",
+      "fri": "09:30-22:30",
+      "sat": "09:30-22:30",
+      "sun": "09:30-22:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 200000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "specialty",
+      "grilled-meat",
+      "bbq",
+      "vietnamese-food",
+      "dining",
+      "group-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.94d92f4d-9d6c-40ac-9ae9-530de657e0e6#17/11.28735/106.10629",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "banh_canh_nam_dung_tay_ninh",
     "name": "Bánh Canh Trảng Bàng Năm Dung Tây Ninh",
     "province_id": "tay_ninh",
@@ -41441,6 +43916,64 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/6117555185",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "quan_chay_thien_duyen_hoa_thanh",
+    "name": "Quán Chay Thiện Duyên Hòa Thành",
+    "province_id": "tay_ninh",
+    "type": "restaurant",
+    "lat": 11.315721,
+    "lon": 106.105743,
+    "opening_hours": {
+      "mon": "06:00-20:30",
+      "tue": "06:00-20:30",
+      "wed": "06:00-20:30",
+      "thu": "06:00-20:30",
+      "fri": "06:00-20:30",
+      "sat": "06:00-20:30",
+      "sun": "06:00-20:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 45000,
+    "tags": [
+      "indoor",
+      "vegetarian-friendly",
+      "healthy-food",
+      "vietnamese-food",
+      "dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.e4886262-a6a5-41ce-bcf9-abc46c3cf691#17/11.31572/106.10574",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "melia_vinpearl_tay_ninh",
+    "name": "Melia Vinpearl Tây Ninh",
+    "province_id": "tay_ninh",
+    "type": "lodging",
+    "lat": 11.319449,
+    "lon": 106.100197,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 1450000,
+    "tags": [
+      "indoor",
+      "spa",
+      "relaxation",
+      "family-friendly",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.8d310bf9-d66d-40bb-8e16-e4bae7bd4248#17/11.31945/106.10020",
     "last_verified": "2026-12-22"
   },
   {
@@ -41631,32 +44164,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/4248040697",
-    "last_verified": "2026-12-22"
-  },
-  {
-    "id": "indochina_hotel_tay_ninh",
-    "name": "Indochina Hotel - Tây Ninh",
-    "province_id": "tay_ninh",
-    "type": "lodging",
-    "lat": 11.320094,
-    "lon": 106.100996,
-    "opening_hours": {
-      "mon": "00:00-23:59",
-      "tue": "00:00-23:59",
-      "wed": "00:00-23:59",
-      "thu": "00:00-23:59",
-      "fri": "00:00-23:59",
-      "sat": "00:00-23:59",
-      "sun": "00:00-23:59"
-    },
-    "visit_minutes": null,
-    "price_vnd": 750000,
-    "tags": [
-      "indoor",
-      "accommodation"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/12100266844",
     "last_verified": "2026-12-22"
   },
   {
@@ -41979,36 +44486,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/5452490821",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "tiem_banh_kim_anh",
-    "name": "Tiệm Bánh Kim Anh",
-    "province_id": "tay_ninh",
-    "type": "restaurant",
-    "lat": 11.32622,
-    "lon": 106.13,
-    "opening_hours": {
-      "mon": "09:30-22:00",
-      "tue": "09:30-22:00",
-      "wed": "09:30-22:00",
-      "thu": "09:30-22:00",
-      "fri": "09:30-22:00",
-      "sat": "09:30-22:00",
-      "sun": "09:30-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 120000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining",
-      "street-food",
-      "family-dining"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/6440646504",
     "last_verified": "2026-12-04"
   },
   {
@@ -43442,6 +45919,36 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "lau_ca_duoi_hoang_minh_vt",
+    "name": "Lẩu Cá Đuối Hoàng Minh Vũng Tàu",
+    "province_id": "ho_chi_minh_city",
+    "type": "restaurant",
+    "lat": 10.344295,
+    "lon": 107.079414,
+    "opening_hours": {
+      "mon": "09:30-22:30",
+      "tue": "09:30-22:30",
+      "wed": "09:30-22:30",
+      "thu": "09:30-22:30",
+      "fri": "09:30-22:30",
+      "sat": "09:30-22:30",
+      "sun": "09:30-22:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 180000,
+    "tags": [
+      "indoor",
+      "seafood",
+      "hotpot",
+      "local-food",
+      "specialty",
+      "group-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.d9da573f-fc30-46d2-94f5-098da6d9f5e2#17/10.34429/107.07941",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "nha_khach_hai_quan_q1",
     "name": "Nhà Khách Hải Quân Quận 1",
     "province_id": "ho_chi_minh_city",
@@ -44693,6 +47200,38 @@
     "popularity": 0.74
   },
   {
+    "id": "bai_bien_tan_thanh_go_cong",
+    "name": "Bãi biển Tân Thành Gò Công",
+    "province_id": "dong_thap",
+    "type": "attraction",
+    "lat": 10.280537,
+    "lon": 106.7714,
+    "opening_hours": {
+      "mon": "06:00-19:00",
+      "tue": "06:00-19:00",
+      "wed": "06:00-19:00",
+      "thu": "06:00-19:00",
+      "fri": "06:00-19:00",
+      "sat": "06:00-19:00",
+      "sun": "06:00-19:00"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 1000,
+    "tags": [
+      "outdoor",
+      "beach",
+      "beachfront",
+      "seafood",
+      "photography"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.917253f8-eb22-4557-b160-7570e867303e#17/10.28054/106.77140",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "khu_du_lich_sinh_thai_gao_giong",
     "name": "Khu du lịch sinh thái Gáo Giồng",
     "province_id": "dong_thap",
@@ -44758,6 +47297,64 @@
     "source": "https://vi.wikipedia.org/wiki/X%E1%BA%BBo_Qu%C3%BDt",
     "last_verified": "2026-12-22",
     "popularity": 0.71
+  },
+  {
+    "id": "hu_tieu_ba_sam_sa_dec",
+    "name": "Quán Hủ Tiếu Bà Sẩm Sa Đéc",
+    "province_id": "dong_thap",
+    "type": "restaurant",
+    "lat": 10.295701,
+    "lon": 105.766647,
+    "opening_hours": {
+      "mon": "06:00-21:00",
+      "tue": "06:00-21:00",
+      "wed": "06:00-21:00",
+      "thu": "06:00-21:00",
+      "fri": "06:00-21:00",
+      "sat": "06:00-21:00",
+      "sun": "06:00-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 40000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "specialty",
+      "street-food",
+      "vietnamese-food"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.c9d0a787-202f-408a-8d3d-5795a623a0f1#17/10.29570/105.76665",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "flower_frog_homestay_sa_dec",
+    "name": "Flower & Frog Homestay Sa Đéc",
+    "province_id": "dong_thap",
+    "type": "lodging",
+    "lat": 10.314411,
+    "lon": 105.758316,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 280000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "accommodation",
+      "hostel",
+      "flower-garden"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.06784e8b-e0ea-44bc-b495-569c9b3dbc80#17/10.31441/105.75832",
+    "last_verified": "2026-12-22"
   },
   {
     "id": "benh_vien_da_khoa_dong_thap",
@@ -46670,6 +49267,37 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "du_thuyen_lang_be_song_hau_chau_doc",
+    "name": "Du ngoạn Làng Bè Cá Sông Hậu & Chợ Nổi Châu Đốc",
+    "province_id": "an_giang",
+    "type": "experience",
+    "lat": 10.706351,
+    "lon": 105.14071,
+    "opening_hours": {
+      "mon": "05:30-17:00",
+      "tue": "05:30-17:00",
+      "wed": "05:30-17:00",
+      "thu": "05:30-17:00",
+      "fri": "05:30-17:00",
+      "sat": "05:30-17:00",
+      "sun": "05:30-17:00"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 150000,
+    "tags": [
+      "boat-tour",
+      "local-food",
+      "culture",
+      "outdoor"
+    ],
+    "difficulty": "easy",
+    "source": "https://www.openstreetmap.org/node/5520336324",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "det_tho_cam_lang_cham_chau_phong",
     "name": "Làng dệt thổ cẩm người Chăm Đa Phước",
     "province_id": "an_giang",
@@ -46700,6 +49328,67 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/node/14130933901",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "com_tam_long_xuyen_co_tu",
+    "name": "Quán Cơm Tấm Long Xuyên Truyền Thống",
+    "province_id": "an_giang",
+    "type": "restaurant",
+    "lat": 10.383464,
+    "lon": 105.441528,
+    "opening_hours": {
+      "mon": "06:00-21:00",
+      "tue": "06:00-21:00",
+      "wed": "06:00-21:00",
+      "thu": "06:00-21:00",
+      "fri": "06:00-21:00",
+      "sat": "06:00-21:00",
+      "sun": "06:00-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 55000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "vietnamese-food",
+      "specialty",
+      "dining",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.6faeea90-7040-4b9f-b234-d530e4e4042f#17/10.38346/105.44153",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "hai_san_lang_chai_ham_ninh_phu_quoc",
+    "name": "Nhà hàng Hải Sản Làng Chài Hàm Ninh Phú Quốc",
+    "province_id": "an_giang",
+    "type": "restaurant",
+    "lat": 10.181012,
+    "lon": 104.049576,
+    "opening_hours": {
+      "mon": "09:00-22:00",
+      "tue": "09:00-22:00",
+      "wed": "09:00-22:00",
+      "thu": "09:00-22:00",
+      "fri": "09:00-22:00",
+      "sat": "09:00-22:00",
+      "sun": "09:00-22:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 250000,
+    "tags": [
+      "indoor",
+      "seafood",
+      "local-food",
+      "vietnamese-food",
+      "specialty",
+      "dining",
+      "group-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.2e148172-f717-4f35-bb36-cebd03ae46e7#17/10.18101/104.04958",
     "last_verified": "2026-12-22"
   },
   {
@@ -47332,38 +50021,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/13718754201",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "am_thuc_nha_san_phu_quoc",
-    "name": "Ẩm thực Nhà Sàn Phú Quốc",
-    "province_id": "an_giang",
-    "type": "restaurant",
-    "lat": 10.230705,
-    "lon": 103.996763,
-    "opening_hours": {
-      "mon": "09:30-22:00",
-      "tue": "09:30-22:00",
-      "wed": "09:30-22:00",
-      "thu": "09:30-22:00",
-      "fri": "09:30-22:00",
-      "sat": "09:30-22:00",
-      "sun": "09:30-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 120000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining",
-      "seafood",
-      "specialty",
-      "family-dining",
-      "group-friendly"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/11932334280",
     "last_verified": "2026-12-04"
   },
   {
@@ -48182,6 +50839,35 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "quan_bun_nuoc_leo_tra_vinh",
+    "name": "Quán Bún Nước Lèo Cô Ba Trà Vinh",
+    "province_id": "vinh_long",
+    "type": "restaurant",
+    "lat": 9.940051,
+    "lon": 106.333534,
+    "opening_hours": {
+      "mon": "06:00-20:30",
+      "tue": "06:00-20:30",
+      "wed": "06:00-20:30",
+      "thu": "06:00-20:30",
+      "fri": "06:00-20:30",
+      "sat": "06:00-20:30",
+      "sun": "06:00-20:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 45000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "specialty",
+      "street-food",
+      "vietnamese-food"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.42901830-4bc4-4e07-94e6-5448b3bb741e#17/9.94005/106.33353",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "phuong_thao_homestay_vinh_long",
     "name": "Phương Thảo Homestay Cù lao An Bình",
     "province_id": "vinh_long",
@@ -48209,6 +50895,33 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/5072698121",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "khach_san_cuu_long_tra_vinh",
+    "name": "Khách sạn Cửu Long Trà Vinh",
+    "province_id": "vinh_long",
+    "type": "lodging",
+    "lat": 9.931152,
+    "lon": 106.333855,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 290000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.fce369ff-2028-44af-bfbc-ea4705213ec2#17/9.93115/106.33385",
     "last_verified": "2026-12-22"
   },
   {
@@ -49218,6 +51931,38 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "vuon_trai_cay_phong_dien",
+    "name": "Vườn trái cây Chín Hồng Phong Điền",
+    "province_id": "can_tho",
+    "type": "experience",
+    "lat": 9.9985,
+    "lon": 105.7082,
+    "opening_hours": {
+      "mon": "07:30-17:00",
+      "tue": "07:30-17:00",
+      "wed": "07:30-17:00",
+      "thu": "07:30-17:00",
+      "fri": "07:30-17:00",
+      "sat": "07:30-17:00",
+      "sun": "07:30-17:00"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 50000,
+    "tags": [
+      "outdoor",
+      "farm",
+      "garden",
+      "local-food",
+      "ecological-tourism"
+    ],
+    "difficulty": "easy",
+    "source": "https://mia.vn/cam-nang-du-lich/ve-tay-do-ghe-tham-vuon-trai-cay-9-hong-can-tho-4941",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "lo_hu_tieu_cai_rang_sau_hoai",
     "name": "Lò hủ tiếu truyền thống Sáu Hoài Cái Răng",
     "province_id": "can_tho",
@@ -49514,6 +52259,39 @@
     "source": "https://vi.wikipedia.org/wiki/Khu_b%E1%BA%A3o_t%E1%BB%93n_thi%C3%AAn_nhi%C3%AAn_Lung_Ng%E1%BB%8Dc_Ho%C3%A0ng",
     "last_verified": "2026-12-22",
     "popularity": 0.72
+  },
+  {
+    "id": "khu_du_lich_ho_be_vinh_chau",
+    "name": "Khu du lịch Biển Hồ Bể Vĩnh Châu",
+    "province_id": "can_tho",
+    "type": "attraction",
+    "lat": 9.387439,
+    "lon": 106.157204,
+    "opening_hours": {
+      "mon": "06:00-18:30",
+      "tue": "06:00-18:30",
+      "wed": "06:00-18:30",
+      "thu": "06:00-18:30",
+      "fri": "06:00-18:30",
+      "sat": "06:00-18:30",
+      "sun": "06:00-18:30"
+    },
+    "visit_minutes": {
+      "short": 90,
+      "long": 150
+    },
+    "price_vnd": 20000,
+    "tags": [
+      "outdoor",
+      "beach",
+      "beachfront",
+      "swimming",
+      "nature",
+      "quiet"
+    ],
+    "difficulty": "easy",
+    "source": "https://mia.vn/cam-nang-du-lich/den-khu-du-lich-sinh-thai-ho-be-dam-minh-trong-bien-xanh-dep-me-ly-10705",
+    "last_verified": "2026-12-22"
   },
   {
     "id": "dinh_binh_thuy_can_tho",
@@ -49844,6 +52622,35 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "banh_xeo_muoi_xiem_can_tho",
+    "name": "Bánh Xèo Mười Xiềm Cần Thơ",
+    "province_id": "can_tho",
+    "type": "restaurant",
+    "lat": 10.086497,
+    "lon": 105.701706,
+    "opening_hours": {
+      "mon": "07:00-21:30",
+      "tue": "07:00-21:30",
+      "wed": "07:00-21:30",
+      "thu": "07:00-21:30",
+      "fri": "07:00-21:30",
+      "sat": "07:00-21:30",
+      "sun": "07:00-21:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 95000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "specialty",
+      "vietnamese-food",
+      "family-dining"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.ebc2c6e4-c142-461e-bb58-d06be6af455d#17/10.08650/105.70171",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "nha_hang_chay_bach_thao_ct",
     "name": "Nhà hàng Chay Bách Thảo Ninh Kiều",
     "province_id": "can_tho",
@@ -49871,6 +52678,94 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/node/4597388989",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "bun_nuoc_leo_cay_nhan_st",
+    "name": "Quán Bún Nước Lèo Cây Nhãn Sóc Trăng",
+    "province_id": "can_tho",
+    "type": "restaurant",
+    "lat": 9.606566,
+    "lon": 105.976807,
+    "opening_hours": {
+      "mon": "06:00-20:30",
+      "tue": "06:00-20:30",
+      "wed": "06:00-20:30",
+      "thu": "06:00-20:30",
+      "fri": "06:00-20:30",
+      "sat": "06:00-20:30",
+      "sun": "06:00-20:30"
+    },
+    "visit_minutes": null,
+    "price_vnd": 45000,
+    "tags": [
+      "indoor",
+      "local-food",
+      "specialty",
+      "street-food",
+      "vietnamese-food"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.3786659d-7a43-4308-800d-b5aa0efab378#17/9.60657/105.97681",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "winter_spring_homestay_can_tho",
+    "name": "Winter Spring Homestay Cần Thơ",
+    "province_id": "can_tho",
+    "type": "lodging",
+    "lat": 10.044986,
+    "lon": 105.78289,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 250000,
+    "tags": [
+      "indoor",
+      "accommodation",
+      "hostel",
+      "social",
+      "step-free"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.a2e3af3c-bb87-4db5-bb56-1a48486e254f#17/10.04499/105.78289",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "mekong_rustic_can_tho",
+    "name": "Mekong Rustic Cần Thơ Phong Điền",
+    "province_id": "can_tho",
+    "type": "lodging",
+    "lat": 9.988716,
+    "lon": 105.691277,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 980000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "accommodation",
+      "eco-resort",
+      "garden",
+      "family-friendly"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.d560a19a-c728-4fd0-9870-cbb659d996b9#17/9.98872/105.69128",
     "last_verified": "2026-12-22"
   },
   {
@@ -50492,38 +53387,6 @@
     "last_verified": "2026-11-28"
   },
   {
-    "id": "quan_com_chay_33",
-    "name": "Quản Cơm Chay 33",
-    "province_id": "can_tho",
-    "type": "restaurant",
-    "lat": 10.032136,
-    "lon": 105.783726,
-    "opening_hours": {
-      "mon": "09:30-22:00",
-      "tue": "09:30-22:00",
-      "wed": "09:30-22:00",
-      "thu": "09:30-22:00",
-      "fri": "09:30-22:00",
-      "sat": "09:30-22:00",
-      "sun": "09:30-22:00"
-    },
-    "visit_minutes": null,
-    "price_vnd": 120000,
-    "tags": [
-      "indoor",
-      "local-food",
-      "vietnamese-food",
-      "dining",
-      "vegetarian-friendly",
-      "healthy-food",
-      "family-dining",
-      "group-friendly"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/4923668821",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "mai_anh_garden",
     "name": "Mai Anh Garden",
     "province_id": "can_tho",
@@ -50608,34 +53471,6 @@
     ],
     "difficulty": null,
     "source": "https://www.openstreetmap.org/way/225364552",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "hung_loi",
-    "name": "Hưng Lợi",
-    "province_id": "can_tho",
-    "type": "lodging",
-    "lat": 10.017391,
-    "lon": 105.769716,
-    "opening_hours": {
-      "mon": "00:00-23:59",
-      "tue": "00:00-23:59",
-      "wed": "00:00-23:59",
-      "thu": "00:00-23:59",
-      "fri": "00:00-23:59",
-      "sat": "00:00-23:59",
-      "sun": "00:00-23:59"
-    },
-    "visit_minutes": null,
-    "price_vnd": 950000,
-    "tags": [
-      "indoor",
-      "accommodation",
-      "family-friendly",
-      "step-free"
-    ],
-    "difficulty": null,
-    "source": "https://www.openstreetmap.org/node/5253418585",
     "last_verified": "2026-12-04"
   },
   {
@@ -51162,6 +53997,39 @@
     "popularity": 0.66
   },
   {
+    "id": "khu_luu_niem_cao_van_lau",
+    "name": "Khu lưu niệm Nghệ thuật Đờn ca tài tử & Cao Văn Lầu",
+    "province_id": "ca_mau",
+    "type": "attraction",
+    "lat": 9.276124,
+    "lon": 105.725227,
+    "opening_hours": {
+      "mon": "07:30-17:00",
+      "tue": "07:30-17:00",
+      "wed": "07:30-17:00",
+      "thu": "07:30-17:00",
+      "fri": "07:30-17:00",
+      "sat": "07:30-17:00",
+      "sun": "07:30-17:00"
+    },
+    "visit_minutes": {
+      "short": 55,
+      "long": 90
+    },
+    "price_vnd": 20000,
+    "tags": [
+      "indoor",
+      "museum",
+      "culture",
+      "heritage",
+      "education",
+      "step-free"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.19ae01f8-92ce-4b07-856e-cc1a12dd6aba#17/9.27612/105.72523",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "vuon_chim_bac_lieu",
     "name": "Vườn chim Bạc Liêu",
     "province_id": "ca_mau",
@@ -51227,6 +54095,103 @@
     "last_verified": "2026-12-22"
   },
   {
+    "id": "xuong_may_rung_duoc_nam_can",
+    "name": "Xuồng máy xuyên rừng đước Năm Căn - Đất Mũi",
+    "province_id": "ca_mau",
+    "type": "experience",
+    "lat": 8.75634,
+    "lon": 104.991302,
+    "opening_hours": {
+      "mon": "07:30-16:30",
+      "tue": "07:30-16:30",
+      "wed": "07:30-16:30",
+      "thu": "07:30-16:30",
+      "fri": "07:30-16:30",
+      "sat": "07:30-16:30",
+      "sun": "07:30-16:30"
+    },
+    "visit_minutes": {
+      "short": 120,
+      "long": 180
+    },
+    "price_vnd": 350000,
+    "tags": [
+      "outdoor",
+      "boat-tour",
+      "adventure",
+      "forest",
+      "ecological-tourism"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.ffdae30d-6379-4f27-8181-7221375a23a7#17/8.75634/104.99130",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "vuong_tom_sinh_thai_rach_goc",
+    "name": "Điểm du lịch vuông tôm Tư Tỵ Rạch Gốc",
+    "province_id": "ca_mau",
+    "type": "experience",
+    "lat": 8.670377,
+    "lon": 105.004982,
+    "opening_hours": {
+      "mon": "07:30-16:30",
+      "tue": "07:30-16:30",
+      "wed": "07:30-16:30",
+      "thu": "07:30-16:30",
+      "fri": "07:30-16:30",
+      "sat": "07:30-16:30",
+      "sun": "07:30-16:30"
+    },
+    "visit_minutes": {
+      "short": 105,
+      "long": 150
+    },
+    "price_vnd": 240000,
+    "tags": [
+      "outdoor",
+      "farm",
+      "local-food",
+      "seafood",
+      "family-friendly"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.0e595fc0-6290-4bd5-b0b2-063fa6fd7a5f#17/8.67038/105.00498",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "khu_du_lich_sinh_thai_song_trem",
+    "name": "Khu du lịch sinh thái Sông Trẹm U Minh",
+    "province_id": "ca_mau",
+    "type": "experience",
+    "lat": 9.515238,
+    "lon": 105.017151,
+    "opening_hours": {
+      "mon": "07:30-17:00",
+      "tue": "07:30-17:00",
+      "wed": "07:30-17:00",
+      "thu": "07:30-17:00",
+      "fri": "07:30-17:00",
+      "sat": "07:30-17:00",
+      "sun": "07:30-17:00"
+    },
+    "visit_minutes": {
+      "short": 120,
+      "long": 180
+    },
+    "price_vnd": 80000,
+    "tags": [
+      "outdoor",
+      "eco-resort",
+      "wellness",
+      "relaxation",
+      "forest",
+      "local-food"
+    ],
+    "difficulty": "easy",
+    "source": "https://explore.overturemaps.org/?feature=places.place.5f6716b9-1135-424c-9a25-c445475a0949#17/9.51524/105.01715",
+    "last_verified": "2026-12-22"
+  },
+  {
     "id": "khu_du_lich_sinh_thai_nha_mat",
     "name": "Khu du lịch sinh thái nghỉ dưỡng Nhà Mát Bạc Liêu",
     "province_id": "ca_mau",
@@ -51256,6 +54221,64 @@
     ],
     "difficulty": "easy",
     "source": "https://www.openstreetmap.org/node/4160839990",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "banh_xeo_a_mat_bac_lieu",
+    "name": "Quán Bánh Xèo A Mật Bạc Liêu",
+    "province_id": "ca_mau",
+    "type": "restaurant",
+    "lat": 9.235742,
+    "lon": 105.750847,
+    "opening_hours": {
+      "mon": "07:00-21:00",
+      "tue": "07:00-21:00",
+      "wed": "07:00-21:00",
+      "thu": "07:00-21:00",
+      "fri": "07:00-21:00",
+      "sat": "07:00-21:00",
+      "sun": "07:00-21:00"
+    },
+    "visit_minutes": null,
+    "price_vnd": 90000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "local-food",
+      "specialty",
+      "vietnamese-food"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.e401c1d6-0d03-45c9-9aaa-9d63c8fb0e93#17/9.23574/105.75085",
+    "last_verified": "2026-12-22"
+  },
+  {
+    "id": "nha_nghi_sinh_thai_dat_mui",
+    "name": "Homestay Rừng Đước Đất Mũi Cà Mau",
+    "province_id": "ca_mau",
+    "type": "lodging",
+    "lat": 8.60643,
+    "lon": 104.732155,
+    "opening_hours": {
+      "mon": "00:00-23:59",
+      "tue": "00:00-23:59",
+      "wed": "00:00-23:59",
+      "thu": "00:00-23:59",
+      "fri": "00:00-23:59",
+      "sat": "00:00-23:59",
+      "sun": "00:00-23:59"
+    },
+    "visit_minutes": null,
+    "price_vnd": 250000,
+    "tags": [
+      "indoor",
+      "outdoor",
+      "accommodation",
+      "hostel",
+      "eco-resort"
+    ],
+    "difficulty": null,
+    "source": "https://explore.overturemaps.org/?feature=places.place.61da4368-a8ee-4c8f-b29e-1c999aa2d4f6#17/8.60643/104.73215",
     "last_verified": "2026-12-22"
   },
   {
