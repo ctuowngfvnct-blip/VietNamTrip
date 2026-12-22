@@ -14,7 +14,8 @@ export function setDevData(profile, result) {
   if (page && !page.hidden) draw();
 }
 
-export async function toggleDevView(open = !page || page.hidden) {
+export async function toggleDevView(open = !page || page.hidden, id = current) {
+  current = id;
   if (!page) {
     page = el("main", null, "dev-view planner-ui");
     page.hidden = true;
@@ -49,6 +50,7 @@ function closeButton() {
 }
 
 function draw() {
+  const top = page.scrollTop; // vẽ lại khi chuyến đi đổi thì đừng nhảy về đầu trang
   const list = el("nav", null, "dev-list");
   list.setAttribute("aria-label", "Danh sách thuật toán");
   let part = "";
@@ -63,13 +65,13 @@ function draw() {
   const body = el("div", null, "dev-body");
   body.append(list, detail(ALGORITHMS.find((a) => a.id === current)));
   page.replaceChildren(closeButton(), el("h2", "Hậu trường thuật toán"), funnel(), body);
+  page.scrollTop = top;
 }
 
 function pick(id) {
   current = id;
-  const top = page.scrollTop, listTop = page.querySelector(".dev-list").scrollTop;
+  const listTop = page.querySelector(".dev-list").scrollTop;
   draw();
-  page.scrollTop = top;
   page.querySelector(".dev-list").scrollTop = listTop;
   page.querySelector('[aria-current="true"]').focus({ preventScroll: true });
 }

@@ -1,9 +1,9 @@
-// Biểu đồ chi phí cho người dùng và danh mục thuật toán của trang hậu trường, chạy trên dữ liệu thật.
+// Biểu đồ chuyến đi cho người dùng và danh mục thuật toán của trang hậu trường, chạy trên dữ liệu thật.
 import fs from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
 import { ALGORITHMS, buildFunnel, runMeasure } from "../../web/devAlgorithms.js";
-import { buildDayCosts } from "../../web/tripChart.js";
+import { buildTrip, describeChange, editProfile } from "../../web/tripData.js";
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../../${f}`, import.meta.url), "utf8"));
 const profile = {
@@ -11,22 +11,43 @@ const profile = {
   headcount: 2, interests: ["nature", "culture"], pace: "balanced",
 };
 let ctx;
+let facade;
 
 beforeAll(() => {
-  const raw = new TripPlannerFacade().plan(profile);
+  const raw = (facade = new TripPlannerFacade()).plan(profile);
   // Giống những gì trình duyệt nhận được qua /api/plan
   const result = { ...raw, scores: Object.fromEntries(raw.scores), relaxations: [] };
   ctx = { profile, result, pois: read("data/pois.json"), edges: read("data/edges.json") };
 });
 
-describe("biểu đồ chi phí", () => {
-  it("mỗi ngày một vạch, ngày tốn nhất dài 100%, số tiền đúng như lõi trả về", () => {
-    const days = buildDayCosts(ctx.result.plan);
-    expect(days).toHaveLength(3);
-    expect(Math.max(...days.map((d) => d.percent))).toBe(100);
-    expect(days[0].total).toBe(`${ctx.result.plan.budget.perDay[0].totalVnd.toLocaleString("vi-VN")} đ`);
+describe("biểu đồ chuyến đi", () => {
+  it("mỗi ngày một hàng, đủ giờ, bữa ăn, tiền, đường đi đúng như lõi trả về", () => {
+    const t = buildTrip(ctx.result, new Map([["lam_dong", "Lâm Đồng"]]));
+    expect(t.days).toHaveLength(3);
+    expect(t.total).toBe(ctx.result.plan.budget.totalVnd);
+    expect(t.days[0].date).toBe("T6 25/12");
+    expect(t.days[0].weather[0]).toContain("Lâm Đồng");
+    expect(t.days.map((d) => d.money.totalVnd)).toEqual(ctx.result.plan.budget.perDay.map((d) => d.totalVnd));
+    for (const d of t.days) {
+      expect(d.meals.length).toBeGreaterThan(0);
+      for (const s of d.stops) expect(s.end).toBeGreaterThan(s.start);
+    }
+    expect(JSON.stringify(t)).not.toMatch(/undefined|NaN/);
   });
-  it("không có plan thì không có vạch nào", () => expect(buildDayCosts(null)).toEqual([]));
+  it("bỏ một điểm rồi tính lại: điểm đó biến mất và câu tóm tắt có nhắc tên", () => {
+    const before = buildTrip(ctx.result), gone = before.days[0].stops[0];
+    const after = buildTrip(facade.plan(editProfile(profile, { type: "remove", id: gone.id })));
+    expect(after.days.flatMap((d) => d.stops.map((s) => s.id))).not.toContain(gone.id);
+    expect(describeChange(before, after)).toContain(gone.name);
+    expect(describeChange(before, before)).toBe("Đã xếp lại, lịch không đổi.");
+  });
+  it("sửa yêu cầu không làm hỏng bản cũ, và giữ với bỏ không mâu thuẫn nhau", () => {
+    const kept = editProfile(profile, { type: "keep", id: "a" });
+    expect(profile.mustVisit).toBeUndefined();
+    expect(editProfile(kept, { type: "remove", id: "a" })).toMatchObject({ mustVisit: [], mustAvoid: ["a"] });
+    expect(editProfile(kept, { type: "swap", id: "a", to: "b" })).toMatchObject({ mustVisit: ["b"], mustAvoid: ["a"] });
+    expect(editProfile(profile, { type: "set", field: "days", value: 5 }).days).toBe(5);
+  });
 });
 
 describe("hậu trường", () => {
