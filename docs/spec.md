@@ -117,6 +117,7 @@ Bài toán: chọn tập POI có tổng Score lớn nhất, không vượt số 
 - Điểm có hai lần chặng tới khách sạn gần nhất vượt trần di chuyển thì bị loại, trừ khi được ghim.
 - Điểm ghim vượt phong bì tiền vẫn được giữ, kèm cảnh báo `PINNED_OVER_BUDGET`; Validate quyết định bằng hoá đơn thật.
 - Không chọn hai POI gần giống nhau cùng loại trong một ngày, trừ khi người dùng yêu cầu.
+- Tỉnh có nhiều vùng khách sạn cách nhau trên 30 phút thì chọn ở vùng nào mấy ngày trước, rồi mới chạy knapsack cho từng vùng (`docs/algorithms.md` mục 9).
 - Chỗ chơi tối được chọn riêng trước knapsack, mỗi đêm ngủ lại tối đa một chỗ (`docs/algorithms.md` mục 8.1).
 
 Quy hoạch động 0/1 knapsack với hai chiều (thời gian, tiền):
