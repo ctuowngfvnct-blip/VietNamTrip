@@ -17,6 +17,7 @@ export const SECTION_ORDER = [
 ];
 
 const ALGORITHM_LABEL = {
+  "held-karp-time-windows": "Held-Karp có xét giờ mở cửa",
   "held-karp": "Held-Karp (quy hoạch động bitmask, chính xác)",
   "nearest-neighbor-2opt": "Láng giềng gần nhất + 2-opt (gần đúng)",
 };

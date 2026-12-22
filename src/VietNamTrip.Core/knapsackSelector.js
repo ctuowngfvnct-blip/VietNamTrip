@@ -1,30 +1,43 @@
 // Step 3 of the pipeline: Select (docs/spec.md, sections 5 and 10).
 //
-// Solves a 1D 0/1 Knapsack problem over time capacity (in minutes) to pick the subset
-// of POIs with maximum total Score:
-//   dp[w] = max(dp[w], score[i] + dp[w - weight[i]])   for w from W down to weight[i]
+// Knapsack 0/1 hai chiều (thời gian x tiền), chạy riêng cho từng tỉnh:
+//   dp[t][m] = max(dp[t][m], score[i] + dp[t - wt[i]][m - wm[i]])
+//
+//   wt(p) = max(visit_minutes.short + leg, floor)     leg, floor lấy từ dayCapacity(pace)
+//   Wt    = số ngày của tỉnh x dayMinutes
+//   wm(p) = price_vnd x headcount + chi phí một chặng tới p x vehicles
+//   Wm    = phần phong bì vé của tỉnh (budgetPlan.activityEnvelopeVnd), tiền thừa chuyển sang tỉnh sau
+//
+// Mẹo "trọng lượng sàn": floor = dayMinutes / kMax, nên kMax + 1 điểm chắc chắn không vừa một ngày.
+// Luật "tối đa kMax điểm mỗi ngày" nhờ vậy nằm gọn trong chiều thời gian, không cần chiều thứ ba.
 //
 // Rules (docs/spec.md, sections 5, 7, 10):
-//   - Capacity W = days * maxHoursPerDay(pace) * 60 minutes.
-//   - Weight of each POI = visit_minutes.short (minutes).
 //   - Only selectable types (default: attraction, experience) enter knapsack;
 //     restaurants, lodging, hospitals, etc. are handled later by Attach.
 //   - POIs with score <= 0 are dropped before knapsack.
-//   - Pinned POIs (mustVisit, wishlist) are reserved first if they fit in capacity.
-// - Near-similar POIs of the same type are capped at `days` (1/day) unless pinned.
-// - Ties are broken by: higher score -> higher rating/popularity -> lower price -> id.
+//   - Pinned POIs (mustVisit, wishlist) are reserved first if they fit in both dimensions.
+//   - Near-similar POIs of the same type are capped at `days` (1/day) unless pinned.
+//   - Ties are broken by: higher score -> higher rating/popularity -> lower price -> id.
 
-import { solveKnapsackDP } from "./knapsackDp.js";
-import { PACE_HOURS_PER_DAY, getPaceRule } from "./paceConfig.js";
+import { computeHeadcountFactors } from "./budgetRules.js";
+import { solveKnapsack2D } from "./knapsackDp.js";
+import { PACE_HOURS_PER_DAY, dayCapacity, effectiveActiveMinutes } from "./paceConfig.js";
+import { buildTripFrame } from "./tripFrame.js";
 
 export { PACE_HOURS_PER_DAY };
 
+const ANY_PROVINCE = "*";
 const DEFAULT_SELECTABLE_TYPES = new Set(["attraction", "experience"]);
 const SCORE_EPS = 1e-12;
 const DEFAULT_SIMILARITY_THRESHOLD = 0.6;
+// Một "trọng lượng sàn" luôn bằng đúng FLOOR_CELLS ô, nên làm tròn không làm mất suất điểm nào (99 phút / 11 = 9 phút mỗi ô).
+const FLOOR_CELLS = 11;
+const MONEY_CELLS = 300;
+const MIN_MONEY_CELL_VND = 10_000;
+const MAX_KEEP_BYTES = 16 * 1024 * 1024;
 
 /**
- * Compute time capacity in minutes for the trip.
+ * Sức chứa thời gian của cả chuyến: đã trừ phần đệm và lượt về khách sạn mỗi ngày.
  * @param {object} profile
  * @returns {number}
  */
@@ -35,8 +48,7 @@ export function computeCapacityMinutes(profile) {
     if (!Number.isInteger(profile.days) || profile.days < 1) {
         throw new RangeError(`days must be a positive integer: ${profile.days}`);
     }
-    const rule = getPaceRule(profile.pace ?? "balanced");
-    return profile.days * rule.maxActiveHours * 60;
+    return Math.round(profile.days * dayCapacity(profile.pace).dayMinutes);
 }
 
 /**
@@ -91,7 +103,8 @@ function getVisitMinutes(poi) {
     return Math.round(raw);
 }
 
-function partitionCandidates(validPois, scores, selectableTypes, pinnedIds) {
+function partitionCandidates(validPois, scores, selectableTypes, pinnedIds, unreachable) {
+    const droppedByReach = [];
     const droppedByType = [];
     const droppedByScore = [];
     const droppedInvalidWeight = [];
@@ -117,29 +130,80 @@ function partitionCandidates(validPois, scores, selectableTypes, pinnedIds) {
             droppedInvalidWeight.push(poi.id);
             continue;
         }
+        if (unreachable.has(poi.id) && !pinnedIds.has(poi.id)) {
+            droppedByReach.push(poi.id);
+            continue;
+        }
         candidates.push({ poi, weight, score, pinned: pinnedIds.has(poi.id) });
     }
     candidates.sort((a, b) => comparePois(a.poi, b.poi, scores));
-    return { candidates, droppedByType, droppedByScore, droppedInvalidWeight };
+    return { candidates, droppedByType, droppedByScore, droppedInvalidWeight, droppedByReach };
 }
 
-function reservePinnedPois(candidates, capacityMinutes) {
+/**
+ * Trọng lượng hai chiều của một điểm.
+ * Thời gian: tham quan + một chặng đường, tối thiểu bằng sàn. Điểm dài (vừa một ngày nhưng không vừa thêm chặng)
+ * được tính là chiếm trọn ngày. Tiền: vé cho cả nhóm + xăng xe chặng ngắn nhất dẫn tới nó.
+ */
+function weigh(item, capacity, activeMinutes, factors, legs) {
+    const { legMinutes, floorMinutes, dayMinutes } = capacity;
+    const timeWeight = item.weight + legMinutes > dayMinutes && item.weight <= activeMinutes
+        ? dayMinutes
+        : Math.max(item.weight + legMinutes, floorMinutes);
+    const legCost = legs?.get(item.poi.id)?.legCostVnd ?? 0;
+    const price = Number.isFinite(item.poi.price_vnd) ? item.poi.price_vnd : 0;
+    return { ...item, timeWeight, moneyWeight: price * factors.headcount + legCost * factors.vehicles };
+}
+
+/**
+ * Giữ chỗ trước cho các điểm người dùng ghim, trừ vào cả hai chiều. Thời gian tính theo từng tỉnh;
+ * tiền tính trên phong bì cả chuyến. Vượt phong bì thì chỉ cảnh báo chứ không bỏ: người dùng đã nói thẳng là muốn đi,
+ * mà phong bì là số ước lượng; nếu hoá đơn thật cũng vượt, Validate sẽ báo BUDGET_EXCEEDED.
+ */
+function reservePinnedPois(items, timeLeftOf, envelopeVnd) {
     const pinnedSelected = [];
     const pinnedDropped = [];
     const warnings = [];
-    let remainingCapacity = capacityMinutes;
-
-    for (const item of candidates) {
+    let moneyLeft = envelopeVnd;
+    for (const item of items) {
         if (!item.pinned) continue;
-        if (item.weight <= remainingCapacity) {
-            pinnedSelected.push(item.poi);
-            remainingCapacity -= item.weight;
-        } else {
+        const key = timeLeftOf.has(item.poi.province_id) ? item.poi.province_id : ANY_PROVINCE;
+        const timeLeft = timeLeftOf.get(key) ?? 0;
+        if (item.timeWeight > timeLeft + SCORE_EPS) {
             pinnedDropped.push(item.poi.id);
             warnings.push({ code: "PINNED_OVER_CAPACITY", poiId: item.poi.id });
+            continue;
         }
+        if (item.moneyWeight > 0 && item.moneyWeight > moneyLeft) {
+            warnings.push({ code: "PINNED_OVER_BUDGET", poiId: item.poi.id });
+        }
+        pinnedSelected.push(item.poi);
+        timeLeftOf.set(key, timeLeft - item.timeWeight);
+        moneyLeft -= item.moneyWeight;
     }
-    return { pinnedSelected, pinnedDropped, warnings, remainingCapacity };
+    return { pinnedSelected, pinnedDropped, warnings, moneyLeft };
+}
+
+/**
+ * Đổi phút và đồng thành ô rồi chạy knapsack 2 chiều cho một tỉnh.
+ * Trọng lượng làm tròn lên, sức chứa làm tròn xuống, nên nghiệm trên ô luôn vừa với số thật.
+ * Nếu lấy hết mọi điểm mà vẫn đủ tiền thì chiều tiền không bao giờ chật: bỏ nó đi (M = 0) cho nhẹ.
+ */
+function solveProvince(items, timeCapacity, moneyCapacity, floorMinutes) {
+    const timeCell = floorMinutes / FLOOR_CELLS;
+    const T = Math.floor(timeCapacity / timeCell + 1e-6);
+    const money = Math.max(0, moneyCapacity);
+    const moneyBinds = items.reduce((sum, it) => sum + it.moneyWeight, 0) > money;
+    let moneyCell = Math.max(MIN_MONEY_CELL_VND, Math.ceil(money / MONEY_CELLS));
+    while (moneyBinds && items.length * (T + 1) * (Math.floor(money / moneyCell) + 1) > MAX_KEEP_BYTES) moneyCell *= 2;
+    const M = moneyBinds ? Math.floor(money / moneyCell) : 0;
+    const chosen = solveKnapsack2D(items.map((it) => ({
+        poi: it.poi,
+        score: it.score,
+        timeCells: Math.ceil(it.timeWeight / timeCell - 1e-6),
+        moneyCells: moneyBinds ? Math.ceil(it.moneyWeight / moneyCell) : 0
+    })), T, M);
+    return { chosen, cells: { T, M, timeCellMinutes: timeCell, moneyCellVnd: moneyBinds ? moneyCell : null } };
 }
 
 function filterSimilarCandidates(candidates, pinnedSelected, maxSimilar, threshold) {
@@ -163,12 +227,15 @@ function filterSimilarCandidates(candidates, pinnedSelected, maxSimilar, thresho
 }
 
 /**
- * Select optimal subset of POIs within the trip's time capacity.
+ * Select optimal subset of POIs within the trip's time and money capacity.
+ *
+ * O(n^2 + tổng theo tỉnh n_p * T_p * M) thời gian, O(max n_p * T_p * M) byte bộ nhớ.
  *
  * @param {object[]} validPois
  * @param {Map<string, number>} scores
  * @param {object} profile
  * @param {object} [options]
+ * @param {object} [options.frame] - kết quả buildTripFrame; không có thì coi cả chuyến là một tỉnh và không xét tiền
  * @returns {{ selected: object[], meta: object }}
  */
 export function selectPois(validPois, scores, profile, options = {}) {
@@ -176,45 +243,114 @@ export function selectPois(validPois, scores, profile, options = {}) {
     if (!(scores instanceof Map)) throw new TypeError("selectPois: scores must be a Map");
 
     const capacityMinutes = computeCapacityMinutes(profile);
+    const frame = options.frame ?? null;
+    const capacity = dayCapacity(profile.pace);
+    const activeMinutes = effectiveActiveMinutes(profile.pace);
+    const factors = computeHeadcountFactors(profile);
     const selectableTypes = options.selectableTypes ? new Set(options.selectableTypes) : DEFAULT_SELECTABLE_TYPES;
     const similarityThreshold = options.similarityThreshold ?? DEFAULT_SIMILARITY_THRESHOLD;
     const pinnedIds = new Set([...(profile.mustVisit ?? []), ...(profile.wishlist ?? [])]);
 
-    const { candidates, droppedByType, droppedByScore, droppedInvalidWeight } =
-        partitionCandidates(validPois, scores, selectableTypes, pinnedIds);
-    const { pinnedSelected, pinnedDropped, warnings, remainingCapacity } =
-        reservePinnedPois(candidates, capacityMinutes);
-    const { dpItems, droppedBySimilarity } =
-        filterSimilarCandidates(candidates, pinnedSelected, profile.days, similarityThreshold);
+    const { candidates, droppedByType, droppedByScore, droppedInvalidWeight, droppedByReach } =
+        partitionCandidates(validPois, scores, selectableTypes, pinnedIds, frame?.unreachable ?? new Set());
+    const items = candidates.map((it) => weigh(it, capacity, activeMinutes, factors, frame?.legs));
 
-    const selected = [...pinnedSelected, ...solveKnapsackDP(dpItems, remainingCapacity)]
-        .sort((a, b) => comparePois(a, b, scores));
-    const usedMinutes = selected.reduce((sum, poi) => sum + getVisitMinutes(poi), 0);
-    const totalScore = selected.reduce((sum, poi) => sum + (scores.get(poi.id) ?? 0), 0);
+    const segments = frame?.provinceDays ?? [{ provinceId: ANY_PROVINCE, days: profile.days }];
+    const timeLeftOf = new Map(segments.map((s) => [s.provinceId, s.days * capacity.dayMinutes]));
+    const envelopeVnd = frame ? frame.budgetPlan.activityEnvelopeVnd : Infinity;
+    const { pinnedSelected, pinnedDropped, warnings, moneyLeft } = reservePinnedPois(items, timeLeftOf, envelopeVnd);
+    const { dpItems, droppedBySimilarity } =
+        filterSimilarCandidates(items, pinnedSelected, profile.days, similarityThreshold);
+
+    const selected = [...pinnedSelected];
+    const byProvince = [];
+    let carryVnd = 0;
+    for (const { provinceId, days } of segments) {
+        const own = dpItems.filter((it) => provinceId === ANY_PROVINCE || it.poi.province_id === provinceId);
+        const moneyCapacity = moneyLeft * (days / profile.days) + carryVnd;
+        const solved = solveProvince(own, timeLeftOf.get(provinceId), moneyCapacity, capacity.floorMinutes);
+        const { cells } = solved;
+        const pinnedHere = pinnedSelected.filter((p) => p.province_id === provinceId).length;
+        const chosen = frame ? topUpCheapest(solved.chosen, own, days - pinnedHere) : solved.chosen;
+        const ids = new Set(chosen.map((p) => p.id));
+        const usedVnd = own.reduce((sum, it) => sum + (ids.has(it.poi.id) ? it.moneyWeight : 0), 0);
+        if (Number.isFinite(moneyCapacity)) carryVnd = moneyCapacity - usedVnd;
+        selected.push(...chosen);
+        byProvince.push({ provinceId, days, candidates: own.length, chosen: chosen.length, ...cells });
+    }
+    selected.sort((a, b) => comparePois(a, b, scores));
+
+    const picked = new Set(selected.map((p) => p.id));
+    const pickedItems = items.filter((it) => picked.has(it.poi.id));
+    const sum = (key) => pickedItems.reduce((total, it) => total + it[key], 0);
+    for (const id of pinnedIds) {
+        const poi = validPois.find((p) => p?.id === id);
+        if (poi && !selectableTypes.has(poi.type)) warnings.push({ code: "PINNED_NOT_SELECTABLE", poiId: id, type: poi.type });
+    }
 
     return {
         selected,
         meta: {
-            capacityMinutes, usedMinutes, totalScore, droppedByType, droppedByScore,
-            droppedInvalidWeight, droppedBySimilarity, pinnedDropped, warnings
+            capacityMinutes, usedMinutes: sum("weight"), usedWeightMinutes: Math.round(sum("timeWeight")),
+            maxPois: profile.days * capacity.kMax,
+            activityEnvelopeVnd: Number.isFinite(envelopeVnd) ? envelopeVnd : null, usedVnd: sum("moneyWeight"),
+            totalScore: sum("score"), byProvince,
+            droppedByKnapsack: dpItems.filter((it) => !picked.has(it.poi.id)).map((it) => it.poi.id),
+            droppedByType, droppedByScore, droppedInvalidWeight, droppedByReach, droppedBySimilarity, pinnedDropped, warnings
         }
     };
 }
 
+/**
+ * Phong bì vé là số ước lượng, nên không được dùng nó để kết luận "vô nghiệm". Nếu knapsack lấy ít hơn một điểm
+ * mỗi ngày thì thêm các điểm rẻ nhất cho đủ, rồi để Validate phán xử bằng hoá đơn thật.
+ */
+function topUpCheapest(chosen, own, minCount) {
+    if (chosen.length >= minCount) return chosen;
+    const ids = new Set(chosen.map((p) => p.id));
+    const rest = own.filter((it) => !ids.has(it.poi.id)).sort((a, b) => a.moneyWeight - b.moneyWeight); // sort ổn định: hoà thì Score cao trước
+    return [...chosen, ...rest.slice(0, minCount - chosen.length).map((it) => it.poi)];
+}
+
+function infeasibleFrame(frame, profile) {
+    if (frame.provinceCount > profile.days) {
+        return {
+            errorReason: `${frame.provinceCount} tỉnh cần ít nhất ${frame.provinceCount} ngày, chuyến này chỉ có ${profile.days} ngày`,
+            violation: { code: "PROVINCES_EXCEED_DAYS", provinces: frame.provinceCount, days: profile.days }
+        };
+    }
+    if (frame.provinceDays && frame.emptyProvinces.length > 0) {
+        return {
+            errorReason: `Không còn điểm tham quan nào đi được ở: ${frame.emptyProvinces.join(", ")}`,
+            violation: { code: "PROVINCE_DROPPED", provinceId: frame.emptyProvinces[0] }
+        };
+    }
+    return null;
+}
+
 // Pipeline step wrapper (docs/spec.md, section 9).
-// Reads ctx.validPois, ctx.scores, ctx.profile; writes ctx.selected and ctx.selectionMeta.
+// Reads ctx.validPois, ctx.scores, ctx.profile, ctx.tripFrame; writes ctx.selected, ctx.selectionMeta,
+// ctx.provinceDays (Group dùng) và ctx.budgetPlan (Order, Attach dùng).
 export class KnapsackSelector {
     constructor(options = {}) {
         this.options = options;
     }
 
     run(ctx) {
-        const { selected, meta } = selectPois(
-            ctx.validPois,
-            ctx.scores,
-            ctx.profile,
-            this.options
-        );
-        return { ...ctx, selected, selectionMeta: meta };
+        const frame = ctx.tripFrame ?? buildTripFrame({
+            validPois: ctx.validPois, profile: ctx.profile, edges: ctx.edges ?? this.options.edges
+        });
+        const problem = infeasibleFrame(frame, ctx.profile);
+        if (problem) {
+            return {
+                ...ctx, selected: [], error: "NO_FEASIBLE_SET", errorReason: problem.errorReason,
+                validation: { ok: false, violations: [problem.violation] }
+            };
+        }
+        const { selected, meta } = selectPois(ctx.validPois, ctx.scores, ctx.profile, { ...this.options, frame });
+        return {
+            ...ctx, tripFrame: frame, selected, selectionMeta: meta,
+            provinceDays: frame.provinceDays, budgetPlan: frame.budgetPlan
+        };
     }
 }

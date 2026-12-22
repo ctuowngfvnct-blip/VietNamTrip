@@ -4,10 +4,10 @@
 
 import { estimateInterProvinceTransfer, resolveDayAnchor } from "./interProvinceTravel.js";
 import { parseOpeningRanges, tripDates, tripWeekdayKeys } from "./openingHours.js";
-import { getPaceRule } from "./paceConfig.js";
+import { effectiveActiveMinutes, getPaceRule } from "./paceConfig.js";
 import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
 
-const DEFAULT_START_MINUTES = 8 * 60;
+export const DEFAULT_START_MINUTES = 8 * 60;
 const MAX_SHIFT_MINUTES = 11 * 60;
 const LUNCH_WINDOW_START = 11 * 60 + 30;
 const LUNCH_DURATION_MINUTES = 60;
@@ -111,6 +111,15 @@ function scheduleStopsFromStart(stops, lodging, weekday, dateIso, startMinutes, 
         prev = poi;
     }
     const returnTravel = stops.length > 0 && lodging ? getTravelInfo(prev, lodging, edgeIndex, options).minutes : 0;
+    // Điểm cuối kéo qua trưa mà vẫn chưa ăn: ăn ngay khi rời điểm đó, đừng đợi về tới khách sạn lúc 16 giờ.
+    if (!lunchBreak && scheduled.length > 0 && cursor >= LUNCH_WINDOW_START && cursor + returnTravel > LUNCH_STRADDLE_END) {
+        const ateBefore = scheduled[0].arriveMinutes + scheduled[0].waitMinutes >= 12 * 60 + 30;
+        if (!ateBefore) {
+            lunchBreak = makeLunchBreak(cursor);
+            midRouteLunchMinutes = LUNCH_DURATION_MINUTES;
+            cursor = lunchBreak.endMinutes;
+        }
+    }
     const returnMinutes = cursor + returnTravel;
     if (!lunchBreak) lunchBreak = resolveFallbackLunchBreak(scheduled, returnMinutes);
     return { scheduled, returnMinutes, lunchBreak, midRouteLunchMinutes, totalTravel: totalTravel + returnTravel, totalVisit, totalWait, closedViolations };
@@ -162,7 +171,7 @@ function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMi
         ? Math.max(0, run.returnMinutes - run.startMinutes - (run.midRouteLunchMinutes ?? 0))
         : 0;
     const maxActiveMinutes = paceRule.maxActiveHours * 60;
-    const effectiveMaxActiveMinutes = Math.max(0, maxActiveMinutes - bufferMinutes);
+    const effectiveMaxActiveMinutes = maxActiveMinutes - bufferMinutes;
     const dayWarnings = [];
     if (run.closedViolations > 0) dayWarnings.push({ code: "STOP_CLOSED_VIOLATION", day, count: run.closedViolations });
     if (spanMinutes > effectiveMaxActiveMinutes) {
@@ -176,11 +185,21 @@ function buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMi
             returnTime: formatMinutesAsHHMM(run.returnMinutes),
             totalTravelMinutes: run.totalTravel, totalVisitMinutes: run.totalVisit,
             totalWaitMinutes: run.totalWait, bufferMinutes, maxActiveMinutes, effectiveMaxActiveMinutes,
-            totalSpanMinutes: spanMinutes, closedViolations: run.closedViolations,
+            startMinutes: run.startMinutes, returnMinutes: run.returnMinutes, totalSpanMinutes: spanMinutes, closedViolations: run.closedViolations,
             lunchBreak: run.lunchBreak,
             ...(transfer && { interProvinceTransfer: transfer })
         }
     };
+}
+
+/**
+ * Chạy đồng hồ cho đúng một ngày. Order cũng gọi hàm này để biết một thứ tự có bị trúng giờ đóng cửa không.
+ * `dayOptions.startMinutes` là giờ xuất phát (đã cộng chặng chuyển tỉnh nếu có). O(m), m là số điểm trong ngày.
+ */
+export function simulateDay(prevDay, curDay, { weekday, dateIso, paceRule, edgeIndex, options = {} }) {
+    const { transfer, dayOptions } = resolveTransferScheduleOptions(prevDay, curDay, options);
+    const run = chooseBestStartSchedule(curDay.stops, curDay.lodging, weekday, dateIso, paceRule, edgeIndex, dayOptions);
+    return { run, transfer, dayOptions };
 }
 
 /**
@@ -197,18 +216,17 @@ export function scheduleDays(orderedDays, profile, edges = [], options = {}) {
     const weekdays = tripWeekdayKeys(profile.startDate, profile.days);
     const edgeIndex = buildEdgeIndex(edges);
     const normalized = normalizeDayInputs(orderedDays);
-    const bufferMinutes = Math.round(paceRule.maxActiveHours * 60 * paceRule.bufferRatio);
+    const bufferMinutes = paceRule.maxActiveHours * 60 - effectiveActiveMinutes(profile?.pace);
 
     const scheduledDays = [];
     const daysMeta = [];
     const warnings = [];
 
     for (let i = 0; i < normalized.length; i++) {
-        const { day, lodging, stops } = normalized[i];
+        const { day, lodging } = normalized[i];
         const dateIso = dates[i]?.toISOString().slice(0, 10) ?? profile.startDate;
         const weekday = weekdays[i] ?? weekdays[0];
-        const { transfer, dayOptions } = resolveTransferScheduleOptions(i > 0 ? normalized[i - 1] : null, normalized[i], options);
-        const run = chooseBestStartSchedule(stops, lodging, weekday, dateIso, paceRule, edgeIndex, dayOptions);
+        const { run, transfer } = simulateDay(i > 0 ? normalized[i - 1] : null, normalized[i], { weekday, dateIso, paceRule, edgeIndex, options });
         const built = buildDaySummary(day, dateIso, weekday, lodging, run, paceRule, bufferMinutes, transfer);
         scheduledDays.push(run.scheduled);
         daysMeta.push(built.summary);

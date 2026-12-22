@@ -30,3 +30,9 @@ Bàn giao giữa các giai đoạn. Mỗi trưởng giai đoạn ghi 5–10 dòn
   - Không khởi tạo lặp nhiều `new TripPlannerFacade()` mặc định (34 tỉnh) trong test mới để tránh kéo `shortestPaths.test.js` sát timeout 5000ms; chạy Vitest tuần tự file bằng `npx vitest run --fileParallelism=false`.
   - Khi thêm nút điền tự động vào `<input type="number">`, luôn kiểm tra đồng bộ `min`/`step` HTML5 và tránh đặt trùng tên khóa object (`step` vs `inputStep`).
 - Còn mở (mức Low, xem chi tiết tại `docs/bugfix-report-phase2.md`): `thai_nguyen` chưa có POI `pharmacy`, nhãn `"Hồ Chí Minh City"` trong `provinces.json`, rà soát thêm vài quán ăn sáng có tên dạng bar/chữ thường, tách Q4 loại nhóm vs điều kiện bổ trợ, và tinh chỉnh nhãn bản đồ Bắc Ninh/Quảng Ninh.
+
+## Sửa tám bước (D, 22/12/2026)
+- Đã xong: knapsack hai chiều (giờ và tiền), một bảng chia ví dùng chung (`budgetPlan`), mỗi tỉnh có ít nhất một ngày, Held-Karp có giờ đóng cửa, Validate không trả lịch thiếu ngày, giường, bữa hay tỉnh. Trang hậu trường nói rõ vì sao mỗi bước ra kết quả đó.
+- Số đo (`npm run health`, 304 chuyến): lịch ok mà hỏng 76 xuống 0, lịch lành 191 lên 228, điểm chọn rồi bị bỏ 53,8% xuống 9,2%.
+- Bẫy cần tránh: bộ dữ liệu giả trong test phải có ít nhất một quán ăn, nếu không sẽ gặp `MEAL_MISSING`.
+- Còn mở: A xác nhận `C(p)` nhân `headcount`; `lai_chau` chưa có chỗ ngủ trong dữ liệu nên chuyến qua đêm ở đó bị từ chối.

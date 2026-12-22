@@ -26,6 +26,11 @@ const store = {
             last_verified: "2026-11-20"
         },
         { id: "b", province_id: "lam_dong", type: "lodging" },
+        {
+            id: "quan", name: "Quán ăn", province_id: "lam_dong", type: "restaurant", lat: 11.9, lon: 108.4,
+            opening_hours: Object.fromEntries(Object.keys(DAILY_HOURS).map((d) => [d, "06:00-22:00"])),
+            price_vnd: 30000, tags: ["local-food"], difficulty: null, popularity: 0.6, last_verified: "2026-11-20"
+        },
         { id: "c", province_id: "ninh_binh", type: "attraction" }
     ],
     edges: [{ from: "a", to: "b", minutes: 10, km: 5, cost_vnd: 0 }],
@@ -76,15 +81,15 @@ describe("API", () => {
     });
 
     it("lọc POI theo tỉnh và loại", async () => {
-        expect(await ids("/api/pois")).toEqual(["a", "b", "c"]);
-        expect(await ids("/api/pois?province=lam_dong")).toEqual(["a", "b"]);
+        expect(await ids("/api/pois")).toEqual(["a", "b", "quan", "c"]);
+        expect(await ids("/api/pois?province=lam_dong")).toEqual(["a", "b", "quan"]);
         expect(await ids("/api/pois?type=attraction")).toEqual(["a", "c"]);
         expect(await ids("/api/pois?province=lam_dong&type=lodging")).toEqual(["b"]);
     });
 
     it("lọc nhiều tỉnh", async () => {
-        expect(await ids("/api/pois?province=lam_dong,ninh_binh")).toHaveLength(3);
-        expect(await ids("/api/pois?province=lam_dong&province=ninh_binh")).toHaveLength(3);
+        expect(await ids("/api/pois?province=lam_dong,ninh_binh")).toHaveLength(4);
+        expect(await ids("/api/pois?province=lam_dong&province=ninh_binh")).toHaveLength(4);
     });
 
     it("lọc context theo tỉnh và tháng", async () => {

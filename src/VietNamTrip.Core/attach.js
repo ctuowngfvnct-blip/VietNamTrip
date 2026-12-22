@@ -143,7 +143,7 @@ export function attachItinerary(input) {
     const lodging = buildLodgingSection(orderedDays, profile);
     const healthcare = buildHealthcareSection(orderedDays, scheduledDays, poiPool, edgeIndex, options);
     const backup = buildBackupSection(scheduledDays, poiPool, edgeIndex, options);
-    const { context, practicalGuide, souvenirs } = buildGuideAndContext(scheduledDays, poiPool, contextRecords, profile, scoreDetails);
+    const { context, practicalGuide, souvenirs } = buildGuideAndContext(scheduledDays, poiPool, contextRecords, profile, scoreDetails, { orderedDays, edgeIndex, options });
     const budget = buildBudgetSection(scheduledDays, food, lodging, transport, profile);
 
     return {
@@ -168,7 +168,7 @@ export class AttachStep {
             profile: ctx.profile,
             scoreDetails: ctx.scoreDetails ?? null,
             scheduleMeta: ctx.scheduleMeta ?? null,
-            options: this.options
+            options: { ...this.options, budgetPlan: ctx.budgetPlan ?? null }
         });
         return { ...ctx, plan, attachWarnings: warnings, warnings: [...(ctx.warnings ?? []), ...warnings] };
     }

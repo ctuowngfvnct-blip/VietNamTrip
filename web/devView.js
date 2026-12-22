@@ -1,12 +1,15 @@
 // Trang hậu trường cho dev: thay nền bản đồ bằng phần phân tích thuật toán. Nội dung nằm ở devAlgorithms.js.
 import { el } from "./plannerViewFormatters.js";
 import { ALGORITHMS, DEFAULT_PROFILE, buildPipeline, runMeasure } from "./devAlgorithms.js";
+import { HEALTH_ROWS, buildDefaultProfile, createHealth, formatHealth, healthCases, recordRun, summarizeHealth } from "./pipelineHealth.js";
+import { HEALTH_AFTER, HEALTH_BEFORE } from "./pipelineHealthData.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const MAU = ["#1565c0", "#b45309"];
-const ctx = { profile: DEFAULT_PROFILE, result: null, pois: null, edges: null };
+const ctx = { profile: DEFAULT_PROFILE, result: null, pois: null, edges: null, provinces: null };
 let page = null;
 let current = "tsp";
+let health = null; // giữ bảng khám lại qua các lần vẽ, để đổi thuật toán không làm mất số vừa đo
 
 export function setDevData(profile, result) {
   ctx.profile = { ...DEFAULT_PROFILE, ...profile };
@@ -28,7 +31,7 @@ export async function toggleDevView(open = !page || page.hidden, id = current) {
   if (!ctx.pois) {
     page.replaceChildren(el("p", "Đang tải dữ liệu..."));
     try {
-      [ctx.pois, ctx.edges] = await Promise.all(["/api/pois", "/api/edges"].map(async (url) => {
+      [ctx.pois, ctx.edges, ctx.provinces] = await Promise.all(["/api/pois", "/api/edges", "/api/provinces"].map(async (url) => {
         const res = await fetch(url);
         if (!res.ok) throw new Error(url);
         return res.json();
@@ -64,7 +67,7 @@ function draw() {
   }
   const body = el("div", null, "dev-body");
   body.append(list, detail(ALGORITHMS.find((a) => a.id === current)));
-  page.replaceChildren(closeButton(), el("h2", "Hậu trường thuật toán"), funnel(), body);
+  page.replaceChildren(closeButton(), el("h2", "Hậu trường thuật toán"), funnel(), (health ??= healthPanel()), body);
   page.scrollTop = top;
 }
 
@@ -83,7 +86,7 @@ function funnel() {
     box.appendChild(el("p", "Tạo một lịch trình ở khung bên phải để thấy số liệu của đúng chuyến đó. Phần đo tốc độ thì xem được ngay.", "field-hint"));
     return box;
   }
-  box.appendChild(el("p", "Chuyến vừa lập đi qua tám bước thế nào? Vạch xanh là số địa điểm mỗi bước đang giữ. Bấm vào một bước để xem thuật toán."));
+  box.appendChild(el("p", "Chuyến vừa lập đi qua tám bước thế nào? Vạch xanh là số địa điểm mỗi bước đang giữ."));
   for (const r of rows) {
     const b = el("button", null, "dev-funnel-row");
     b.type = "button";
@@ -95,8 +98,66 @@ function funnel() {
     b.onclick = () => pick(r.id);
     box.appendChild(b);
   }
-  box.appendChild(el("p", "Bước 8 mà thấy lịch phạm luật thì bỏ bớt một điểm rồi quay lại bước 5. Khi lịch đã sạch, nó thử thêm lại những điểm đã bỏ.", "field-hint"));
+  box.appendChild(el("p", "Bấm vào một bước để đọc vì sao nó ra đúng kết quả đó. Bước 8 mà thấy lịch phạm luật thì sửa một chỗ rồi quay lại bước 5; khi lịch đã sạch, nó thử thêm lại những điểm đã bỏ.", "field-hint"));
   return box;
+}
+
+function healthPanel() {
+  const box = el("details", null, "dev-health");
+  box.appendChild(el("summary", `Khám sức khoẻ tám bước: ${HEALTH_BEFORE.badOk} lịch hỏng trước khi sửa, ${HEALTH_AFTER.badOk} sau khi sửa`));
+  box.appendChild(el("p", `Thử ${HEALTH_AFTER.runs} chuyến khác nhau (tỉnh, số ngày, số người, ngân sách) rồi đếm. Một lịch là hỏng khi máy báo ok mà có ngày trống, có đêm không giường, hoặc một tỉnh bạn chọn biến mất.`));
+  const table = el("table"), status = el("p", null, "field-hint"), run = el("button", "Đo lại ngay trên máy này", "link-button");
+  status.setAttribute("role", "status");
+  run.type = "button";
+  const fill = (live) => {
+    const head = el("tr");
+    for (const t of ["", "Trước", "Sau", ...(live ? ["Vừa đo"] : []), "Mục tiêu"]) {
+      const th = el("th", t);
+      th.scope = "col";
+      head.appendChild(th);
+    }
+    table.replaceChildren(head, ...HEALTH_ROWS.map((row) => {
+      const tr = el("tr", null, row.sub ? "is-sub" : ""), name = el("th", row.label);
+      name.scope = "row";
+      tr.append(name, ...[HEALTH_BEFORE, HEALTH_AFTER, ...(live ? [live] : [])].map((s) => el("td", formatHealth(row, s))), el("td", row.goal ?? ""));
+      return tr;
+    }));
+  };
+  fill(null);
+  run.onclick = async () => {
+    run.disabled = true;
+    try {
+      fill(await sweep((done, all) => { status.textContent = `Đã thử ${done} trên ${all} chuyến...`; }));
+      status.textContent = "Xong. Cột thời gian phụ thuộc máy bạn; các cột đếm thì lần nào cũng phải giống nhau.";
+    } catch (err) {
+      console.error(err);
+      status.textContent = "Không đo được. Kiểm tra máy chủ còn chạy không rồi bấm lại nhé.";
+    }
+    run.disabled = false;
+  };
+  box.append(table,
+    el("p", "Vì sao khác: trước đây Select chỉ nhìn đồng hồ, chọn dư gấp đôi rồi để Validate cắt tới khi hết quá tiền, cắt cả vào ngày duy nhất và tỉnh duy nhất. Giờ Select biết cả tiền lẫn giờ, và Validate không được phép trả lịch thiếu."),
+    el("p", "Số lần từ chối tăng, và đó là chủ ý: chuyến không đủ tiền, không đủ ngày cho số tỉnh, hoặc tới tỉnh mà dữ liệu chưa có chỗ ngủ thì giờ được nói thẳng, thay vì nhận một lịch thủng."),
+    run, status);
+  return box;
+}
+
+async function sweep(onProgress) {
+  const [questionnaire, provinces] = await Promise.all(["/api/questionnaire", "/api/provinces"].map(async (url) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(url);
+    return res.json();
+  }));
+  const cases = healthCases(provinces.map((p) => p.id)), h = createHealth();
+  for (const [i, c] of cases.entries()) { // lần lượt từng chuyến: chạy song song thì các chuyến chờ nhau, số thời gian sẽ sai
+    const t0 = performance.now();
+    const res = await fetch("/api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildDefaultProfile(questionnaire, c)) });
+    const result = await res.json();
+    recordRun(h, c, result, performance.now() - t0, res.status);
+    if (i % 8 === 7 || i === cases.length - 1) onProgress(i + 1, cases.length);
+  }
+  if (h.httpErrors) throw new Error(`${h.httpErrors} lượt lỗi`);
+  return summarizeHealth(h);
 }
 
 function detail(a) {
@@ -107,6 +168,15 @@ function detail(a) {
     const ul = el("ul", null, "dev-facts");
     for (const f of facts) ul.appendChild(el("li", f));
     box.append(el("h3", "Số liệu thật"), ul);
+  }
+  if (a.decides) box.append(el("h3", "Cái gì quyết định đầu ra?"), el("p", a.decides, "dev-decides"));
+  const reasons = (a.because?.(ctx) ?? []).filter(Boolean);
+  if (reasons.length) {
+    const ul = el("ul", null, "dev-facts");
+    for (const t of reasons) ul.appendChild(el("li", t));
+    box.appendChild(el("h3", "Vì sao chuyến này ra kết quả đó?"));
+    if (a.draft) box.appendChild(el("p", "Nói về bản nháp, trước khi bước 8 sửa.", "field-hint"));
+    box.appendChild(ul);
   }
   box.appendChild(el("h3", "Càng nhiều dữ liệu thì chậm đi bao nhiêu?"));
   const slot = el("div", a.measure ? "Đang đo..." : a.noMeasure, a.measure ? "dev-plot" : "field-hint");

@@ -34,6 +34,12 @@ function makePoi(overrides) {
     };
 }
 
+// Mỗi bữa phải có quán (mã MEAL_MISSING), nên bộ dữ liệu giả nào muốn ra lịch đều cần ít nhất một quán.
+const EATERY = makePoi({
+    id: "quan_com", name: "Quán cơm", type: "restaurant", visit_minutes: undefined, difficulty: null, price_vnd: 30000,
+    opening_hours: Object.fromEntries(Object.keys(DAILY_HOURS).map((d) => [d, "06:00-22:00"]))
+});
+
 function makeProfile(overrides = {}) {
     return {
         days: 1,
@@ -68,7 +74,8 @@ describe("TripPlannerFacade", () => {
             makePoi({ id: "thac_datanla", name: "Thác Datanla", tags: ["nature", "outdoor"], popularity: 0.9 }),
             makePoi({ id: "dinh_bao_dai", name: "Dinh Bảo Đại", tags: ["culture", "indoor"], popularity: 0.7 }),
             makePoi({ id: "other_province", province_id: "ninh_binh", name: "Tràng An" }),
-            makePoi({ id: "avoid_me", name: "Điểm né", mustAvoidTest: true })
+            makePoi({ id: "avoid_me", name: "Điểm né", mustAvoidTest: true }),
+            EATERY
         ];
         const contexts = [
             {
@@ -87,7 +94,7 @@ describe("TripPlannerFacade", () => {
         const result = facade.plan(makeProfile({ mustAvoid: ["avoid_me"] }));
 
         expect(result.ok).toBe(true);
-        expect(result.validPois.map((p) => p.id)).toEqual(["thac_datanla", "dinh_bao_dai"]);
+        expect(result.validPois.map((p) => p.id)).toEqual(["thac_datanla", "dinh_bao_dai", "quan_com"]);
         expect(result.rejected.map((r) => r.poiId)).toEqual(["avoid_me"]);
         expect(result.scores.get("thac_datanla")).toBeGreaterThan(0);
         expect(result.selected.map((p) => p.id)).toEqual(["thac_datanla", "dinh_bao_dai"]);
@@ -136,7 +143,7 @@ describe("TripPlannerFacade", () => {
     });
 
     it("hỗ trợ addStep để nối thêm bước mới và dừng khi bước sau báo lỗi", () => {
-        const pois = [makePoi({ id: "p1" })];
+        const pois = [makePoi({ id: "p1" }), EATERY];
         const facade = makeFacade({ pois });
 
         let afterValidateCalled = false;
@@ -188,6 +195,13 @@ describe("TripPlannerFacade", () => {
         for (const province of provinces) {
             const profile = buildDefaultProfile(questionnaire, { provinceIds: [province.id] });
             const result = facade.plan(profile);
+            if (province.id === "lai_chau") {
+                // Dữ liệu chưa có chỗ ngủ nào ở Lai Châu: nói thẳng là không lập được, thay vì trả lịch không giường.
+                expect(result.ok).toBe(false);
+                expect(result.error).toBe("NO_FEASIBLE_SET");
+                expect(result.validation.violations.map((v) => v.code)).toContain("NIGHT_WITHOUT_LODGING");
+                continue;
+            }
             expect(result.ok, `Tỉnh ${province.id} thất bại: ${result.error}`).toBe(true);
             expect(result.selected.length).toBeGreaterThan(0);
             expect(receivedEdgesCount).toBeGreaterThan(0);

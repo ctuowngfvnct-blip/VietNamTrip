@@ -81,12 +81,12 @@ Mỗi thành phần có miền giá trị [0, 1]:
 
 | Ký hiệu | Tên                |                                            Cách tính đề xuất                                               | Nguồn                    |
 |---------|--------------------|------------------------------------------------------------------------------------------------------------|--------------------------|
-| I(p)    | Khớp sở thích      | Số tag khớp `interests` / số `interests` đã chọn                                                           | `pois.tags`, Q5          |
+| I(p)    | Khớp sở thích      | Số sở thích khớp / số sở thích áp dụng được cho loại điểm đó                                                       | `pois.tags`, Q5          |
 | G(p)    | Khớp nhóm đi       | Tra quy tắc nhóm (BR 5.2), chuẩn hoá về [0, 1]                                                             | `pois.tags`, Q4          |
 | S(p)    | Mùa và thời tiết   | Tra `context.json` theo (tỉnh, tháng); nhân hệ số mưa, bão, mùa cao điểm                                   | `context.json`, mục 6 BR |
 | R(p)    | Độ phổ biến        | `popularity`                                                                                               | `pois.popularity`        |
 | U(p)    | Ưu tiên người dùng | 1 nếu trong wishlist hoặc `mustVisit`, 0 nếu không                                                         | game và giao diện        |
-| C(p)    | Chi phí            | `price_vnd / budgetPerPoi`, cắt về [0, 1]; `budgetPerPoi = budgetVnd / (days × poisPerDay(pace))` (mục 10) | `pois.price_vnd`         |
+| C(p)    | Chi phí            | giá cả nhóm / phần tiền tham quan của một điểm, cắt về [0, 1]; phần đó = `activityEnvelopeVnd / (days × poisPerDay(pace))` | `pois.price_vnd`         |
 
 Ghi chú:
 
@@ -103,24 +103,25 @@ Ghi chú:
 - I(p): tag của từng sở thích nằm trong `interestTags` (kèm `interestTypes`, ví dụ `food` khớp mọi `restaurant`).
 - G(p): mỗi nhóm có danh sách tag ưu tiên trong `groupTags`; 2 tag khớp trở lên được 1, 1 tag được 0,5, không có được 0; lấy trung bình các nhóm. Không có nhóm nào thì dùng giá trị trung tính 0,5.
 - S(p): mỗi ngày của chuyến tra `(tỉnh, tháng)`, rồi lấy trung bình. Mưa và nóng chỉ ảnh hưởng điểm ngoài trời (tag `outdoor`), bão lũ ảnh hưởng mọi điểm (ngoài trời nhiều hơn), mùa cao điểm trừ nhẹ cho tất cả. Tháng không có dữ liệu thì không bị trừ (S = 1). Sự kiện và lễ hội (mục 6.1 của BR) chưa có dữ liệu nên chưa tính.
-- R(p): `popularity`, thiếu thì dùng 0,5. U(p): 1 nếu POI nằm trong `wishlist` hoặc `mustVisit` (đánh dấu `pinned` để Select giữ lại). C(p): theo quyết định 4, chưa nhân `headcount`.
+- R(p): `popularity`, thiếu thì dùng 0,5. U(p): 1 nếu POI nằm trong `wishlist` hoặc `mustVisit` (đánh dấu `pinned` để Select giữ lại). C(p): giá nhân `headcount`, chia cho phần tiền tham quan của một điểm (đợt sửa 12/2026, thay quyết định 4; **chờ A xác nhận**). Gọi `scorePois` lẻ, không có `budgetPlan`, thì vẫn theo công thức cũ.
 - Dữ liệu cũ hơn 12 tháng so với `startDate` bị trừ 0,1 và gắn `stale: true` (BR 11.2).
 
 ## 5. Bước 3: Select
 
-Bài toán: chọn tập POI có tổng Score lớn nhất, không vượt số giờ khả dụng.
+Bài toán: chọn tập POI có tổng Score lớn nhất, không vượt số giờ và số tiền khả dụng. Chi tiết và ví dụ tính tay: `docs/algorithms.md` mục 7.
 
 - Trước khi đưa vào knapsack, loại mọi POI có Score ≤ 0.
-- Sức chứa (capacity) = `days × số giờ hoạt động tối đa theo nhịp × 60` (đơn vị phút, mục 7).
-- Trọng lượng (weight) của mỗi POI = `visit_minutes.short` (phút).
-- Ngân sách không nằm trong knapsack. Tổng tiền được kiểm tra ở bước Validate (mục 8).
-- Sức chứa chưa trừ giờ đi đường, giờ ăn và trần số điểm mỗi ngày, nên Select chọn dư. Phần dư là điểm dự phòng cho Validate (mục 8); siết sức chứa ngay ở đây làm lịch cuối ít điểm hơn.
+- Mỗi tỉnh được chia số ngày trước (ít nhất 1) và giải một bài riêng. Nhiều tỉnh hơn số ngày thì báo lỗi `PROVINCES_EXCEED_DAYS`.
+- Sức chứa thời gian mỗi ngày = `effectiveActiveMinutes(pace)` trừ chặng về khách sạn. Trọng lượng = `visit_minutes.short` + một chặng đường, không nhẹ hơn 1/kMax của ngày.
+- Sức chứa tiền = `budgetPlan.activityEnvelopeVnd`. Trọng lượng = giá × `headcount` + xe tới điểm đó.
+- Điểm có hai lần chặng tới khách sạn gần nhất vượt trần di chuyển thì bị loại, trừ khi được ghim.
+- Điểm ghim vượt phong bì tiền vẫn được giữ, kèm cảnh báo `PINNED_OVER_BUDGET`; Validate quyết định bằng hoá đơn thật.
 - Không chọn hai POI gần giống nhau cùng loại trong một ngày, trừ khi người dùng yêu cầu.
 
-Quy hoạch động 0/1 knapsack với một chiều (thời gian):
+Quy hoạch động 0/1 knapsack với hai chiều (thời gian, tiền):
 
 ```
-dp[w] = max(dp[w], score[i] + dp[w - weight[i]])   duyệt w từ cao xuống thấp
+dp[t][m] = max(dp[t][m], score[i] + dp[t - wt[i]][m - wm[i]])   duyệt t, m từ cao xuống thấp
 ```
 
 ## 6. Bước 4: Group
@@ -160,8 +161,9 @@ Validate kiểm tra lại toàn bộ plan:
 
 - Không vi phạm ràng buộc cứng nào.
 - Không có điểm nào được lên lịch khi đã đóng cửa.
-- Tổng chi phí không vượt ngân sách. Nếu vượt, bỏ POI có Score thấp nhất trong các ngày rồi kiểm tra lại.
+- Tổng chi phí không vượt ngân sách. Nếu vượt: hạ mức phòng và bữa ăn, rồi bỏ POI có Score trên mỗi đồng thấp nhất, rồi thử đổi lấy điểm rẻ hơn.
 - Mỗi ngày nằm trong giới hạn giờ và di chuyển.
+- Không thiếu: ngày nào cũng có điểm, đêm nào cũng có chỗ ngủ, tỉnh nào cũng có mặt, bữa nào cũng có quán (`EMPTY_DAY`, `NIGHT_WITHOUT_LODGING`, `PROVINCE_DROPPED`, `MEAL_MISSING`).
 
 Khi plan đã hợp lệ, Validate thử thêm lại các điểm vừa bỏ: điểm Score cao trước, ngày ít điểm nhất trước, và chỉ nhận khi toàn bộ plan vẫn hợp lệ. Lý do: một điểm bị bỏ sớm có thể lại vừa sau khi điểm khác bị bỏ.
 
@@ -211,7 +213,7 @@ classDiagram
 1. **Knapsack hai ràng buộc.** Chọn phương án (b): thời gian là sức chứa của knapsack, tiền được kiểm tra riêng ở Validate (mục 5 và 8). Hệ quả: plan có thể vượt ngân sách ở bước Select, nên Validate phải có bước sửa (bỏ POI có Score thấp nhất).
 2. **Score âm.** Loại mọi POI có Score ≤ 0 trước khi Select.
 3. **Ngày đi và giờ mở cửa.** Ngày thứ i = `startDate + (i − 1)` ngày, lấy thứ trong tuần để tra `opening_hours` (mục 3).
-4. **Trần giá một POI.** Không có trần cứng riêng cho từng POI. Chi phí được phạt mềm qua C(p) trong Score. Tổng tiền chỉ được kiểm tra ở Validate. Mẫu số của C(p) là `budgetPerPoi = budgetVnd / (days × poisPerDay(pace))`, với poisPerDay là 2,5 (relaxed), 3,5 (balanced), 5,5 (packed).
+4. **Trần giá một POI.** Không có trần cứng riêng cho từng POI. Chi phí được phạt mềm qua C(p) trong Score. Từ đợt sửa 12/2026, Select cũng xét tổng tiền và C(p) dùng phần tiền tham quan (mục 4, 5); công thức sau chỉ còn dùng khi không có `budgetPlan`. Mẫu số của C(p) là `budgetPerPoi = budgetVnd / (days × poisPerDay(pace))`, với poisPerDay là 2,5 (relaxed), 3,5 (balanced), 5,5 (packed).
 5. **Tie-break** (BR 8.3): điểm cao hơn → rating cao hơn → giá thấp hơn → `id` (so sánh theo `id` để kết quả không phụ thuộc vào dấu tiếng Việt).
 
 Mục 4 đã dùng công thức C(p) với `budgetPerPoi` ở trên.
@@ -263,9 +265,9 @@ Bài toán này gọi là **cái túi (knapsack)**. Hãy hình dung một chiế
 - "Giá trị" của món đồ là điểm Score.
 - Mỗi món chỉ lấy một lần hoặc không lấy (0/1), vì không thể đi một địa điểm hai lần.
 
-**Quy tắc (xem mục 5):** loại POI có Score ≤ 0 trước. Sức chứa = số ngày × 9 giờ × 60 phút (với nhịp balanced). Tiền không nằm trong túi, sẽ kiểm tra ở Validate.
+**Quy tắc (xem mục 5):** loại POI có Score ≤ 0 trước. Bản đang chạy có hai sức chứa, phút và tiền (mục 5). Ví dụ dưới đây chỉ giữ chiều thời gian để thấy rõ ý tưởng; ví dụ hai chiều ở `docs/algorithms.md` mục 7.1.
 
-**Ví dụ:** để dễ theo dõi, giả sử sức chứa chỉ là 180 phút. Với chuyến 2 ngày thật thì sức chứa là 2 × 9 × 60 = 1080 phút.
+**Ví dụ:** để dễ theo dõi, giả sử sức chứa chỉ là 180 phút. Với chuyến 2 ngày thật, nhịp balanced, sức chứa là 2 × 396 = 792 phút.
 
 | POI          | Thời gian (phút) | Điểm |
 |--------------|------------------|------|

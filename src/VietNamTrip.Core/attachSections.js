@@ -50,7 +50,13 @@ function buildDayMealSlots(dayMeta, dayStops) {
     ];
 }
 
-function resolveMealPool(openOnes, mealPriceCap, usedToday) {
+// Không quán nào vừa trần: khi đã có budgetPlan thì lấy (các) quán rẻ nhất, vì phong bì ăn được tính theo giá đó.
+function cheapestOf(pool) {
+    const min = Math.min(...pool.map((r) => r.price_vnd ?? 0));
+    return pool.filter((r) => (r.price_vnd ?? 0) === min);
+}
+
+function resolveMealPool(openOnes, mealPriceCap, usedToday, strict) {
     const unusedOpen = openOnes.filter((r) => !usedToday.has(r.id));
     const baseOpen = unusedOpen.length > 0 ? unusedOpen : openOnes;
     const mainFood = baseOpen.filter((r) => !isPureCafe(r));
@@ -59,12 +65,19 @@ function resolveMealPool(openOnes, mealPriceCap, usedToday) {
         if (affordableMain.length > 0) return affordableMain;
         const affordableAny = baseOpen.filter((r) => (r.price_vnd ?? 0) <= mealPriceCap);
         if (affordableAny.length > 0) return affordableAny;
+        if (strict && baseOpen.length > 0) {
+            const cheapest = cheapestOf(baseOpen);
+            const cheapestMain = cheapest.filter((r) => !isPureCafe(r));
+            return cheapestMain.length > 0 ? cheapestMain : cheapest;
+        }
     }
     return mainFood.length > 0 ? mainFood : baseOpen;
 }
 
-function pickRestaurantForSlot(anchor, openOnes, usedToday, tripUsedCount, travelFn, mealPriceCap) {
-    const pool = resolveMealPool(openOnes, mealPriceCap, usedToday);
+function pickRestaurantForSlot(anchor, openOnes, usedToday, tripUsedCount, travelFn, mealPriceCap, { strict = false, pinnedIds = new Set() } = {}) {
+    // Quán người dùng đã đánh sao được ưu tiên một lần trong chuyến, nếu mở đúng bữa.
+    const starred = openOnes.filter((r) => pinnedIds.has(r.id) && !tripUsedCount.has(r.id));
+    const pool = starred.length > 0 ? starred : resolveMealPool(openOnes, mealPriceCap, usedToday, strict);
     const rawNearest = topKNearest(anchor, pool, 12, travelFn);
     const nearest = rawNearest.length > 0 ? rawNearest : (pool[0] ? [{ poi: pool[0], minutes: 0, km: 0 }] : []);
     if (nearest.length === 0) return { fresh: null, nearest };
@@ -87,6 +100,14 @@ function isOpenDuring(poi, weekday, startMin, endMin) {
     const ranges = parseOpeningRanges(poi?.opening_hours?.[weekday]);
     if (!ranges || ranges.length === 0) return false;
     return ranges.some((r) => r.start < endMin && r.end > startMin);
+}
+
+// Trời mưa thì đổi chỗ ngay trong khung giờ của điểm ngoài trời, nên chỗ thay thế phải đang mở suốt lượt ghé đó.
+function coversVisit(poi, stop) {
+    if (!stop.weekday || !poi.opening_hours) return true;
+    const start = (stop.arriveMinutes ?? 0) + (stop.waitMinutes ?? 0);
+    const end = start + Math.min(poi.visit_minutes?.short ?? 60, Math.max(0, (stop.departMinutes ?? start) - start));
+    return (parseOpeningRanges(poi.opening_hours[stop.weekday]) ?? []).some((r) => r.start <= start && r.end >= end);
 }
 
 function is24HourVenue(poi) {
@@ -116,18 +137,20 @@ export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, op
     const tripUsedCount = new Map();
     const { headcount, rooms } = computeHeadcountFactors(profile);
     const dailyBudget = Number.isFinite(profile?.budgetVnd) && profile.days > 0 ? profile.budgetVnd / profile.days : Infinity;
+    const budgetPlan = options?.budgetPlan ?? null;
+    const pinnedIds = new Set([...(profile?.mustVisit ?? []), ...(profile?.wishlist ?? [])]);
     const fallbackLodging = orderedDays.find((d) => d?.lodging)?.lodging ?? null;
 
     return scheduledDays.map((dayStops, idx) => {
         const dayInfo = orderedDays[idx] ?? {};
-        const weekday = dayStops[0]?.weekday ?? "mon";
+        const weekday = dayStops[0]?.weekday ?? scheduleMeta?.days?.[idx]?.weekday ?? "mon";
         const provinceId = dayStops[0]?.poi?.province_id ?? dayInfo.lodging?.province_id ?? profile?.provinceIds?.[0];
         const inProv = restaurants.filter((r) => !provinceId || r.province_id === provinceId);
         const fallbackAnchor = dayInfo.lodging ?? fallbackLodging ?? (inProv[0] ? { id: "__food_anchor__", lat: inProv[0].lat, lon: inProv[0].lon } : null);
         const dayLodgingCost = isLodgingChargedDay(idx, scheduledDays.length, profile)
             ? (dayInfo.lodging?.price_vnd ?? 0) * rooms
             : 0;
-        const mealPriceCap = Number.isFinite(dailyBudget)
+        const mealPriceCap = budgetPlan ? budgetPlan.mealCapVnd : Number.isFinite(dailyBudget)
             ? Math.max(0, (dailyBudget - dayLodgingCost) / (3 * headcount))
             : Infinity;
         const usedToday = new Set();
@@ -136,7 +159,7 @@ export function buildFoodSection(scheduledDays, orderedDays, pois, edgeIndex, op
         for (const slot of buildDayMealSlots(scheduleMeta?.days?.[idx], dayStops)) {
             const anchor = anchorNearTime(dayStops, fallbackAnchor, slot.startMin);
             const openOnes = inProv.filter((r) => isOpenDuring(r, weekday, slot.startMin, slot.endMin));
-            const { fresh, nearest } = pickRestaurantForSlot(anchor, openOnes, usedToday, tripUsedCount, travelFn, mealPriceCap);
+            const { fresh, nearest } = pickRestaurantForSlot(anchor, openOnes, usedToday, tripUsedCount, travelFn, mealPriceCap, { strict: Boolean(budgetPlan), pinnedIds });
             if (fresh) {
                 usedToday.add(fresh.poi.id);
                 tripUsedCount.set(fresh.poi.id, (tripUsedCount.get(fresh.poi.id) ?? 0) + 1);
@@ -168,6 +191,7 @@ export function buildHealthcareSection(orderedDays, scheduledDays, pois, edgeInd
         const nearestHosp = topKNearest(anchor, h24.length > 0 ? h24 : hPool, 1, travelFn)[0] ?? null;
         const pPool = pharmacies.filter((ph) => !prov || ph.province_id === prov);
         const nearestPharm = topKNearest(anchor, pPool, 1, travelFn)[0] ?? null;
+        if (!nearestHosp && prov) warnings.push({ code: "NO_HOSPITAL_IN_PROVINCE", day: idx + 1, provinceId: prov });
         if (nearestHosp && nearestHosp.minutes > 30) {
             warnings.push({ code: "HOSPITAL_OVER_30_MIN", day: idx + 1, hospitalId: nearestHosp.poi.id, minutes: nearestHosp.minutes });
         }
@@ -193,7 +217,7 @@ export function buildBackupSection(scheduledDays, pois, edgeIndex, options) {
         for (const stop of dayStops) {
             const tags = (stop.poi.tags ?? []).map((t) => String(t).toLowerCase());
             if (!tags.includes("outdoor")) continue;
-            const pool = indoorCandidates.filter((c) => c.province_id === stop.poi.province_id && c.id !== stop.poi.id);
+            const pool = indoorCandidates.filter((c) => c.province_id === stop.poi.province_id && c.id !== stop.poi.id && coversVisit(c, stop));
             const best = topKNearest(stop.poi, pool, 2, travelFn);
             if (best.length === 0) {
                 warnings.push({ code: "NO_INDOOR_BACKUP", day: idx + 1, poiId: stop.poi.id });
@@ -209,7 +233,25 @@ export function buildBackupSection(scheduledDays, pois, edgeIndex, options) {
     return { items, warnings };
 }
 
-export function buildGuideAndContext(scheduledDays, pois, contextRecords, profile, scoreDetails) {
+const SOUVENIRS_PER_PROVINCE = 5;
+
+function isSouvenirPlace(p) {
+    return p?.type === "shop" || (p?.tags ?? []).some((t) => /specialty|shopping|market|craft/.test(String(t).toLowerCase()));
+}
+
+// Mỗi tỉnh có trong lịch lấy K chỗ bán quà gần khách sạn nhất (không có thì gần điểm đầu tiên). O(P log K) mỗi tỉnh.
+function buildSouvenirs(scheduledDays, orderedDays, pois, travelFn) {
+    const anchorOf = new Map();
+    scheduledDays.forEach((stops, i) => {
+        const provinceId = stops[0]?.poi.province_id;
+        if (provinceId && !anchorOf.has(provinceId)) anchorOf.set(provinceId, orderedDays[i]?.lodging ?? stops[0].poi);
+    });
+    return [...anchorOf].flatMap(([provinceId, anchor]) =>
+        topKNearest(anchor, pois.filter((p) => p.province_id === provinceId && isSouvenirPlace(p)), SOUVENIRS_PER_PROVINCE, travelFn)
+            .map(({ poi }) => ({ id: poi.id, name: poi.name, provinceId })));
+}
+
+export function buildGuideAndContext(scheduledDays, pois, contextRecords, profile, scoreDetails, { orderedDays = [], edgeIndex, options } = {}) {
     const months = [...new Set(scheduledDays.flat().map((s) => Number(s.date.slice(5, 7))))];
     const usedProvs = new Set(profile?.provinceIds ?? []);
     const weatherRecords = (contextRecords ?? []).filter(
@@ -220,9 +262,7 @@ export function buildGuideAndContext(scheduledDays, pois, contextRecords, profil
     const dressCodePois = allStops
         .filter((p) => (p.tags ?? []).some((t) => DRESS_CODE_TAGS.has(String(t).toLowerCase())))
         .map((p) => p.name);
-    const souvenirs = pois
-        .filter((p) => usedProvs.has(p.province_id) && (p.type === "shop" || (p.tags ?? []).some((t) => /specialty|shopping|market|craft/.test(String(t).toLowerCase()))))
-        .map((p) => ({ id: p.id, name: p.name, provinceId: p.province_id }));
+    const souvenirs = buildSouvenirs(scheduledDays, orderedDays, pois, (a, b) => getTravelInfo(a, b, edgeIndex, options));
 
     return {
         context: { weatherRecords, stalePoiIds },

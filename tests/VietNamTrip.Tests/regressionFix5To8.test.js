@@ -16,7 +16,7 @@ import { buildShortestPathEdges } from "../../src/VietNamTrip.Core/shortestPaths
 import { computeRecommendedBudget, formatRelaxationItem } from "../../web/plannerViews.js";
 import { QUESTIONS } from "../../web/plannerQuestions.js";
 
-const SCOPED_PROVINCES = new Set(["lam_dong", "thai_nguyen", "bac_ninh", "quang_ninh", "ninh_binh", "ha_noi"]);
+const SCOPED_PROVINCES = new Set(["ho_chi_minh_city", "lam_dong", "thai_nguyen", "bac_ninh", "quang_ninh", "ninh_binh", "ha_noi"]);
 
 function buildScopedEnv() {
     const provinces = JSON.parse(fs.readFileSync("data/provinces.json", "utf8")).filter((p) => SCOPED_PROVINCES.has(p.id));
@@ -146,8 +146,9 @@ describe("Regression Fix #7 — Dữ liệu UI budgetAdvice, relaxations & biể
         expect(failRes.budgetAdvice.suggestedDays).toBe(1);
 
         const relaxedRes = planWithRelaxation((p) => facade.plan(p), {
-            days: 3, startDate: "2026-12-10", budgetVnd: 2500000,
-            provinceIds: ["lam_dong"], groupTypes: ["friends"], headcount: 2,
+            // Đổi từ Lâm Đồng 2.500.000đ: bộ đó giờ lập được ngay lần đầu, không còn gì để nới.
+            days: 2, startDate: "2026-12-10", budgetVnd: 4500000,
+            provinceIds: ["ho_chi_minh_city"], groupTypes: ["friends"], headcount: 4,
             interests: ["nature", "culture", "food"], pace: "packed"
         }, { pois });
         expect(relaxedRes.ok).toBe(true);

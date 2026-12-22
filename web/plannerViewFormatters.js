@@ -24,6 +24,10 @@ export const WARNING_LABELS = {
   MAX_TRAVEL_EXCEEDED: "Thời gian di chuyển trong ngày vượt ngưỡng",
   NO_LODGING_AVAILABLE: "Chưa có dữ liệu lưu trú",
   NO_RESTAURANT_AVAILABLE: "Chưa có dữ liệu quán ăn",
+  PINNED_OVER_CAPACITY: "Có điểm đã ghim không vừa số ngày",
+  PINNED_OVER_BUDGET: "Có điểm đã ghim vượt phần tiền dành cho tham quan",
+  PINNED_NOT_SELECTABLE: "Có chỗ đã ghim không phải điểm tham quan; quán ăn và khách sạn thì được ưu tiên khi xếp bữa, xếp phòng",
+  NO_HOSPITAL_IN_PROVINCE: "Dữ liệu chưa có bệnh viện ở tỉnh này",
   INSUFFICIENT_RESTAURANTS: "Số quán ăn ít hơn 3 bữa/ngày",
 };
 

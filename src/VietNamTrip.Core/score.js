@@ -10,8 +10,10 @@
 //
 // Every component is in [0, 1]. Nothing here is random, so the same input gives the same output.
 
+import { computeHeadcountFactors } from "./budgetRules.js";
 import { tripDates, tripMonths } from "./openingHours.js";
 import { loadScoreConfig, effectiveWeights } from "./scoreConfig.js";
+import { buildTripFrame } from "./tripFrame.js";
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -29,21 +31,27 @@ function tagSet(poi) {
 }
 
 // I(p): share of the chosen interests (Q5) that this POI matches.
+// Sở thích gắn với một loại địa điểm khác (vd "food" là chuyện của nhà hàng) không tính vào mẫu số của điểm tham quan,
+// nếu không thì chỉ cần thích ăn ngon là mọi thắng cảnh bị chia đôi điểm.
 export function interestMatch(poi, interests, config) {
     const wanted = [...new Set(normalizeStrings(interests))];
     if (wanted.length === 0) return 1;
 
     const tags = tagSet(poi);
     let matched = 0;
+    let applicable = 0;
 
     for (const interest of wanted) {
         const interestTags = config.interestTags[interest] ?? [interest];
         const interestTypes = config.interestTypes?.[interest] ?? [];
         if (interestTags.some((tag) => tags.has(tag)) || interestTypes.includes(poi.type)) {
             matched++;
+            applicable++;
+        } else if (interestTypes.length === 0) {
+            applicable++;
         }
     }
-    return matched / wanted.length;
+    return applicable === 0 ? 0 : matched / applicable;
 }
 
 // G(p): how well the POI suits the travel group (Q4, BR 5.2).
@@ -130,17 +138,22 @@ export function userPriority(poi, pinnedIds) {
     return pinnedIds.has(poi.id) ? 1 : 0;
 }
 
-// C(p): price relative to the budget share of one POI (spec decision 4).
-export function costPenalty(poi, profile, config) {
+// C(p): giá vé cả nhóm so với phần phong bì vé dành cho một điểm (spec decision 4).
+// Tiền đã là ràng buộc cứng trong knapsack; C(p) chỉ còn là sở thích "đừng dồn hết tiền vào một chỗ".
+// Không có budgetPlan (gọi hàm lẻ) thì so với cả ngân sách như trước.
+export function costPenalty(poi, profile, config, budgetPlan = null) {
     const pace = profile.pace ?? "balanced";
     const perDay = config.poisPerDay[pace];
     if (perDay === undefined) {
         throw new Error(`pace must be one of ${Object.keys(config.poisPerDay).join(", ")}: ${pace}`);
     }
-
-    const budgetPerPoi = profile.budgetVnd / (profile.days * perDay);
     if (typeof poi.price_vnd !== "number" || !Number.isFinite(poi.price_vnd)) return 1;
-    return clamp01(poi.price_vnd / budgetPerPoi);
+    if (!budgetPlan) return clamp01(poi.price_vnd / (profile.budgetVnd / (profile.days * perDay)));
+
+    const groupPrice = poi.price_vnd * computeHeadcountFactors(profile).headcount;
+    if (groupPrice === 0) return 0;
+    if (budgetPlan.activityEnvelopeVnd <= 0) return 1;
+    return clamp01(groupPrice / (budgetPlan.activityEnvelopeVnd / (profile.days * perDay)));
 }
 
 // BR 11.2: prices and opening hours verified more than `months` before the trip start are stale.
@@ -173,7 +186,7 @@ function contextMap(records) {
     return map;
 }
 
-export function scorePois(validPois, profile, contextRecords = [], config = loadScoreConfig()) {
+export function scorePois(validPois, profile, contextRecords = [], config = loadScoreConfig(), budgetPlan = null) {
     if (!Array.isArray(validPois)) {
         throw new TypeError("scorePois: validPois must be an array");
     }
@@ -200,7 +213,7 @@ export function scorePois(validPois, profile, contextRecords = [], config = load
 
         const R = popularityScore(poi, config);
         const U = userPriority(poi, pinnedIds);
-        const C = costPenalty(poi, profile, config);
+        const C = costPenalty(poi, profile, config, budgetPlan);
         const stale = isStale(poi, profile.startDate, config.stale.months);
 
         const raw =
@@ -222,12 +235,16 @@ export class ScoreStep {
     }
 
     run(ctx) {
+        checkProfile(ctx.profile);
+        // C(p) cần biết phong bì vé, nên khung chuyến đi được dựng ở đây; Select dùng lại, không tính lần hai.
+        const tripFrame = buildTripFrame({ validPois: ctx.validPois, profile: ctx.profile, edges: ctx.edges });
         const { scores, details } = scorePois(
             ctx.validPois,
             ctx.profile,
             ctx.contextRecords ?? [],
-            this.config
+            this.config,
+            tripFrame.budgetPlan
         );
-        return { ...ctx, scores, scoreDetails: details };
+        return { ...ctx, tripFrame, scores, scoreDetails: details };
     }
 }

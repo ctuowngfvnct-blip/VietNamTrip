@@ -1,4 +1,6 @@
-// Pure 1D 0/1 Knapsack dynamic programming solver with backtracking (docs/spec.md, section 5).
+// Pure 0/1 Knapsack dynamic programming solvers with backtracking (docs/spec.md, section 5).
+// - solveKnapsackDP: 1 chiều (thời gian). Giữ lại để so sánh trong test và trang hậu trường.
+// - solveKnapsack2D: 2 chiều (thời gian x tiền), bước Select đang dùng.
 
 const SCORE_EPS = 1e-12;
 
@@ -49,4 +51,55 @@ export function solveKnapsackDP(items, capacity) {
         }
     }
     return backtrackChosen(items, keep, findBestCapacity(dp, capacity));
+}
+
+/**
+ * Knapsack 0/1 hai chiều (multi-dimensional knapsack):
+ *   dp[t][m] = tổng Score lớn nhất khi tốn không quá t ô thời gian và m ô tiền
+ *   dp[t][m] = max(dp[t][m], dp[t - wt][m - wm] + score)   duyệt t và m từ cao xuống thấp
+ *
+ * Độ phức tạp: thời gian O(n * T * M), bộ nhớ O(n * T * M) byte cho bảng truy vết và O(T * M) cho dp.
+ * Bài toán là NP-khó khi số chiều tăng tự do; với đúng 2 chiều nhỏ thì đây là thuật toán giả đa thức.
+ * Hoà điểm thì giữ món đứng trước trong `items`, nên cùng input luôn ra cùng output.
+ *
+ * @param {Array<{poi: object, timeCells: number, moneyCells: number, score: number}>} items
+ * @param {number} T - số ô thời gian
+ * @param {number} M - số ô tiền (0 = không xét tiền, chỉ nhận món có moneyCells = 0)
+ * @returns {object[]} các poi được chọn
+ */
+export function solveKnapsack2D(items, T, M) {
+    const n = items.length;
+    if (n === 0 || T <= 0 || M < 0) return [];
+    const stride = M + 1;
+    const cells = (T + 1) * stride;
+    const dp = new Float64Array(cells);
+    const keep = new Uint8Array(n * cells);
+
+    for (let i = 0; i < n; i++) {
+        const { timeCells: wt, moneyCells: wm, score } = items[i];
+        if (!Number.isInteger(wt) || wt <= 0 || wt > T) continue;
+        if (!Number.isInteger(wm) || wm < 0 || wm > M) continue;
+        if (!Number.isFinite(score) || score <= 0) continue;
+        const layer = i * cells;
+        for (let t = T; t >= wt; t--) {
+            for (let m = M; m >= wm; m--) {
+                const slot = t * stride + m;
+                const take = dp[slot - wt * stride - wm] + score;
+                if (take > dp[slot] + SCORE_EPS) {
+                    dp[slot] = take;
+                    keep[layer + slot] = 1;
+                }
+            }
+        }
+    }
+
+    const chosen = [];
+    let slot = cells - 1;
+    for (let i = n - 1; i >= 0; i--) {
+        if (keep[i * cells + slot] === 1) {
+            chosen.push(items[i].poi);
+            slot -= items[i].timeCells * stride + items[i].moneyCells;
+        }
+    }
+    return chosen;
 }

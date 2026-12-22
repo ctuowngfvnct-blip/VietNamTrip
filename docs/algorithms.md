@@ -49,7 +49,7 @@ const result = facade.plan(tripProfile);
 - **Thuật toán:**
   1. Khởi tạo tâm cụm tất định (*Farthest-First* dựa trên Haversine, phá vỡ hòa theo `id`).
   2. K-Means trên `(lat, lon)` tối đa 20 vòng lặp, vá cụm rỗng và sắp thứ tự cụm theo chuỗi gần nhất để hạn chế đi ngược tỉnh.
-  3. Cân bằng lại (*Rebalance*) bằng chuyển điểm biên sang ngày khác nếu cụm vượt trần `maxTravelMinutes` hoặc `maxActiveHours` của nhịp Q6 ([`paceConfig.js`](../src/VietNamTrip.Core/paceConfig.js)).
+  3. Cân bằng lại (*Rebalance*) bằng chuyển điểm biên sang ngày khác nếu cụm vượt trần `maxTravelMinutes` hoặc `effectiveActiveMinutes` của nhịp Q6. Giờ đi đường được đoán từ đúng khách sạn mà Order sẽ chọn ([`lodgingChoice.js`](../src/VietNamTrip.Core/lodgingChoice.js)), mỗi cụm chỉ tính một lần rồi nhớ lại ([`paceConfig.js`](../src/VietNamTrip.Core/paceConfig.js)).
 - **Độ phức tạp:** ($n = |selected|$, $k = days$, $t \le 20$ vòng lặp)
   - **Time:** Best $O(n \cdot k)$ · Average $O(t \cdot n \cdot k + n^2)$ (rebalance) · Worst $O(t \cdot n \cdot k + n^2 \cdot k)$
   - **Space:** $O(n + k)$
@@ -63,16 +63,17 @@ const result = facade.plan(tripProfile);
 - **Reads (`ctx`):**
   - `days`: `Poi[][]`
   - `edges`: `Edge[]`
-  - `validPois` / `pois`: dùng để chọn `lodging` cho từng ngày (ưu tiên giữ cùng khách sạn qua nhiều đêm trong một tỉnh theo BR 7.2.1 và hợp ngân sách `budgetVnd`).
+  - `validPois` / `pois`: dùng để chọn `lodging` cho từng ngày (giữ khách sạn hôm trước theo BR 7.2.1 chừng nào vòng đi trong ngày còn dưới `maxTravelMinutes`; nếu không thì lấy cái gần các điểm nhất trong trần giá của `budgetPlan`).
 - **Writes (`ctx`):**
   - `orderedDays`: Array các ngày `{ day, lodging, stops: Poi[], travelMinutes, algorithm }`
   - `orderMeta`: `{ totalTravelMinutes, warnings }`
 - **Thuật toán (Strategy Pattern `IRouteOptimizer`):**
   - Khi số điểm trong ngày $m \le 15$: **`HeldKarpOptimizer`** (Bitmask DP `dp[mask][last]`, nghiệm tối ưu tuyệt đối cho chu trình `lodging -> stops -> lodging`).
   - Khi $m > 15$: **`NearestNeighborTwoOptOptimizer`** (tham lam láng giềng gần nhất + hoán đổi cạnh 2-opt cải thiện cục bộ).
+  - Nếu đường ngắn nhất trúng giờ đóng cửa: **Held-Karp có cửa sổ thời gian** ([`timeWindowRoute.js`](../src/VietNamTrip.Core/timeWindowRoute.js)). Trạng thái vẫn là (tập đã ghé, điểm cuối), nhưng giá trị là *giờ rời điểm cuối sớm nhất*. Tới sớm không bao giờ thiệt vì cùng lắm là chờ, nên giữ giờ sớm nhất là đủ.
 - **Độ phức tạp (cho mỗi ngày $m$ điểm):**
   - `HeldKarpOptimizer` ($m \le 15$): Time Best/Avg/Worst **$O(m^2 \cdot 2^m)$** · Space **$O(m \cdot 2^m)$**
-  - `NearestNeighborTwoOptOptimizer`: Time Best **$O(m^2)$** · Avg/Worst **$O(m^2 \cdot p)$** ($p$ số vòng cải thiện 2-opt) · Space **$O(m)$**
+  - `NearestNeighborTwoOptOptimizer`: Time Best **$O(m^2)$** · Avg/Worst **$O(m^2 \cdot p)$** ($p$ số vòng cải thiện 2-opt; mỗi lần đảo chỉ so 2 cạnh bỏ và 2 cạnh thêm, $O(1)$) · Space **$O(m)$**
 
 
 ---
@@ -117,21 +118,22 @@ const result = facade.plan(tripProfile);
 - **Hàm chính / Class:** `validateAndRepairPlan(ctx, options)` · `collectPlanViolations(...)` · `new ValidateStep(options)`
 - **Reads (`ctx`):** `plan`, `profile`, `scheduledDays`, `orderedDays`, `scheduleMeta`, `scores`, `validPois`/`pois`, `edges`, `contextRecords`
 - **Writes (`ctx`):**
-  - `validation`: `{ ok: boolean, violations: Violation[], prunedPoiIds: string[], repairActions: Action[] }`. `prunedPoiIds` chỉ gồm các điểm bị bỏ hẳn; `repairActions` ghi đủ cả `PRUNED_POI` (kèm `reason`) và `RESTORED_POI` (kèm `day`).
+  - `validation`: `{ ok: boolean, violations: Violation[], prunedPoiIds: string[], repairActions: Action[] }`. `prunedPoiIds` chỉ gồm các điểm bị bỏ hẳn; `repairActions` ghi `LOWERED_COMFORT`, `PRUNED_POI` (kèm `reason`), `SWAPPED_POI`, `FILLED_DAY` và `RESTORED_POI` (kèm `day`).
   - Cập nhật lại `days`, `orderedDays`, `scheduledDays`, `scheduleMeta`, `plan` nếu có tỉa bớt điểm; nếu vẫn vi phạm (hoặc không còn hoạt động hợp lệ) thì gán `ctx.error` và `ctx.errorReason` để `TripPlannerFacade` chặn trả về plan lỗi (`ok: false`).
 - **Thuật toán:**
   - Kiểm tra đủ 11 thành phần, `mustAvoid`, giờ đóng cửa, giới hạn di chuyển & giờ hoạt động mỗi ngày, và trần ngân sách `budgetVnd`.
-  - Khi vi phạm ở điểm không bị ghim (`mustVisit`/`wishlist`), loại bỏ lần lượt điểm gây lỗi/điểm thấp nhất, tự phân cụm lại nếu sinh ngày trống, và chạy lại `Order -> Schedule -> Attach`.
+  - Kiểm cả những thứ *không được thiếu*: `EMPTY_DAY`, `NIGHT_WITHOUT_LODGING`, `PROVINCE_DROPPED`, `MEAL_MISSING`, `DAY_PAST_MIDNIGHT`.
+  - Sửa theo thứ tự ít đau trước: hạ mức phòng và bữa ăn một lần, bỏ điểm không bị ghim, đổi lấy điểm rẻ hơn, đắp điểm vào ngày rỗng. Mỗi lần đều chạy lại `Order -> Schedule -> Attach`. Quá tiền thì bỏ điểm theo tỉ số (mục 7.4).
   - Khi plan đã hợp lệ, `restorePrunedPois` thử thêm lại từng điểm đã bỏ (Score cao trước) vào ngày còn chỗ (ít điểm nhất trước). Mỗi lần thử đều chạy lại `Order -> Schedule -> Attach` và kiểm tra toàn bộ luật; còn vi phạm thì bỏ lần thử đó.
 - **Độ phức tạp** ($r$ số điểm bị cắt $\le n$, $d$ số ngày):
   - **Time:** Best **$O(N)$** (hợp lệ ngay lần đầu) · Worst **$O((r + r \cdot d) \cdot (T_{\text{Order}} + T_{\text{Schedule}} + T_{\text{Attach}}))$**. Phần $r \cdot d$ có trần 400 lần thử, và giảm dần khi số địa điểm vượt 150.
   - **Space:** **$O(N + \text{Order})$**
 - **Vì sao có lượt thêm lại:** đo 216 chuyến (4 nhóm tỉnh × 3, 5, 7 ngày × 3 nhịp × 3 kiểu người dùng × ngân sách 15 và 60 triệu), tổng Score các điểm còn lại tăng từ 294,5 lên 408,4 ở mức 15 triệu và từ 576,1 lên 635,5 ở mức 60 triệu. Số chuyến lập được không đổi.
-- **Phương án đã thử và không chọn:** (a) siết Knapsack theo trần số điểm mỗi ngày: lịch cuối ít điểm hơn vì mất điểm dự phòng; (b) khi quá tiền thì bỏ điểm tốn kém nhất trước: ít ngày trống hơn, nhưng tổng Score thấp hơn khi đi kèm lượt thêm lại và làm hỏng thêm 1 chuyến.
-- **Ví dụ (Lâm Đồng, 3 ngày từ 25/12/2026, balanced, 15 triệu, 2 người, thích thiên nhiên và văn hóa):**
+- **Số đo của lượt thêm lại ở trên và hai phương án từng bị loại** (siết knapsack theo trần số điểm; bỏ điểm tốn kém trước) là của bản knapsack một chiều. Khi Select chưa biết tính tiền thì cả hai đúng là làm lịch tệ hơn. Khi đã biết, chúng trở thành phần chính của cách mới; số đo ở mục 7.5.
+- **Ví dụ thật (Ninh Bình, 3 ngày từ 25/12/2026, balanced, 5 triệu, 2 người):** bỏ Lotus Lake Board Walk, bỏ Bảo tàng Dệt may Việt Nam vì quá tiền, rồi thêm lại Lotus Lake vào ngày 1 vì lúc này đã vừa ví.
 
-| Thứ tự | Việc | Điểm (Score) | Vì sao |
-|---|---|---|---|
+
+---|---|---|---|
 | 1 | Bỏ | Bảo tàng Lịch Sử Phan Thiết (0,389) | Ngày đó đi đường quá 180 phút |
 | 2 | Bỏ | Bảo tàng Hồ Chí Minh (0,539) | Như trên |
 | 3 | Bỏ | Chợ Hòa Ninh (0,376) | Như trên |
@@ -153,7 +155,7 @@ const result = facade.plan(tripProfile);
 |---|---|---|---|
 | 1. Filter | [`filter.js`](../src/VietNamTrip.Core/filter.js) | O(P) / O(P) / O(Pd) (d: ngày đi) | O(P) |
 | 2. Score | [`score.js`](../src/VietNamTrip.Core/score.js) | O(P) / O(Pd) / O(Pd) | O(P) |
-| 3. Select | [`knapsackSelector.js`](../src/VietNamTrip.Core/knapsackSelector.js), [`knapsackDp.js`](../src/VietNamTrip.Core/knapsackDp.js) | O(n) / O(nW) / O(n2+nW) (W: phút) | O(nW) (`keep` bit) + O(W) (`dp`) |
+| 3. Select | [`knapsackSelector.js`](../src/VietNamTrip.Core/knapsackSelector.js), [`knapsackDp.js`](../src/VietNamTrip.Core/knapsackDp.js) | O(n) / O(nTM) / O(n² + nTM) (T: ô thời gian, M: ô tiền) | O(nTM) byte (`keep`, trần 16 MB) + O(TM) (`dp`) |
 
 
 
@@ -322,3 +324,98 @@ Câu giải thích chỉ xét {I, G, S, R}: đóng góp lần lượt 0,2000 / 0
 Kết quả: **"Chọn vì hợp sở thích văn hóa và đúng mùa tháng 12, mở cửa thứ Hai lúc 10:48"**.
 
 Đối chiếu: **Thác Datanla** cùng ngày có I = 1/3 (đóng góp 0,10) nhưng R = 0,87 (0,1305) và S = 0,90 (0,135), nên câu của nó là "đúng mùa tháng 12 và được đánh giá cao". Đây là hệ quả bậc hai nêu trong task: khi I thấp, điểm được chọn nhờ R, và câu giải thích cho thấy điều đó.
+
+
+---
+
+
+## 7. Đợt sửa tám bước (12/2026): Select biết tính tiền
+
+Ý chính: trước đây mỗi bước tự thấy mình hợp lý, cộng lại thì vượt ví. Select chọn dư gấp đôi, Validate cắt tới khi hết quá tiền, cắt cả vào ngày duy nhất của một tỉnh. Một ràng buộc càng được biết sớm thì càng rẻ để giữ.
+
+
+### 7.1. Knapsack 0/1 hai chiều ([`knapsackDp.js`](../src/VietNamTrip.Core/knapsackDp.js), [`knapsackSelector.js`](../src/VietNamTrip.Core/knapsackSelector.js))
+
+**Bài toán.** Mỗi điểm có giá trị là Score và hai trọng lượng: phút và đồng. Chọn tập có tổng Score lớn nhất mà không vượt sức chứa nào.
+
+**Công thức**, duyệt `t` và `m` từ cao xuống thấp để mỗi điểm chỉ được lấy một lần:
+
+```
+dp[t][m] = max(dp[t][m], dp[t - wt][m - wm] + score)
+```
+
+**Đổi ra ô.** Thời gian: một ô bằng 1/11 trọng lượng sàn (mục 7.2). Tiền: tối đa 300 ô. Trọng lượng làm tròn lên, sức chứa làm tròn xuống, nên nghiệm luôn vừa với số thật. Nếu lấy hết ứng viên vẫn đủ tiền thì bỏ hẳn chiều tiền cho nhẹ.
+
+**Độ phức tạp.** Thời gian $O(n \cdot T \cdot M)$, bộ nhớ $O(n \cdot T \cdot M)$ byte để lần ngược. Mỗi tỉnh giải một bài riêng nên tỉnh nào cũng có phần.
+
+**Ví dụ tính tay.** Sức chứa 4 ô thời gian, 3 ô tiền.
+
+| Điểm | Thời gian | Tiền | Score |
+|---|---|---|---|
+| A | 2 | 3 | 0,9 |
+| B | 2 | 1 | 0,6 |
+| C | 1 | 1 | 0,5 |
+| D | 3 | 0 | 0,7 |
+
+| Tập | Thời gian | Tiền | Score | Vừa? |
+|---|---|---|---|---|
+| A + B | 4 | **4** | 1,5 | Không, quá tiền |
+| A + C | 3 | **4** | 1,4 | Không, quá tiền |
+| **C + D** | 4 | 1 | **1,2** | Có, tốt nhất |
+| B + C | 3 | 2 | 1,1 | Có |
+| A | 2 | 3 | 0,9 | Có |
+
+Bản một chiều chỉ thấy cột thời gian nên chọn A + B, rồi Validate phải bỏ bớt. Bản hai chiều ra thẳng C + D.
+
+
+### 7.2. Trọng lượng sàn: gói luật "tối đa kMax điểm mỗi ngày" vào thời gian ([`paceConfig.js`](../src/VietNamTrip.Core/paceConfig.js))
+
+Thêm chiều thứ ba cho số điểm thì bảng to gấp nhiều lần. Thay vào đó, bắt mỗi điểm nặng ít nhất 1/kMax của một ngày.
+
+Nhịp balanced: 9 giờ trừ đệm 20% còn 432 phút. Tối đa 4 điểm nghĩa là 5 chặng, mỗi chặng 180 / 5 = 36 phút. Chặng về khách sạn không thuộc điểm nào nên trừ thẳng: 432 - 36 = 396. Trọng lượng sàn là 396 / 4 = 99 phút.
+
+```
+trọng lượng = max(tham quan + 36, 99)
+```
+
+Năm điểm nhẹ nhất cũng nặng 495 phút, hơn 396, nên không thể lọt điểm thứ năm. Tính $O(1)$ mỗi điểm.
+
+
+### 7.3. `budgetPlan`: chia ví một lần ([`budgetPlan.js`](../src/VietNamTrip.Core/budgetPlan.js), [`tripFrame.js`](../src/VietNamTrip.Core/tripFrame.js))
+
+```
+tiền tham quan = ngân sách - phòng - ăn - xe về khách sạn - chuyển tỉnh
+```
+
+Mức thường: phòng tối đa 35%, ăn tối đa 30%. Thử từ mức rộng xuống mức chật, dừng ở mức đầu tiên còn đủ tiền đi kín số điểm mỗi ngày. Score, Select, Order, Attach cùng đọc bảng này. $O(P \log P + d \cdot P)$ thời gian vì phải sắp giá, $O(P)$ bộ nhớ.
+
+Ví dụ thật (Quảng Ninh, 4 ngày, 6 người, 15 triệu): 15.000k - phòng 3.780k - ăn 7.080k - xe về 192k = 3.948k cho vé và xe tới từng điểm.
+
+`tripFrame` còn tính cận dưới đường đi: nếu hai lần chặng tới khách sạn gần nhất đã vượt `maxTravelMinutes` thì điểm đó bị loại trước khi vào knapsack.
+
+
+### 7.4. Bỏ điểm theo tỉ số Score / tiền tiết kiệm ([`validate.js`](../src/VietNamTrip.Core/validate.js), `pickWorstValue`)
+
+Ví dụ: đang vượt 100k.
+
+| Điểm | Score | Tiền | Score trên 100k |
+|---|---|---|---|
+| Đắt | 0,9 | 300k | **0,3** |
+| Vừa | 0,5 | 50k | 1,0 |
+| Rẻ | 0,4 | 20k | 2,0 |
+
+Luật cũ bỏ Score thấp trước: Rẻ (còn vượt 80k), Vừa (còn vượt 30k), rồi Đắt. Mất cả ba. Luật mới bỏ Đắt, xong ngay, còn giữ 0,9 Score. Đây là tham lam $O(m \log m)$, không bảo đảm tối ưu, nhưng nhờ 7.1 nên hiếm khi phải dùng. Tiền tiết kiệm gồm cả vé của cả nhóm lẫn tiền xe của đoạn vòng. Không bỏ điểm duy nhất của một ngày.
+
+
+### 7.5. Số đo trước và sau
+
+Chạy `npm run health` (304 chuyến), hoặc mở "Khám sức khoẻ tám bước" trong trang hậu trường.
+
+| | Trước (75593d0) | Sau |
+|---|---|---|
+| Lịch báo ok mà hỏng | 76 | 0 |
+| Lịch lành | 191 | 228 |
+| Từ chối có lý do | 37 | 76 |
+| Điểm đã chọn rồi bị Validate bỏ | 53,8% | 9,2% |
+| Bỏ vì quá tiền | 20,2% | 4,5% |
+| Số điểm trong một lịch lành | 7,0 | 7,5 |
