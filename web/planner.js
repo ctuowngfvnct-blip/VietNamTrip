@@ -1,5 +1,7 @@
 import { getUnlockedProvinceIds, loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
 import { QUESTIONS } from "./plannerQuestions.js";
+import { renderTripChart } from "./tripChart.js";
+import { setDevData, toggleDevView } from "./devView.js";
 import { el, renderScreen, renderFailureAdvice, attachMaxSelectGuard, buildExplorerTable } from "./plannerViews.js";
 
 const root = document.getElementById("planner");
@@ -8,10 +10,10 @@ root.classList.add("planner-ui");
 const topBar = el("div");
 topBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;";
 topBar.appendChild(el("strong", "Lập lịch trình"));
-const fullLink = el("a", "Biểu mẫu đầy đủ →");
-fullLink.href = "/planner.html";
-fullLink.style.cssText = "font-size:12.5px;color:#1565c0;text-decoration:none;";
-topBar.appendChild(fullLink);
+const devButton = el("button", "Hậu trường thuật toán", "link-button");
+devButton.type = "button";
+devButton.onclick = () => toggleDevView();
+topBar.appendChild(devButton);
 root.appendChild(topBar);
 
 const form = document.createElement("form");
@@ -78,7 +80,7 @@ function renderQuestion(q) {
     box.appendChild(makeInput("number", q.profile_field, { min: q.min, step: q.inputStep ?? 1000, value: q.default }));
   } else if (q.type === "province_select") {
     if (AVAILABLE_PROVINCES.length === 0) {
-      box.appendChild(el("p", "Chưa có tỉnh nào được mở khóa. Hãy giải ghép hình trên bản đồ trước.", "field-hint"));
+      box.appendChild(el("p", "Không tải được danh sách tỉnh. Hãy tải lại trang.", "field-hint"));
     } else {
       const list = el("div", null, "province-list");
       for (const p of AVAILABLE_PROVINCES) list.appendChild(makeCheckbox(q.profile_field, p.id, p.name));
@@ -98,13 +100,9 @@ try {
   const provincesResponse = await fetch("/api/provinces");
   ALL_PROVINCES = await provincesResponse.json();
   PROVINCE_NAMES = new Map(ALL_PROVINCES.map((p) => [p.id, p.name]));
-  const showAll = new URLSearchParams(location.search).has("all");
-  const unlockedIds = getUnlockedProvinceIds(ALL_PROVINCES, loadProgress(ALL_PROVINCES));
-  AVAILABLE_PROVINCES = showAll
-    ? ALL_PROVINCES
-    : ALL_PROVINCES.filter((p) => unlockedIds.includes(p.id));
+  AVAILABLE_PROVINCES = ALL_PROVINCES; // cho chọn đủ 34 tỉnh, không phụ thuộc tiến độ ghép hình
 } catch (err) {
-  console.error("Could not load unlocked provinces:", err);
+  console.error("Could not load provinces:", err);
   AVAILABLE_PROVINCES = ALL_PROVINCES;
 }
 
@@ -145,8 +143,9 @@ output.setAttribute("role", "status");
 output.setAttribute("aria-live", "polite");
 root.appendChild(output);
 
+const chartBox = el("div");
 const resultBox = el("div");
-root.appendChild(resultBox);
+root.append(chartBox, resultBox);
 
 const explorerBox = el("div");
 explorerBox.style.marginTop = "12px";
@@ -191,6 +190,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  chartBox.replaceChildren();
   setStatus("Đang lập lịch trình...");
   try {
     const res = await fetch("/api/plan", {
@@ -200,6 +200,7 @@ form.addEventListener("submit", async (event) => {
     });
     const result = await res.json();
     window.lastResult = result;
+    setDevData(profile, result);
     if (!res.ok || result.ok === false) {
       setStatus("");
       renderFailureAdvice(resultBox, result, {
@@ -218,6 +219,8 @@ form.addEventListener("submit", async (event) => {
     }
     const warnCount = result.warnings?.length ?? 0;
     setStatus(warnCount > 0 ? `Hoàn tất với ${warnCount} lưu ý.` : "Đã tạo lịch trình thành công.");
+    renderTripChart(chartBox, result.plan, () => toggleDevView(true));
+    chartBox.scrollIntoView({ behavior: "smooth", block: "start" });
     renderScreen(resultBox, result, "group", { provinceNames: PROVINCE_NAMES });
     renderExplorer();
   } catch (err) {

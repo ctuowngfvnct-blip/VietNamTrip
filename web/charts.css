@@ -1,0 +1,56 @@
+/* Biểu đồ chi phí cho người dùng (tripChart.js) và trang hậu trường cho dev (devView.js) */
+.planner-ui .link-button { padding: 0; border: 0; background: none; color: var(--vt-primary); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.trip-track { display: block; height: 12px; }
+.trip-fill { display: block; height: 100%; min-width: 1px; border-radius: 0 4px 4px 0; background: var(--vt-primary); transition: width 0.3s; }
+
+.trip-chart { margin: 14px 0 20px; }
+.trip-chart h3 { margin: 0; font-size: 16px; }
+.trip-day summary, .trip-part { display: grid; grid-template-columns: 78px 1fr 92px; gap: 8px; align-items: center; }
+.trip-day summary { padding: 7px 0; cursor: pointer; list-style: none; }
+.trip-day summary::-webkit-details-marker { display: none; }
+.trip-day summary > :first-child::before { content: "▸ "; color: var(--vt-text-muted); }
+.trip-day[open] summary > :first-child::before { content: "▾ "; }
+.trip-day summary:hover { color: var(--vt-primary); }
+.trip-day[open] summary { font-weight: 600; }
+.trip-part { padding: 2px 0; font-size: 13px; color: var(--vt-text-muted); }
+.trip-part > :first-child { padding-left: 12px; white-space: nowrap; }
+.trip-part .trip-track { height: 7px; }
+.trip-part .trip-fill { background: #7fb0e3; }
+.trip-money { font-variant-numeric: tabular-nums; text-align: right; }
+.trip-sum { margin: 8px 0 4px; }
+
+.dev-view { position: fixed; inset: 0 364px 0 0; z-index: 1001; overflow-y: auto; box-sizing: border-box; padding: 22px 30px 60px; background: #fff; }
+.dev-view[hidden] { display: none; }
+.dev-view h2 { margin: 0; font-size: 24px; line-height: 1.3; }
+.dev-view h3 { margin: 20px 0 6px; font-size: 14px; }
+.planner-ui .dev-close { float: right; }
+.dev-funnel { max-width: 720px; margin: 6px 0 24px; }
+.dev-funnel p { margin: 0 0 8px; }
+.dev-funnel-row { display: grid; grid-template-columns: 190px 1fr 44px; gap: 10px; align-items: center; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.dev-funnel-row strong { text-align: right; }
+.dev-funnel-row:hover { color: var(--vt-primary); }
+.dev-body { display: grid; grid-template-columns: 215px minmax(0, 1fr); gap: 36px; }
+.dev-list h3 { margin: 14px 0 2px; color: var(--vt-text-muted); font-weight: 600; font-size: 13px; }
+.dev-list h3:first-child { margin-top: 4px; }
+.dev-list button { display: block; width: 100%; padding: 5px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.dev-list button:hover { color: var(--vt-primary); }
+.dev-list button[aria-current="true"] { color: var(--vt-primary); font-weight: 700; }
+.dev-detail { max-width: 640px; }
+.dev-problem { margin: 4px 0 0; font-size: 16px; }
+.dev-facts { margin: 0; padding-left: 18px; }
+.dev-plot svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.dev-plot text { font-size: 12px; fill: var(--vt-text-muted); }
+.dev-plot .grid { stroke: #e5e9ee; }
+.dev-plot .cursor { stroke: #9ca3af; stroke-dasharray: 3 3; }
+.dev-read { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.dev-key::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--c); }
+.dev-detail dt { margin-top: 14px; font-weight: 600; }
+.dev-detail dd { margin: 0; }
+
+@media (max-width: 900px) {
+  .dev-view { inset: 0; z-index: 1100; padding: 18px 16px 50px; }
+  .dev-body { grid-template-columns: 1fr; gap: 12px; }
+  .dev-list { max-height: 220px; overflow-y: auto; }
+  .dev-funnel-row { grid-template-columns: 150px 1fr 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .trip-fill { transition: none; } }
