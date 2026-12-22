@@ -72,7 +72,7 @@ describe("explainReason trong lịch trình thật (attach.js gọi buildExplain
   const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8"));
   const facade = new TripPlannerFacade();
   const profile = buildDefaultProfile(questionnaire, {
-    provinceIds: ["ha_noi", "quang_ninh", "lam_dong", "da_nang", "ho_chi_minh"],
+    provinceIds: ["ha_noi", "quang_ninh", "lam_dong", "da_nang", "ho_chi_minh_city"],
     days: 7, startDate: "2026-12-25", budgetVnd: 50000000, interests: ["nature", "culture", "food"],
   });
 

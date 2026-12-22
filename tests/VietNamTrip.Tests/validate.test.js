@@ -23,12 +23,18 @@ function makeTestPoi(overrides) {
     };
 }
 
+// Mỗi bữa phải có quán (MEAL_MISSING), nên bộ dữ liệu giả cần một quán mở cả ngày.
+const eatery = makeTestPoi({
+    id: "quan", type: "restaurant", price_vnd: 20000, visit_minutes: undefined, difficulty: null,
+    opening_hours: Object.fromEntries(Object.keys(DAILY).map((d) => [d, "06:00-22:00"]))
+});
+
 describe("ValidateStep (Step 8: Validate)", () => {
     it("prunes lowest-scoring paid POI when total cost exceeds budget", () => {
         const cheap = makeTestPoi({ id: "cheap", price_vnd: 100000 });
         const pricey = makeTestPoi({ id: "pricey", price_vnd: 800000, tags: ["shopping"] });
         const hotel = makeTestPoi({ id: "h", type: "lodging", price_vnd: 500000, visit_minutes: undefined, difficulty: null });
-        const pois = [cheap, pricey, hotel];
+        const pois = [cheap, pricey, hotel, eatery];
         const facade = new TripPlannerFacade({
             provinceRepo: new JsonProvinceRepository([]),
             poiRepo: new JsonPoiRepository(pois),
@@ -51,7 +57,7 @@ describe("ValidateStep (Step 8: Validate)", () => {
         const hotel = makeTestPoi({ id: "h", type: "lodging", price_vnd: 1500000, visit_minutes: undefined, difficulty: null });
         const facade = new TripPlannerFacade({
             provinceRepo: new JsonProvinceRepository([]),
-            poiRepo: new JsonPoiRepository([priceyPinned, hotel]),
+            poiRepo: new JsonPoiRepository([priceyPinned, hotel, eatery]),
             contextRepo: new JsonContextRepository([]),
             steps: createFullPipelineSteps()
         });

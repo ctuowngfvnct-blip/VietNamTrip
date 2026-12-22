@@ -130,7 +130,7 @@ function buildCommentary(pipelineRows, tspRows) {
     const maxNnMs = Math.max(...tspRows.map((r) => r.nnMs));
 
     return [
-        `- **Đạt chuẩn BR 8.3.5:** Cả ${okCount}/${pipelineRows.length} kịch bản chạy ổn định; trường hợp lâu nhất (${worstPipe.provinceCount} tỉnh × ${worstPipe.days} ngày, nhịp \`${worstPipe.pace}\`) chỉ tốn **${fmt(worstPipe.maxMs)} ms**, thấp hơn rất nhiều so với giới hạn 5.000 ms (5 giây).`,
+        `- **Đạt chuẩn BR 8.3.5:** ${okCount}/${pipelineRows.length} kịch bản ra lịch, phần còn lại bị từ chối vì nhiều tỉnh hơn số ngày; trường hợp lâu nhất (${worstPipe.provinceCount} tỉnh × ${worstPipe.days} ngày, nhịp \`${worstPipe.pace}\`) chỉ tốn **${fmt(worstPipe.maxMs)} ms**, thấp hơn rất nhiều so với giới hạn 5.000 ms (5 giây).`,
         `- **Tốc độ tăng của Held-Karp khớp dự đoán hàm mũ $O(n^2 \\cdot 2^n)$:** Khi tăng từ $n = 12$ lên $n = 15$ (thêm 3 điểm), thời gian Held-Karp tăng khoảng **${fmt(growth12To15, 1)} lần** (từ ${fmt(row12?.hkMs ?? 0)} ms lên ${fmt(row15?.hkMs ?? 0)} ms), trung bình hơn 2 lần mỗi khi thêm 1 điểm.`,
         `- **NN + 2-opt rất nhanh nhưng đánh đổi độ tối ưu nhỏ:** Thời gian chạy của NN + 2-opt luôn dưới **${fmt(maxNnMs)} ms** (gần như phẳng theo $n$), với độ lệch tối đa so với nghiệm tối ưu Held-Karp là **${fmt(maxGap)}%**.`,
         `- **Cơ sở biện luận ngưỡng 15 điểm:** Tại $n = 15$, Held-Karp vẫn nằm trong vùng chấp nhận được (~${fmt(row15?.hkMs ?? 0)} ms) và cho nghiệm chính xác tuyệt đối trên ma trận đường ngắn nhất đã xử lý Dijkstra (D1); vượt quá 15 điểm chi phí bộ nhớ/thời gian tăng bội số theo $2^n$ nên chuyển sang NN + 2-opt là hợp lý.`

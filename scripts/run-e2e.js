@@ -5,29 +5,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TripPlannerFacade } from "../src/VietNamTrip.Core/facade.js";
 import { planWithRelaxation } from "../src/VietNamTrip.Core/relaxation.js";
+import { buildDefaultProfile } from "../web/pipelineHealth.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-export function buildDefaultProfile(questionnaire, overrides = {}) {
-    const profile = {
-        mustVisit: [],
-        mustAvoid: [],
-        accessibility: ["none"],
-        landmarks: "few",
-        wishlist: []
-    };
-
-    for (const q of questionnaire) {
-        if (q.default === undefined) continue;
-        if (Array.isArray(q.profile_field)) {
-            Object.assign(profile, q.default);
-        } else {
-            profile[q.profile_field] = q.default;
-        }
-    }
-
-    return { ...profile, ...overrides };
-}
+export { buildDefaultProfile };
 
 function parseProvinceArg(argv) {
     const arg = argv.find((a) => a.startsWith("--province="));

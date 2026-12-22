@@ -335,7 +335,10 @@ describe("ScoreStep", () => {
         const ctx = { profile: makeProfile(), validPois: [makePoi()], contextRecords: [], extra: 1 };
         const next = new ScoreStep(config).run(ctx);
 
-        expect(next.scores.get("poi_1")).toBeCloseTo(0.53, 9);
+        // Khác scorePois gọi trần: ScoreStep có phong bì tham quan nên C đo giá cả nhóm trên phong bì, không trên cả ngân sách.
+        const { C } = next.scoreDetails.get("poi_1");
+        expect(C).toBeGreaterThan(0);
+        expect(next.scores.get("poi_1")).toBeCloseTo(0.54 - 0.1 * C, 9);
         expect(next.scoreDetails.has("poi_1")).toBe(true);
         expect(next.extra).toBe(1);
         expect(ctx.scores).toBeUndefined();

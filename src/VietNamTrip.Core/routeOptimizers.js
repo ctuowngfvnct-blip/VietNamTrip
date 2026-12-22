@@ -1,8 +1,8 @@
 // Strategy pattern implementations of IRouteOptimizer (docs/spec.md, sections 7 & 9).
 // - HeldKarpOptimizer: exact Bitmask DP TSP for <= 15 stops, O(n^2 * 2^n) time / O(n * 2^n) space.
-// - NearestNeighborTwoOptOptimizer: polynomial heuristic for > 15 stops, O(n^2) NN + 2-opt repair.
+// - NearestNeighborTwoOptOptimizer: polynomial heuristic for > 15 stops, O(n^2) NN + O(n^2) mỗi vòng 2-opt (tính chênh lệch cạnh).
 
-import { computeRouteMinutes, getTravelInfo } from "./travelGraph.js";
+import { getTravelInfo } from "./travelGraph.js";
 
 export const HELD_KARP_MAX_STOPS = 15;
 
@@ -123,17 +123,20 @@ export class NearestNeighborTwoOptOptimizer extends IRouteOptimizer {
         if (!Array.isArray(stops)) throw new TypeError("NearestNeighborTwoOptOptimizer: stops must be an array");
         if (stops.length <= 1) return [...stops];
         let route = this._buildNearestNeighbor(stops, start);
-        let bestCost = computeRouteMinutes(route, start, end, this._edgeIndex, this._options);
+        // Đảo đoạn i..j chỉ thay 2 cạnh ở hai đầu bằng 2 cạnh khác (đường đi hai chiều như nhau nên bên trong đoạn không đổi).
+        // Vì vậy mỗi ứng viên chỉ cần O(1) phép tính, mỗi vòng O(n^2), thay vì cộng lại cả tuyến là O(n^3).
+        const minutes = (a, b) => (a && b ? getTravelInfo(a, b, this._edgeIndex, this._options).minutes : 0);
         let improved = true;
         while (improved) {
             improved = false;
             for (let i = 0; i < route.length - 1; i++) {
                 for (let j = i + 1; j < route.length; j++) {
-                    const candidate = reverseSlice(route, i, j);
-                    const cost = computeRouteMinutes(candidate, start, end, this._edgeIndex, this._options);
-                    if (cost < bestCost - 1e-9) {
-                        route = candidate;
-                        bestCost = cost;
+                    const before = route[i - 1] ?? start;
+                    const after = route[j + 1] ?? end;
+                    const delta = minutes(before, route[j]) + minutes(route[i], after)
+                        - minutes(before, route[i]) - minutes(route[j], after);
+                    if (delta < -1e-9) {
+                        route = reverseSlice(route, i, j);
                         improved = true;
                     }
                 }

@@ -11,7 +11,8 @@
   "validate:data": "node scripts/validate-data.js",
   "validate:data:strict": "node scripts/validate-data.js --strict",
   "e2e": "node scripts/run-e2e.js",
-  "benchmark": "node scripts/benchmark.js"
+  "benchmark": "node scripts/benchmark.js",
+  "health": "node scripts/do-pipeline.mjs"
  },
  "dependencies": {
   "express": "^5.3.0"

@@ -1,9 +1,12 @@
 // Danh mục mọi thuật toán và cấu trúc dữ liệu có trong src/VietNamTrip.Core, dùng cho trang hậu trường.
 // - facts(ctx): số liệu thật của chuyến vừa lập (ctx.result lấy từ /api/plan).
+// - decides: cái gì quyết định đầu ra của bước này, nói chung cho mọi chuyến.
+// - draft: phần "vì sao" nói về bản nháp, trước khi Validate sửa.
+// - because(ctx): vì sao CHUYẾN NÀY ra đúng kết quả đó, dựng từ result.trace và selectionMeta.
 // - measure(ctx): chạy CHÍNH module trong Core với cỡ dữ liệu tăng dần. "run" là hàm cần bấm giờ.
 // File không đụng tới HTML nên test được bằng Vitest.
 import { filterPois } from "../src/VietNamTrip.Core/filter.js";
-import { solveKnapsackDP } from "../src/VietNamTrip.Core/knapsackDp.js";
+import { solveKnapsack2D, solveKnapsackDP } from "../src/VietNamTrip.Core/knapsackDp.js";
 import { computeCapacityMinutes } from "../src/VietNamTrip.Core/knapsackSelector.js";
 import { groupPois } from "../src/VietNamTrip.Core/group.js";
 import { HeldKarpOptimizer, NearestNeighborTwoOptOptimizer } from "../src/VietNamTrip.Core/routeOptimizers.js";
@@ -18,12 +21,6 @@ const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const visitable = (pois) => pois.filter((p) => ["attraction", "experience"].includes(p.type) && p.visit_minutes?.short > 0);
 const steps = (max, count = 6) => [...new Set(Array.from({ length: count }, (_, i) => Math.round((max * (i + 1)) / count)))];
 const inProvince = (ctx) => ctx.pois.filter((p) => p.province_id === ctx.profile.provinceIds[0]).sort(byId);
-
-function greedyKnapsack(items, capacity) {
-  let left = capacity;
-  return [...items].sort((a, b) => b.score / b.weight - a.score / a.weight)
-    .filter((it) => it.weight <= left && ((left -= it.weight), true));
-}
 
 export const ALGORITHMS = [
   {
@@ -67,6 +64,8 @@ export const ALGORITHMS = [
     structure: "Set cho danh sách tránh, tỉnh đã chọn, nhóm đi cùng: hỏi có trong danh sách không là O(1).",
     time: "O(P · d), P là số điểm, d là số ngày đi (tối đa 7 thứ trong tuần)", space: "O(P)",
     why: "Phải nhìn mỗi điểm ít nhất một lần nên không thể nhanh hơn O(P).",
+    decides: "Luật cứng, không có thương lượng: tỉnh, giờ mở cửa suốt chuyến, an toàn cho người đi cùng, danh sách tránh, dị ứng. Score cao tới đâu mà phạm một luật cũng bị gạch.",
+    because: ({ result: r }) => whyFilter(r),
     facts: ({ result: r }) => r && [`Giữ ${r.validPois.length} điểm, bỏ ${r.rejected.length} điểm.`, topReasons(r.rejected)],
     measure: (c) => ({ xLabel: "số điểm", sizes: steps(c.pois.length), series: [{ name: "Filter", run: (n) => { const a = c.pois.slice(0, n); return () => filterPois(a, c.profile); } }] }),
   },
@@ -77,25 +76,31 @@ export const ALGORITHMS = [
     structure: "Map từ id sang điểm, nhờ đó các bước sau lấy điểm của một địa điểm trong O(1).",
     time: "O(P · d), d là số ngày đi", space: "O(P)",
     why: "Máy học cần dữ liệu người dùng mà nhóm chưa có. Tổng có trọng số thì giải thích được từng điểm.",
+    decides: "Bộ trọng số trong config/score.json và câu trả lời của người dùng. Sở thích nặng nhất (0,30), nên đổi sở thích là thứ hạng xáo trộn nhiều nhất.",
+    because: ({ result: r }) => whyScore(r),
     facts: ({ result: r }) => r?.scores && scoreFacts(r),
     noMeasure: "Module này đọc file cấu hình trên máy chủ nên không chạy lại trong trình duyệt được.",
   },
   {
-    id: "knapsack", part: "Tám bước lập lịch", name: "3. Select: knapsack 0/1", file: "knapsackDp.js",
-    problem: "Vali chỉ chứa được một số phút. Nhét những điểm nào để tổng điểm Score lớn nhất?",
-    how: "Với mỗi điểm và mỗi sức chứa, so hai khả năng lấy hoặc bỏ rồi ghi lại cái tốt hơn. Vali chỉ tính phút tham quan, chưa tính đi đường và ăn uống, nên bước này thường chọn dư. Phần dư thành đồ dự phòng cho Validate.",
-    structure: "Mảng dp một chiều theo phút, và bảng đánh dấu lấy hay bỏ để lần ngược ra danh sách đã chọn.",
-    time: "O(n · W), W là số phút", space: "O(n · W) cho bảng đánh dấu",
-    why: "Tham lam nhanh hơn nhưng có thể chọn hụt. Thử hết mọi cách thì tốn 2ⁿ.",
+    id: "knapsack", part: "Tám bước lập lịch", name: "3. Select: knapsack 2 chiều", file: "knapsackSelector.js, knapsackDp.js, budgetPlan.js, tripFrame.js",
+    problem: "Vali có hai giới hạn cùng lúc: số phút và số tiền. Nhét những điểm nào để tổng Score lớn nhất?",
+    how: "Với mỗi điểm, mỗi mức thời gian và mỗi mức tiền, so hai khả năng lấy hoặc bỏ rồi ghi lại cái tốt hơn. Mỗi điểm nặng ít nhất bằng 1/kMax của một ngày, nên luật tối đa kMax điểm mỗi ngày nằm sẵn trong chiều thời gian. Mỗi tỉnh giải riêng, tỉnh nào cũng có phần.",
+    structure: "Bảng dp hai chiều (ô thời gian × ô tiền) trải phẳng trong một mảng, và bảng đánh dấu lấy hay bỏ để lần ngược ra danh sách.",
+    time: "O(n · T · M), T là số ô thời gian, M là số ô tiền", space: "O(n · T · M) byte cho bảng đánh dấu, có trần 16 MB",
+    why: "Bản một chiều chỉ nhìn đồng hồ, nên bản nháp thường tốn gấp đôi ngân sách rồi để Validate cắt nát. Tham lam nhanh hơn nhưng có thể chọn hụt. Thử hết mọi cách thì tốn 2ⁿ.",
+    decides: "Chiều nào chật trước thì chiều đó quyết định. Ví mỏng hoặc đi đông: tiền chật. Ví dày, ít ngày: thời gian chật. Cả hai còn rộng: lấy hết những gì hợp lệ.",
+    because: ({ result: r }) => whySelect(r),
     facts: ({ result: r }) => r?.selectionMeta && [
-      `Sức chứa ${r.selectionMeta.capacityMinutes} phút, đã dùng ${r.selectionMeta.usedMinutes} phút.`,
-      `Chọn ${r.selected.length} điểm, tổng Score ${r.selectionMeta.totalScore.toFixed(2)}.`],
+      `Thời gian: dùng ${r.selectionMeta.usedWeightMinutes} trên ${r.selectionMeta.capacityMinutes} phút (đã gồm đường đi).`,
+      r.selectionMeta.activityEnvelopeVnd != null && `Tiền: dùng ${tien(r.selectionMeta.usedVnd)} trên phong bì ${tien(Math.max(0, r.selectionMeta.activityEnvelopeVnd))} dành cho vé và xe.`,
+      `Chọn ${r.selected.length} điểm, trần là ${r.selectionMeta.maxPois}. Tổng Score ${r.selectionMeta.totalScore.toFixed(2)}.`],
     measure: (c) => {
       const items = visitable(c.pois).map((poi) => ({ poi, weight: Math.round(poi.visit_minutes.short), score: poi.popularity || 0.5 }));
       const W = computeCapacityMinutes(c.profile);
-      return { xLabel: "số điểm ứng viên", sizes: steps(items.length), note: "Phép đo này dùng độ nổi tiếng thay cho Score.", series: [
-        { name: "Quy hoạch động", run: (n) => () => solveKnapsackDP(items.slice(0, n), W) },
-        { name: "Tham lam", run: (n) => () => greedyKnapsack(items.slice(0, n), W) },
+      const cells = items.map((it) => ({ poi: it.poi, score: it.score, timeCells: Math.ceil(it.weight / 9), moneyCells: Math.ceil((it.poi.price_vnd ?? 0) / 10_000) }));
+      return { xLabel: "số điểm ứng viên", sizes: [10, 20, 30, 40, 50, 60], note: "Phép đo này dùng độ nổi tiếng thay cho Score. Hai chiều chậm hơn là cái giá của việc biết tính tiền; mỗi tỉnh chỉ có khoảng 7 đến 16 điểm.", series: [
+        { name: "Hai chiều (đang dùng)", run: (n) => () => solveKnapsack2D(cells.slice(0, n), Math.floor(W / 9), 100) },
+        { name: "Một chiều (bản cũ)", run: (n) => () => solveKnapsackDP(items.slice(0, n), W) },
       ] };
     },
   },
@@ -103,9 +108,12 @@ export const ALGORITHMS = [
     id: "kmeans", part: "Tám bước lập lịch", name: "4. Group: k-means", file: "group.js, groupBalance.js",
     problem: "Chia các điểm đã chọn ra từng ngày sao cho chỗ gần nhau đi cùng ngày.",
     how: "Đặt mỗi ngày một tâm, điểm nào gần tâm nào thì về ngày đó, dời tâm vào giữa nhóm rồi lặp lại. Sau đó chuyển bớt điểm nếu có ngày quá tải.",
-    structure: "Mảng các nhóm. Tâm đầu tiên chọn theo điểm xa nhất chứ không ngẫu nhiên, nên chạy lại vẫn ra kết quả cũ.",
+    structure: "Mảng các nhóm, và một Map nhớ giờ đi đường của từng cụm đã tính. Tâm đầu tiên chọn theo điểm xa nhất chứ không ngẫu nhiên, nên chạy lại vẫn ra kết quả cũ.",
     time: "O(t · n · k) cho k-means (t ≤ 20 vòng), cộng phần cân bằng", space: "O(n + k)",
     why: "K-means ngẫu nhiên có thể ra lịch khác nhau mỗi lần bấm, trái yêu cầu cùng input cùng output.",
+    decides: "Bản đồ quyết định trước: gần nhau thì chung ngày. Trần giờ và trần số điểm chỉ được lên tiếng khi một ngày bị quá tải. Riêng số ngày của mỗi tỉnh đã chốt từ trước Select, theo số điểm đi được ở tỉnh đó.",
+    because: ({ result: r, provinces }) => whyGroup(r, provinces),
+    draft: true,
     facts: ({ result: r }) => r?.days && [`Số điểm mỗi ngày sau cùng: ${r.days.map((d) => d.length).join(", ")}.`],
     measure: (c) => {
       const a = visitable(c.pois);
@@ -113,13 +121,16 @@ export const ALGORITHMS = [
     },
   },
   {
-    id: "tsp", part: "Tám bước lập lịch", name: "5. Order: người bán hàng (TSP)", file: "order.js, routeOptimizers.js",
+    id: "tsp", part: "Tám bước lập lịch", name: "5. Order: người bán hàng (TSP)", file: "order.js, routeOptimizers.js, lodgingChoice.js, timeWindowRoute.js",
     problem: "Rời khách sạn, ghé hết các điểm trong ngày rồi quay về. Đi theo thứ tự nào tốn ít thời gian nhất?",
-    how: "Tới 15 điểm: Held-Karp, nhớ đường ngắn nhất cho từng tập điểm đã ghé. Trên 15: đi tới điểm gần nhất trước, rồi 2-opt gỡ những đoạn đi vòng.",
+    how: "Tới 15 điểm: Held-Karp, nhớ đường ngắn nhất cho từng tập điểm đã ghé. Nếu đường ngắn nhất trúng giờ đóng cửa thì chạy lại Held-Karp, lần này nhớ giờ xong sớm nhất. Trên 15: đi tới điểm gần nhất trước, rồi 2-opt gỡ những đoạn đi vòng.",
     structure: "Bitmask: một số nguyên ghi các điểm đã ghé, mỗi bit là một điểm. Bảng dp theo (tập điểm, điểm cuối).",
-    time: "Held-Karp O(n² · 2ⁿ); 2-opt O(n³) mỗi vòng theo cách viết hiện tại", space: "Held-Karp O(n · 2ⁿ); 2-opt O(n)",
+    time: "Held-Karp O(n² · 2ⁿ); 2-opt O(n²) mỗi vòng vì mỗi lần đảo chỉ so 4 cạnh", space: "Held-Karp O(n · 2ⁿ); 2-opt O(n)",
     why: "Thử hết mọi thứ tự tốn n!. Mỗi ngày hiếm khi quá 15 điểm nên dùng được cách chính xác.",
-    facts: ({ result: r }) => r?.orderedDays && r.orderedDays.map((d) => `Ngày ${d.day}: ${d.stops.length} điểm, ${d.travelMinutes} phút đi đường, ${d.algorithm === "held-karp" ? "Held-Karp" : "NN + 2-opt"}.`),
+    decides: "Vị trí khách sạn, rồi tới ma trận giờ đi đường. Đổi khách sạn là đổi cả vòng đi, vì mọi vòng đều bắt đầu và kết thúc ở đó. Giờ đóng cửa chỉ xen vào khi đường ngắn nhất tới nơi quá muộn.",
+    because: ({ result: r }) => whyOrder(r),
+    draft: true,
+    facts: ({ result: r }) => r?.orderedDays && r.orderedDays.map((d) => `Ngày ${d.day}: ${d.stops.length} điểm, ${d.travelMinutes} phút đi đường, ${ALGO[d.algorithm] ?? d.algorithm}.`),
     measure: (c) => {
       const all = inProvince(c), hotel = all.find((p) => p.type === "lodging") ?? null, stops = all.filter((p) => p !== hotel);
       const index = buildEdgeIndex(localShortest(c));
@@ -139,6 +150,9 @@ export const ALGORITHMS = [
     structure: "Mảng theo ngày; Map giờ đi đường ở trên.",
     time: "O(m), m là tổng số điểm trong lịch", space: "O(m)",
     why: "Thứ tự đã được TSP chốt, nên chỉ cần đi một lượt, không phải thử lại.",
+    decides: "Ba thứ cộng dồn: giờ xuất phát, giờ đi đường, thời lượng tham quan. Giờ mở cửa chỉ có thể đẩy lịch muộn đi, không bao giờ kéo sớm lại.",
+    because: ({ result: r }) => whySchedule(r),
+    draft: true,
     facts: ({ result: r }) => r?.scheduledDays && [`Tổng thời gian chờ mở cửa: ${r.scheduledDays.flat().reduce((s, x) => s + x.waitMinutes, 0)} phút.`],
     measure: (c) => {
       const a = visitable(c.pois);
@@ -152,6 +166,9 @@ export const ALGORITHMS = [
     structure: "Heap nhị phân kích thước K, lưu trong mảng: con của ô i nằm ở ô 2i + 1 và 2i + 2.",
     time: "O(P log K)", space: "O(K)",
     why: "Sắp xếp hết tốn O(P log P) chỉ để lấy vài phần tử đầu.",
+    decides: "Khoảng cách, sau khi đã qua hai cái rây: quán có mở đúng bữa không, và giá có vừa phong bì ăn không.",
+    because: ({ result: r }) => whyAttach(r),
+    draft: true,
     facts: ({ result: r }) => r?.plan && [`Đã gắn ${r.plan.food.flatMap((d) => d.meals).filter((m) => m.chosen).length} bữa ăn cho ${r.plan.food.length} ngày.`],
     measure: (c) => {
       const fly = (a, b) => getTravelInfo(a, b);
@@ -168,20 +185,24 @@ export const ALGORITHMS = [
     structure: "Mảng 4 phần tử, sắp giảm dần; bằng nhau thì theo thứ tự cố định I, G, S, R.",
     time: "O(1) mỗi điểm, O(m) cả lịch", space: "O(1) mỗi điểm",
     why: "Viết luật giải thích riêng thì sẽ có lúc lời giải thích khác với lý do thuật toán thật sự dùng.",
+    decides: "Điểm này được Score cộng nhiều nhất nhờ mặt nào thì mặt đó thành câu lý do. Không có luật nói riêng, nên lời giải thích luôn khớp với cách chấm.",
+    because: ({ result: r }) => r?.plan && r.plan.activities.flatMap((d) => d.stops).slice(0, 4).map((x) => `${x.name ?? nameOf(r)(x.poiId)}: ${x.explainReason}`),
     facts: ({ result: r }) => { const s = r?.plan?.activities.flatMap((d) => d.stops); return s && [`${s.length} điểm có ${new Set(s.map((x) => x.explainReason)).size} câu lý do khác nhau.`]; },
     noMeasure: "Mỗi điểm chỉ sắp 4 phần tử nên thời gian không tăng theo dữ liệu, đo không nói lên gì.",
   },
   {
     id: "validate", part: "Tám bước lập lịch", name: "8. Validate: kiểm tra, tỉa, thêm lại", file: "validate.js, restore.js",
     problem: "Bảo đảm lịch trả ra không phạm luật nào: giờ mở cửa, giờ đi đường, ngân sách.",
-    how: "Lượt tỉa: có lỗi thì bỏ điểm gây lỗi hoặc điểm Score thấp nhất, tính lại từ bước 5, lặp tới khi sạch. Lượt thêm lại: thử đưa từng điểm đã bỏ về ngày còn chỗ, điểm Score cao trước, chỉ nhận khi cả lịch vẫn sạch.",
+    how: "Kiểm mọi luật trên lịch thật. Thừa thì sửa lần lượt: hạ mức phòng và bữa ăn, bỏ điểm (quá tiền thì bỏ điểm có Score trên mỗi đồng thấp nhất), đổi lấy điểm rẻ hơn. Thiếu thì đắp điểm vào ngày rỗng. Mỗi lần sửa đều tính lại từ bước 5. Khi lịch đã sạch, thử đưa điểm đã bỏ về ngày còn chỗ.",
     structure: "Set các điểm đã đánh sao, là những điểm không được tự ý bỏ. Danh sách điểm đã bỏ, sắp theo Score để thử lại.",
     time: "Tốt nhất O(m). Xấu nhất r lần tính lại khi tỉa, cộng tối đa r · d lần khi thêm lại (r là số điểm bị bỏ, d là số ngày, trần 400 lần)", space: "O(m) cộng phần của Order",
     why: "Tìm cách bỏ ít điểm nhất một cách chính xác phải thử tới 2ʳ tổ hợp. Chỉ tỉa thôi thì bỏ quá tay, vì điểm bỏ sớm có thể lại vừa sau khi bỏ điểm khác. Hai lượt tham lam vẫn là gần đúng, nhưng nhanh và luôn dừng.",
+    decides: "Hoá đơn và đồng hồ thật. Bệnh thừa (quá tiền, quá giờ) thì hạ mức phòng và bữa ăn rồi mới bỏ điểm. Bệnh thiếu (ngày rỗng, đêm không có giường, tỉnh bị rớt) thì đắp thêm; đắp không được thì nói thẳng là không lập được.",
+    because: ({ result: r }) => whyValidate(r),
     facts: ({ result: r }) => r?.validation && [
       repairText(r),
       ...count(repairs(r, "PRUNED_POI").map((a) => REASON[a.reason] ?? a.reason)).map(([k, n]) => `Bỏ ${n} điểm vì ${k}.`),
-      ...repairs(r, "RESTORED_POI").map((a) => `Thêm lại ${r.selected.find((p) => p.id === a.poiId)?.name ?? a.poiId} vào ngày ${a.day}.`)],
+      ...repairs(r, "RESTORED_POI").map((a) => `Thêm lại ${nameOf(r)(a.poiId)} vào ngày ${a.day}.`)],
     noMeasure: "Module này gọi lại bước Attach, vốn cần file cấu hình trên máy chủ, nên không chạy lại trong trình duyệt được.",
   },
   {
@@ -229,7 +250,8 @@ export const ALGORITHMS = [
   },
 ];
 
-const REASON = { DAY_TRAVEL_EXCEEDED: "đi đường quá lâu", DAY_POI_LIMIT_EXCEEDED: "quá nhiều điểm trong ngày", DAY_ACTIVE_TIME_EXCEEDED: "quá giờ hoạt động trong ngày", CLOSED_VIOLATION: "trúng giờ đóng cửa", BUDGET_EXCEEDED: "vượt ngân sách" };
+const ALGO = { "held-karp": "Held-Karp", "held-karp-time-windows": "Held-Karp có xét giờ mở cửa", "nearest-neighbor-2opt": "NN + 2-opt" };
+const REASON = { DAY_PAST_MIDNIGHT: "về sau nửa đêm", DAY_TRAVEL_EXCEEDED: "đi đường quá lâu", DAY_POI_LIMIT_EXCEEDED: "quá nhiều điểm trong ngày", DAY_ACTIVE_TIME_EXCEEDED: "quá giờ hoạt động trong ngày", CLOSED_VIOLATION: "trúng giờ đóng cửa", BUDGET_EXCEEDED: "vượt ngân sách" };
 const REJECT = { CLOSED_ALL_TRIP: "đóng cửa cả chuyến", MISSING_FIELD: "thiếu thông tin", CHILD_SAFETY: "không hợp trẻ nhỏ", SENIOR_SAFETY: "không hợp người lớn tuổi", PET_UNFRIENDLY: "không nhận thú cưng", INVALID_OPENING_HOURS: "giờ mở cửa ghi sai", ACCESSIBILITY: "khó đi lại", MUST_AVOID: "nằm trong danh sách tránh" };
 
 function count(list) {
@@ -260,8 +282,99 @@ function localShortest(c) {
 const repairs = (r, action) => (r.validation?.repairActions ?? []).filter((a) => a.action === action);
 
 function repairText(r) {
-  const cut = repairs(r, "PRUNED_POI").length, back = repairs(r, "RESTORED_POI").length;
-  return cut ? `Bỏ ${cut} điểm, thêm lại ${back}, bỏ hẳn ${cut - back}.` : "Không phải bỏ điểm nào.";
+  const gone = repairs(r, "PRUNED_POI").length + repairs(r, "SWAPPED_POI").length;
+  const back = repairs(r, "RESTORED_POI").length, left = r.validation.prunedPoiIds.length;
+  return gone ? `Bỏ ${gone} điểm, thêm lại ${back}, bỏ hẳn ${left}.` : "Không phải bỏ điểm nào.";
+}
+
+const tien = (n) => `${Math.round(n / 1000).toLocaleString("vi-VN")}k`;
+const so = (n, d = 2) => n.toLocaleString("vi-VN", { maximumFractionDigits: d, minimumFractionDigits: d });
+const nameOf = (r) => { const m = new Map(r.validPois.map((p) => [p.id, p.name])); return (id) => m.get(id) ?? id; };
+const PART = { I: "hợp sở thích", G: "hợp nhóm đi", S: "đúng mùa", R: "nổi tiếng", U: "được đánh sao" };
+
+function whyFilter(r) {
+  if (!r?.validPois) return null;
+  const kinds = count(r.validPois.map((p) => (["attraction", "experience"].includes(p.type) ? "điểm tham quan" : p.type === "restaurant" ? "quán ăn" : p.type === "lodging" ? "chỗ ngủ" : "tiện ích khác")));
+  const visit = kinds.find(([k]) => k === "điểm tham quan")?.[1] ?? 0;
+  return [`Trong ${r.validPois.length} chỗ còn lại có ${kinds.map(([k, n]) => `${n} ${k}`).join(", ")}.`,
+    `Chỉ ${visit} điểm tham quan được đi tiếp vào Select. Phần còn lại ngồi chờ Attach gọi tên.`,
+    r.rejected.length === 0 && "Không ai bị loại, nghĩa là yêu cầu của chuyến này không đụng luật cứng nào."];
+}
+
+function whyScore(r) {
+  if (!r?.scoreDetails) return null;
+  const list = r.validPois.filter((p) => ["attraction", "experience"].includes(p.type) && r.scoreDetails[p.id])
+    .sort((a, b) => r.scores[b.id] - r.scores[a.id]);
+  if (list.length < 2) return null;
+  const [top, last] = [list[0], list.at(-1)], a = r.scoreDetails[top.id], b = r.scoreDetails[last.id];
+  const gaps = Object.keys(PART).map((k) => [PART[k], a[k] - b[k]]).sort((x, y) => y[1] - x[1]).filter(([, d]) => d > 0.05).slice(0, 2);
+  return [`Đứng đầu là ${top.name} (${so(r.scores[top.id])}), đứng chót là ${last.name} (${so(r.scores[last.id])}).`,
+    gaps.length > 0 && `Khoảng cách đó đến từ: ${gaps.map(([k, d]) => `${k} (hơn ${so(d)})`).join(", ")}.`,
+    `Thang mỗi mặt là 0 tới 1. Riêng giá thì trừ điểm: ${top.name} bị trừ vì tốn ${Math.round(a.C * 100)}% phần tiền của một điểm.`];
+}
+
+function whySelect(r) {
+  const m = r?.selectionMeta, plan = r?.trace?.budgetPlan;
+  if (!m || !plan) return null;
+  const name = nameOf(r), t = m.usedWeightMinutes / m.capacityMinutes, v = m.activityEnvelopeVnd > 0 ? m.usedVnd / m.activityEnvelopeVnd : 1;
+  const left = m.droppedByKnapsack.length;
+  const tight = left === 0 ? "Không chiều nào chật: mọi ứng viên đều được lấy." : v > t ? "Chiều tiền chật hơn, nên tiền quyết định ai ở lại." : "Chiều thời gian chật hơn, nên số ngày quyết định ai ở lại.";
+  return [`Thời gian đầy ${Math.round(t * 100)}%, tiền đầy ${Math.round(v * 100)}%. ${tight}`,
+    `Phong bì đó từ đâu ra: ngân sách ${tien(r.profile.budgetVnd)}, trừ phòng ${tien(plan.lodgingReserveVnd)}, ăn ${tien(plan.foodReserveVnd)}, xe về khách sạn ${tien(plan.localTransportReserveVnd)}${plan.interProvinceReserveVnd ? `, chuyển tỉnh ${tien(plan.interProvinceReserveVnd)}` : ""}.`,
+    left > 0 && `Suýt được chọn: ${m.droppedByKnapsack.slice(0, 2).map((id) => `${name(id)} (${so(r.scores[id])})`).join(", ")}. Lấy vào thì phải bỏ những điểm cộng lại đáng hơn.`,
+    m.droppedByReach.length > 0 && `Quá xa, đi rồi về đã hết trần đi đường: ${m.droppedByReach.slice(0, 3).map(name).join(", ")}${m.droppedByReach.length > 3 ? ` và ${m.droppedByReach.length - 3} chỗ nữa` : ""}.`,
+    m.droppedBySimilarity.length > 0 && `Bỏ ${m.droppedBySimilarity.length} điểm na ná điểm đã có.`];
+}
+
+function whyGroup(r, provinces) {
+  const tr = r?.trace;
+  if (!tr) return null;
+  const segs = tr.provinceDays ?? [], tinh = (id) => provinces?.find((p) => p.id === id)?.name ?? id;
+  return [segs.length > 1 && `Số ngày mỗi tỉnh: ${segs.map((s) => `${tinh(s.provinceId)} ${s.days}`).join(", ")}. Tỉnh nhiều điểm đi được hơn thì được nhiều ngày hơn, nhưng tỉnh nào cũng có ít nhất một.`,
+    ...tr.draft.days.map((d) => `Ngày ${d.day}: ${d.stops.join(", ") || "trống"}. Đoán đi đường ${d.estimatedMinutes} phút, Order đo ra ${d.travelMinutes}.`)];
+}
+
+function whyOrder(r) {
+  if (!r?.trace) return null;
+  const cheapest = r.trace.budgetPlan?.minimizeCost, stars = new Set([...(r.profile.mustVisit ?? []), ...(r.profile.wishlist ?? [])]);
+  const starred = new Set(r.validPois.filter((p) => stars.has(p.id)).map((p) => p.name));
+  let prev = null;
+  return r.trace.draft.days.filter((d) => d.stops.length > 0).map((d) => {
+    const same = prev && d.lodging?.name === prev;
+    prev = d.lodging?.name ?? prev;
+    const saved = d.unorderedMinutes - d.travelMinutes;
+    const hotel = !d.lodging ? "Không có khách sạn" : starred.has(d.lodging.name) ? `Ở ${d.lodging.name} vì bạn đã đánh sao chỗ này`
+      : cheapest ? (same ? `Giữ ${d.lodging.name}, có chỗ rẻ hơn thì cũng không quá 10%, không đáng dọn đồ` : `Ví chật nên ở ${d.lodging.name}: tiền phòng cộng tiền xe từ đó rẻ nhất`) : same ? `Giữ ${d.lodging.name} vì đi vòng từ đó vẫn trong trần` : `Ở ${d.lodging.name} vì gần các điểm của ngày này nhất trong tầm giá`;
+    return `Ngày ${d.day}: ${hotel}. ${saved > 0 ? `Xếp lại thứ tự đỡ được ${saved} phút so với đi theo bảng chữ cái.` : "Thứ tự nào cũng tốn chừng đó đường."}${d.algorithm === "held-karp-time-windows" ? " Đã đổi thứ tự để kịp giờ đóng cửa." : ""}`;
+  });
+}
+
+function whySchedule(r) {
+  if (!r?.trace) return null;
+  return r.trace.draft.days.filter((d) => d.stops.length > 0).map((d) =>
+    `Ngày ${d.day}: ${d.startTime} tới ${d.returnTime}${d.transferMinutes ? ` (sáng chuyển tỉnh ${d.transferMinutes} phút)` : ""}. Tham quan ${d.visitMinutes} + đi đường ${d.travelMinutes} + chờ ${d.waitMinutes} = ${d.spanMinutes} phút, trần ${d.limitMinutes}.${d.closed ? ` ${d.closed} điểm trúng giờ đóng cửa, để Validate xử.` : ""}`);
+}
+
+function whyAttach(r) {
+  const tr = r?.trace;
+  if (!tr?.budgetPlan) return null;
+  const { money } = tr.draft, p = tr.budgetPlan;
+  const over = money.totalVnd > r.profile.budgetVnd;
+  return [p.minimizeCost ? "Ví rất chật: phòng và bữa ăn chỉ còn nhìn vào giá." : `Mỗi suất ăn được tới ${tien(p.mealCapVnd)}. Trong tầm giá đó thì quán gần hơn thắng, và tránh lặp quán.`,
+    `Hoá đơn bản nháp: vé ${tien(money.activitiesVnd)}, ăn ${tien(money.foodVnd)}, phòng ${tien(money.lodgingVnd)}, xe ${tien(money.transportVnd)}. Tổng ${tien(money.totalVnd)} trên ${tien(r.profile.budgetVnd)}${over ? ", vượt, nên Validate phải ra tay" : ", vừa ví"}.`];
+}
+
+function whyValidate(r) {
+  if (!r?.validation?.repairActions) return null;
+  const name = nameOf(r), acts = r.validation.repairActions;
+  if (acts.length === 0) return ["Bản nháp đã sạch ngay lần đầu. Các bước trước biết đúng giới hạn thì bước này không còn việc để làm."];
+  return [...acts.slice(0, 6).map((a, i) => `${i + 1}. ${{
+    PRUNED_POI: () => `Bỏ ${name(a.poiId)} vì ${REASON[a.reason] ?? a.reason}.`,
+    RESTORED_POI: () => `Thêm lại ${name(a.poiId)} vào ngày ${a.day}, vì giờ đã vừa.`,
+    SWAPPED_POI: () => `Ngày ${a.day}: đổi ${name(a.poiId)} lấy ${name(a.toPoiId)} cho rẻ hơn.`,
+    FILLED_DAY: () => `Đắp ${name(a.poiId)} vào ngày ${a.day} đang trống.`,
+    LOWERED_COMFORT: () => "Quá tiền: chuyển sang phòng và bữa ăn rẻ nhất trước khi đụng tới điểm chơi.",
+  }[a.action]?.() ?? a.action}`), acts.length > 6 && `Và ${acts.length - 6} lần sửa nữa.`];
 }
 
 // Tám bước theo đúng thứ tự chạy: mỗi bước đang giữ bao nhiêu địa điểm và vừa làm gì với chuyến này.
@@ -275,7 +388,7 @@ export function buildPipeline(result) {
   return [
     { id: "filter", label: "1. Filter", value: result.validPois.length, text: `Bỏ ${result.rejected.length} chỗ phạm luật cứng, giữ ${result.validPois.length}.` },
     { id: "score", label: "2. Score", value: result.validPois.length, text: `Chấm điểm ${result.validPois.length} chỗ.` },
-    { id: "knapsack", label: "3. Select", value: chosen, text: `Chọn ${chosen} điểm tham quan vừa vali thời gian.` },
+    { id: "knapsack", label: "3. Select", value: chosen, text: `Chọn ${chosen} điểm vừa cả thời gian lẫn tiền.` },
     { id: "kmeans", label: "4. Group", value: chosen, text: `Chia ${chosen} điểm ra ${plan.activities.length} ngày.` },
     { id: "tsp", label: "5. Order", value: chosen, text: "Sắp thứ tự đi trong từng ngày." },
     { id: "schedule", label: "6. Schedule", value: chosen, text: "Gán giờ đến, giờ đi." },

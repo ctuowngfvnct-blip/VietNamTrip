@@ -18,12 +18,16 @@ const planFn = (p) => facade.plan(p);
 
 // Hà Nội 3 ngày với 1.000.000đ: thấp hơn cận dưới ngân sách nên chắc chắn vô nghiệm.
 const HA_NOI_CHEAP = buildDefaultProfile(questionnaire, { provinceIds: ["ha_noi"], days: 3, budgetVnd: 1000000 });
-// Lâm Đồng 3 ngày nhịp packed 2.500.000đ (headcount=2): hỏng ở Validate, nới xuống relaxed thì qua.
-const LAM_DONG_PACKED = buildDefaultProfile(questionnaire, {
-    provinceIds: ["lam_dong"],
-    days: 3,
+// TP.HCM 2 ngày nhịp packed 4.500.000đ cho 4 người: vượt ví, hạ xuống balanced thì qua.
+// (Trước dùng Lâm Đồng 2.500.000đ; từ khi Select biết tính tiền, bộ đó lập được ngay lần đầu.)
+const CAN_NOI_LONG = buildDefaultProfile(questionnaire, {
+    provinceIds: ["ho_chi_minh_city"],
+    days: 2,
+    startDate: "2026-12-10",
+    groupTypes: ["friends"],
+    headcount: 4,
     pace: "packed",
-    budgetVnd: 2500000,
+    budgetVnd: 4500000,
     interests: ["nature", "culture", "food"]
 });
 
@@ -55,8 +59,8 @@ describe("Nối planWithRelaxation (A1) vào luồng lập lịch", () => {
     });
 
     it("bộ câu trả lời cần nới lỏng thì thành công với relaxations không rỗng", () => {
-        expect(facade.plan(LAM_DONG_PACKED).ok).toBe(false); // lần đầu hỏng
-        const res = planWithRelaxation(planFn, LAM_DONG_PACKED, { pois });
+        expect(facade.plan(CAN_NOI_LONG).ok).toBe(false); // lần đầu hỏng
+        const res = planWithRelaxation(planFn, CAN_NOI_LONG, { pois });
         expect(res.ok).toBe(true);
         expect(res.relaxations.length).toBeGreaterThan(0);
         expect(res.relaxations).toContainEqual({ rule: "pace", from: "packed", to: "balanced" });
@@ -96,8 +100,8 @@ describe("POST /api/plan dùng nới lỏng và không lộ lịch trình lỗi"
         expect(body.budgetAdvice.minBudgetVnd).toBeGreaterThan(1000000);
     });
 
-    it("Lâm Đồng packed được nới lỏng và trả plan", async () => {
-        const body = await post(LAM_DONG_PACKED);
+    it("TP.HCM packed được nới lỏng và trả plan", async () => {
+        const body = await post(CAN_NOI_LONG);
         expect(body.ok).toBe(true);
         expect(body.relaxations.length).toBeGreaterThan(0);
         expect(body.plan).toBeDefined();

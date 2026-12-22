@@ -2,57 +2,53 @@
 // Orders each day's stops via IRouteOptimizer (Held-Karp <= 15 stops, NN + 2-opt > 15 stops),
 // starting and ending at the selected lodging for that day.
 
-import { computeHeadcountFactors } from "./budgetRules.js";
-import { createRouteOptimizer } from "./routeOptimizers.js";
-import { buildEdgeIndex, computeRouteMinutes, getTravelInfo } from "./travelGraph.js";
+import { chooseLodgingForStops, primaryProvinceOfDay } from "./lodgingChoice.js";
+import { tripWeekdayKeys } from "./openingHours.js";
+import { getPaceRule } from "./paceConfig.js";
+import { HELD_KARP_MAX_STOPS, createRouteOptimizer } from "./routeOptimizers.js";
+import { DEFAULT_START_MINUTES as DAY_START_MINUTES, simulateDay } from "./schedule.js";
+import { solveWithTimeWindows } from "./timeWindowRoute.js";
+import { buildEdgeIndex, computeRouteMinutes } from "./travelGraph.js";
 
-function primaryProvinceOfDay(dayStops, profile) {
-    const counts = new Map();
-    for (const poi of dayStops) {
-        counts.set(poi.province_id, (counts.get(poi.province_id) ?? 0) + 1);
-    }
-    let bestProv = profile?.provinceIds?.[0] ?? null;
-    let bestCount = -1;
-    for (const [prov, count] of counts) {
-        if (count > bestCount || (count === bestCount && prov < bestProv)) {
-            bestCount = count;
-            bestProv = prov;
+/**
+ * Ngày không có điểm nào thì mượn khách sạn của ngày gần nhất có điểm (hoà thì ngày trước) trong cùng tỉnh.
+ * Khách vẫn phải ngủ: nếu để trống, tiền phòng đêm đó biến mất và việc làm rỗng một ngày lại trông như một cách tiết kiệm.
+ */
+function lodgingForEmptyDay(index, chosen, provinceOfDay) {
+    for (let gap = 1; gap < chosen.length; gap++) {
+        for (const j of [index - gap, index + gap]) {
+            const sameProvince = !provinceOfDay || provinceOfDay[j] === provinceOfDay[index];
+            if (chosen[j] && sameProvince) return chosen[j];
         }
     }
-    return bestProv;
+    return null;
 }
 
-function chooseLodgingForDay(dayStops, prevLodging, lodgings, profile, edgeIndex, options) {
-    if (dayStops.length === 0) return prevLodging ?? null;
-    const provinceId = primaryProvinceOfDay(dayStops, profile);
-    const inProvince = lodgings.filter((l) => l.province_id === provinceId);
-    if (inProvince.length === 0) return null;
+/**
+ * Đường ngắn nhất mà trúng giờ đóng cửa thì thử lại bằng Held-Karp có cửa sổ thời gian. Chỉ đổi thứ tự khi đồng hồ
+ * của Schedule xác nhận ít điểm bị đóng cửa hơn và ngày đó vẫn trong trần đi đường.
+ */
+function respectOpeningHours(entry, prevEntry, dayIndex, calendar, profile, edgeIndex, options) {
+    if (!calendar || entry.stops.length < 2 || entry.stops.length > HELD_KARP_MAX_STOPS) return entry;
+    const paceRule = getPaceRule(profile.pace);
+    const context = { weekday: calendar[dayIndex], dateIso: "", paceRule, edgeIndex, options };
+    const closedOf = (stops) => simulateDay(prevEntry, { ...entry, stops }, context);
+    const current = closedOf(entry.stops);
+    if (current.run.closedViolations === 0) return entry;
 
-    // BR 7.2.1: keep the same lodging across consecutive nights in the same province when valid.
-    if (prevLodging && inProvince.some((l) => l.id === prevLodging.id)) {
-        return prevLodging;
-    }
-    const { rooms } = computeHeadcountFactors(profile);
-    const nightCap = Number.isFinite(profile?.budgetVnd) && profile.days > 0
-        ? ((profile.budgetVnd / profile.days) * 0.7) / rooms
-        : Infinity;
-    const affordable = inProvince.filter((l) => (l.price_vnd ?? 0) <= nightCap);
-    const pool = affordable.length > 0 ? affordable : inProvince;
-    let best = null;
-    let bestScore = Infinity;
-    for (const lodging of pool) {
-        const travelSum = dayStops.reduce(
-            (sum, s) => sum + getTravelInfo(lodging, s, edgeIndex, options).minutes,
-            0
-        );
-        const priceTie = (lodging.price_vnd ?? 0) * 1e-6;
-        const score = travelSum + (affordable.length === 0 ? (lodging.price_vnd ?? 0) : priceTie);
-        if (score < bestScore - 1e-9 || (Math.abs(score - bestScore) <= 1e-9 && (!best || lodging.id < best.id))) {
-            bestScore = score;
-            best = lodging;
-        }
-    }
-    return best;
+    const stops = solveWithTimeWindows(entry.stops, entry.lodging, {
+        weekday: calendar[dayIndex],
+        startMinutes: current.dayOptions.startMinutes ?? DAY_START_MINUTES,
+        hadLunch: Boolean(current.dayOptions.preInsertedLunchBreak),
+        edgeIndex,
+        options
+    });
+    if (!stops) return entry;
+    const travelMinutes = computeRouteMinutes(stops, entry.lodging, entry.lodging, edgeIndex, options);
+    const better = closedOf(stops).run.closedViolations < current.run.closedViolations;
+    return better && travelMinutes <= Math.max(paceRule.maxTravelMinutes, entry.travelMinutes)
+        ? { ...entry, stops, travelMinutes, algorithm: "held-karp-time-windows" }
+        : entry;
 }
 
 function resolveLodgingPool(ctx) {
@@ -74,21 +70,33 @@ export function orderDays(days, edges = [], lodgings = [], profile = {}, options
     const edgeIndex = buildEdgeIndex(edges);
     const orderedDays = [];
     const warnings = [];
-    let prevLodging = null;
     let totalTravelMinutes = 0;
+    const stopsOfDay = days.map((d) => (Array.isArray(d) ? d : []));
+    const provinceOfDay = options.provinceDays?.flatMap((s) => Array(s.days).fill(s.provinceId)) ?? null;
+    let prevLodging = null;
+    const chosen = stopsOfDay.map((stops) => {
+        const lodging = chooseLodgingForStops(stops, prevLodging, lodgings, profile, edgeIndex, options);
+        prevLodging = lodging ?? prevLodging;
+        return lodging;
+    });
+
+    const calendar = profile?.startDate && profile.days === days.length ? tripWeekdayKeys(profile.startDate, profile.days) : null;
 
     for (let i = 0; i < days.length; i++) {
-        const dayStops = Array.isArray(days[i]) ? days[i] : [];
-        const lodging = chooseLodgingForDay(dayStops, prevLodging, lodgings, profile, edgeIndex, options);
+        const dayStops = stopsOfDay[i];
+        const lodging = dayStops.length > 0 ? chosen[i] : lodgingForEmptyDay(i, chosen, provinceOfDay);
         if (dayStops.length > 0 && !lodging) {
             warnings.push({ code: "NO_LODGING_FOR_DAY", day: i + 1, provinceId: primaryProvinceOfDay(dayStops, profile) });
         }
         const { optimizer, algorithm } = createRouteOptimizer(dayStops.length, edgeIndex, options);
         const stops = optimizer.solve(dayStops, lodging, lodging);
-        const travelMinutes = computeRouteMinutes(stops, lodging, lodging, edgeIndex, options);
-        totalTravelMinutes += travelMinutes;
-        if (lodging) prevLodging = lodging;
-        orderedDays.push({ day: i + 1, lodging, stops, travelMinutes, algorithm });
+        const travelMinutes = stops.length > 0 ? computeRouteMinutes(stops, lodging, lodging, edgeIndex, options) : 0;
+        const entry = respectOpeningHours(
+            { day: i + 1, lodging, stops, travelMinutes, algorithm },
+            orderedDays[i - 1] ?? null, i, calendar, profile, edgeIndex, options
+        );
+        totalTravelMinutes += entry.travelMinutes;
+        orderedDays.push(entry);
     }
     return { orderedDays, meta: { totalTravelMinutes, warnings } };
 }
@@ -106,7 +114,7 @@ export class OrderStep {
             ctx.edges ?? this.options.edges ?? [],
             lodgings,
             ctx.profile,
-            this.options
+            { ...this.options, budgetPlan: ctx.budgetPlan ?? null, provinceDays: ctx.provinceDays ?? null }
         );
         return {
             ...ctx,

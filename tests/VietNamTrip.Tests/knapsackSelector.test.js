@@ -7,6 +7,7 @@ import {
     selectPois,
     KnapsackSelector
 } from "../../src/VietNamTrip.Core/knapsackSelector.js";
+import { dayCapacity, effectiveActiveMinutes } from "../../src/VietNamTrip.Core/paceConfig.js";
 
 function makePoi(overrides = {}) {
     return {
@@ -34,9 +35,13 @@ function makeProfile(overrides = {}) {
 
 describe("computeCapacityMinutes", () => {
     it("calculates capacity for relaxed, balanced (default), and packed paces", () => {
-        expect(computeCapacityMinutes({ days: 2, pace: "relaxed" })).toBe(2 * 7 * 60);
-        expect(computeCapacityMinutes({ days: 2 })).toBe(2 * 9 * 60);
-        expect(computeCapacityMinutes({ days: 3, pace: "packed" })).toBe(3 * 11 * 60);
+        expect(computeCapacityMinutes({ days: 2, pace: "relaxed" })).toBe(2 * dayCapacity("relaxed").dayMinutes);
+        expect(computeCapacityMinutes({ days: 2 })).toBe(2 * 396);
+        expect(computeCapacityMinutes({ days: 3, pace: "packed" })).toBe(Math.floor(3 * dayCapacity("packed").dayMinutes));
+        // Vali giờ là quỹ giờ đã trừ đệm, không phải cả 7/9/11 tiếng (mục 2.1 của spec sửa pipeline).
+        for (const pace of ["relaxed", "balanced", "packed"]) {
+            expect(computeCapacityMinutes({ days: 1, pace })).toBeLessThanOrEqual(effectiveActiveMinutes(pace));
+        }
         expect(PACE_HOURS_PER_DAY).toEqual({ relaxed: 7, balanced: 9, packed: 11 });
     });
 
@@ -100,13 +105,13 @@ describe("selectPois - pre-filtering", () => {
 
 describe("selectPois - 0/1 Knapsack DP", () => {
     it("finds the optimal combination rather than greedy-by-score", () => {
-        // Capacity: 1 day * 7h * 60 = 420 min.
-        // Greedy picks p_big (0.9, 360m) leaving 60m -> total 0.9.
-        // Optimal 0/1 DP picks p1 (0.6, 200m) + p2 (0.65, 220m) = 1.25 (420m).
+        // Vali 1 ngày relaxed còn 285 phút (7h, trừ đệm 25%, trừ chặng về); mỗi điểm cõng thêm 30 phút đi đường.
+        // Greedy picks p_big (0.9, 240+30m) leaving 15m -> total 0.9.
+        // Optimal 0/1 DP picks p1 (0.6, 100+30m) + p2 (0.65, 110+30m) = 1.25 (270m).
         const pois = [
-            makePoi({ id: "p_big", visit_minutes: { short: 360 }, tags: ["a"] }),
-            makePoi({ id: "p1", visit_minutes: { short: 200 }, tags: ["b"] }),
-            makePoi({ id: "p2", visit_minutes: { short: 220 }, tags: ["c"] })
+            makePoi({ id: "p_big", visit_minutes: { short: 240 }, tags: ["a"] }),
+            makePoi({ id: "p1", visit_minutes: { short: 100 }, tags: ["b"] }),
+            makePoi({ id: "p2", visit_minutes: { short: 110 }, tags: ["c"] })
         ];
         const scores = new Map([
             ["p_big", 0.9],
@@ -116,7 +121,7 @@ describe("selectPois - 0/1 Knapsack DP", () => {
 
         const { selected, meta } = selectPois(pois, scores, makeProfile({ pace: "relaxed" }));
         expect(selected.map((p) => p.id)).toEqual(["p2", "p1"]);
-        expect(meta.usedMinutes).toBe(420);
+        expect(meta.usedMinutes).toBe(210);
         expect(meta.totalScore).toBeCloseTo(1.25, 6);
     });
 
@@ -132,15 +137,15 @@ describe("selectPois - 0/1 Knapsack DP", () => {
 
 describe("selectPois - pinned POIs (mustVisit & wishlist)", () => {
     it("reserves pinned POIs first even when non-pinned items have higher combined score", () => {
-        // Capacity 420m (relaxed, 1 day).
-        // Pinned p_pin takes 300m (score 0.4), leaving 120m.
-        // p_a (200m, 0.8) and p_b (200m, 0.8) cannot both fit with p_pin,
-        // so p_pin must stay and p_small (100m, 0.5) fills the rest.
+        // Vali 285 phút (relaxed, 1 ngày), mỗi điểm cõng thêm 30 phút đi đường.
+        // Pinned p_pin takes 150+30m (score 0.4), leaving 105m.
+        // p_a (100+30m, 0.8) and p_b (100+30m, 0.8) cannot fit with p_pin,
+        // so p_pin must stay and p_small (60+30m, 0.5) fills the rest.
         const pois = [
-            makePoi({ id: "p_pin", visit_minutes: { short: 300 }, tags: ["x"] }),
-            makePoi({ id: "p_a", visit_minutes: { short: 200 }, tags: ["y"] }),
-            makePoi({ id: "p_b", visit_minutes: { short: 200 }, tags: ["z"] }),
-            makePoi({ id: "p_small", visit_minutes: { short: 100 }, tags: ["w"] })
+            makePoi({ id: "p_pin", visit_minutes: { short: 150 }, tags: ["x"] }),
+            makePoi({ id: "p_a", visit_minutes: { short: 100 }, tags: ["y"] }),
+            makePoi({ id: "p_b", visit_minutes: { short: 100 }, tags: ["z"] }),
+            makePoi({ id: "p_small", visit_minutes: { short: 60 }, tags: ["w"] })
         ];
         const scores = new Map([
             ["p_pin", 0.4],
@@ -248,7 +253,7 @@ describe("KnapsackSelector step", () => {
 
         expect(next.extra).toBe("kept");
         expect(next.selected).toEqual([poi]);
-        expect(next.selectionMeta.capacityMinutes).toBe(540);
+        expect(next.selectionMeta.capacityMinutes).toBe(396);
         expect(next.selectionMeta.usedMinutes).toBe(60);
     });
 });

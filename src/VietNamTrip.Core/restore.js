@@ -17,10 +17,11 @@ export function restoreAttemptLimit(poiCount) {
  * @param {Object} rules
  * @param {number} rules.maxPerDay - số điểm tối đa mỗi ngày theo nhịp độ
  * @param {(days: Object[][]) => Object|null} rules.tryDays - xếp thử; trả về lịch mới nếu hợp lệ, null nếu phạm luật
+ * @param {(poi: Object, dayIndex: number) => boolean} [rules.fitsDay] - ngày này có nhận điểm này không (đúng tỉnh)
  * @param {number} rules.maxAttempts
  * @returns {{ state: Object, restored: Array<{ poiId: string, day: number }>, attempts: number }}
  */
-export function restorePrunedPois(state, prunedPois, { maxPerDay, tryDays, maxAttempts }) {
+export function restorePrunedPois(state, prunedPois, { maxPerDay, tryDays, maxAttempts, fitsDay = () => true }) {
     let current = state;
     let attempts = 0;
     const restored = [];
@@ -28,7 +29,7 @@ export function restorePrunedPois(state, prunedPois, { maxPerDay, tryDays, maxAt
         // Ngày đang ít điểm nhất được thử trước, nhờ vậy ngày trống có cơ hội được lấp; bằng nhau thì ngày sớm hơn.
         const dayOrder = current.days
             .map((stops, index) => ({ index, count: stops.length }))
-            .filter((d) => d.count < maxPerDay)
+            .filter((d) => d.count < maxPerDay && fitsDay(poi, d.index))
             .sort((a, b) => a.count - b.count || a.index - b.index);
         for (const { index } of dayOrder) {
             if (attempts >= maxAttempts) return { state: current, restored, attempts };

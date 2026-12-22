@@ -33,12 +33,13 @@ describe("restorePrunedPois", () => {
 
 describe("Validate thêm lại điểm trên dữ liệu thật", () => {
     const profile = {
-        startDate: "2026-12-25", days: 3, budgetVnd: 15_000_000, provinceIds: ["lam_dong"], groupTypes: ["friends"],
+        // Đổi từ Lâm Đồng 15tr: bản nháp ở đó giờ sạch sẵn, không có điểm nào bị bỏ để thêm lại.
+        startDate: "2026-12-25", days: 3, budgetVnd: 5_000_000, provinceIds: ["ninh_binh"], groupTypes: ["friends"],
         headcount: 2, interests: ["nature", "culture"], pace: "balanced"
     };
     const facade = new TripPlannerFacade();
 
-    it("Lâm Đồng 3 ngày: có điểm được thêm lại, lịch vẫn hợp lệ và không trùng điểm", () => {
+    it("Ninh Bình 3 ngày: có điểm được thêm lại, lịch vẫn hợp lệ và không trùng điểm", () => {
         const r = facade.plan(profile);
         const restored = r.validation.repairActions.filter((a) => a.action === "RESTORED_POI");
         const inPlan = r.plan.activities.flatMap((d) => d.stops.map((s) => s.poiId));

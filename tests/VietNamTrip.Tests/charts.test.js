@@ -16,7 +16,7 @@ let facade;
 beforeAll(() => {
   const raw = (facade = new TripPlannerFacade()).plan(profile);
   // Giống những gì trình duyệt nhận được qua /api/plan
-  const result = { ...raw, scores: Object.fromEntries(raw.scores), relaxations: [] };
+  const result = { ...raw, scores: Object.fromEntries(raw.scores), scoreDetails: Object.fromEntries(raw.scoreDetails), relaxations: [] };
   ctx = { profile, result, pois: read("data/pois.json"), edges: read("data/edges.json") };
 });
 
@@ -63,6 +63,13 @@ describe("hậu trường", () => {
     for (const k of ["problem", "how", "structure", "time", "space", "why"]) expect(a[k], k).toBeTruthy();
     for (const f of a.facts(ctx)) expect(f).not.toMatch(/undefined|NaN/);
     expect(() => a.facts({ ...ctx, result: null })).not.toThrow();
+    if (/^[1-8]\. /.test(a.name)) { // tám bước: phải nói được cái gì quyết định, và vì sao chuyến này ra kết quả đó
+      expect(a.decides).toBeTruthy();
+      const why = a.because(ctx).filter(Boolean);
+      expect(why.length).toBeGreaterThan(0);
+      expect(why.join(" ")).not.toMatch(/undefined|NaN|null/);
+      expect(() => a.because({ ...ctx, result: null })).not.toThrow();
+    }
     if (!a.measure) return expect(a.noMeasure).toBeTruthy();
     const m = runMeasure(a, ctx, (fn) => { fn(); return 1; }); // đồng hồ giả: chỉ kiểm tra là chạy được
     expect(m.sizes.length).toBeGreaterThan(2);

@@ -120,7 +120,10 @@ describe("Regression Fix #3 — Clean warnings & zero duplicates", () => {
             const res = facade.plan(p);
             expect(res.ok).toBe(true);
             assertFix3Invariants(res);
-            expect(res.warnings).toEqual([]);
+            // Chợ Chu (Định Hoá) cách bệnh viện gần nhất 96 phút: cảnh báo này đúng với địa hình, không phải cảnh báo ma.
+            const remote = res.warnings.filter((w) => w.code === "HOSPITAL_OVER_30_MIN");
+            for (const w of remote) expect(w.minutes).toBeGreaterThan(30);
+            expect(res.warnings.filter((w) => !remote.includes(w))).toEqual([]);
         }
     });
 

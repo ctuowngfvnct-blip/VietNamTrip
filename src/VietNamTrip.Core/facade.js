@@ -7,6 +7,7 @@ import { ScoreStep } from "./score.js";
 import { KnapsackSelector } from "./knapsackSelector.js";
 import { createRepositories } from "./repository.js";
 import { createFullPipelineSteps} from "./pipelineSteps.js";
+import { buildTrace } from "./trace.js";
 import { dedupeWarnings } from "./validate.js";
 
 /**
@@ -25,6 +26,9 @@ import { dedupeWarnings } from "./validate.js";
  * @property {Object[][]} [days]
  * @property {Object[][]} [orderedDays]
  * @property {Object[][]} [scheduledDays]
+ * @property {Object} [tripFrame] - khung chuyến đi (tripFrame.js), Score dựng, Select dùng lại
+ * @property {Array<{provinceId: string, days: number}>} [provinceDays]
+ * @property {Object} [budgetPlan]
  * @property {Object} [plan]
  * @property {Object} [validation]
  * @property {string} [error]
@@ -77,7 +81,8 @@ function buildResult(ctx, status) {
         ...(ctx.orderedDays !== undefined && { orderedDays: ctx.orderedDays }),
         ...(ctx.scheduledDays !== undefined && { scheduledDays: ctx.scheduledDays }),
         ...(ctx.plan !== undefined && { plan: ctx.plan }),
-        ...(ctx.validation !== undefined && { validation: ctx.validation })
+        ...(ctx.validation !== undefined && { validation: ctx.validation }),
+        ...(ctx.trace && { trace: ctx.trace })
     };
 }
 
@@ -171,6 +176,8 @@ export class TripPlannerFacade {
                 throw new Error(`${stepNameOf(step)}.run() phải trả về PipelineContext`);
             }
             ctx = nextCtx;
+            // Lần đầu có plan là bản nháp ngay sau Attach; chụp lại trước khi Validate sửa nó.
+            if (!prevCtx.plan && ctx.plan && !ctx.trace) ctx = { ...ctx, trace: buildTrace(ctx) };
 
             const stop = detectStopReason(prevCtx, ctx);
             if (stop) {

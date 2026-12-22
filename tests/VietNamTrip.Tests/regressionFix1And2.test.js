@@ -14,7 +14,7 @@ import {
 import { scheduleDays } from "../../src/VietNamTrip.Core/schedule.js";
 import { buildShortestPathEdges } from "../../src/VietNamTrip.Core/shortestPaths.js";
 
-const DEMO_PROVINCES = new Set(["lam_dong", "thai_nguyen", "bac_ninh", "quang_ninh", "ninh_binh"]);
+const DEMO_PROVINCES = new Set(["ho_chi_minh_city", "lam_dong", "thai_nguyen", "bac_ninh", "quang_ninh", "ninh_binh"]);
 
 function buildDemoEnvironment() {
     const provinces = JSON.parse(fs.readFileSync("data/provinces.json", "utf8")).filter((p) => DEMO_PROVINCES.has(p.id));
@@ -134,10 +134,11 @@ describe("Regression Fix #1 & #2 across 12 multi-province scenarios", () => {
         });
     }
 
-    it("Case 12: Lâm Đồng 3 ngày packed ngân sách 2.500.000đ qua planWithRelaxation", () => {
+    it("Case 12: TP.HCM 2 ngày packed ngân sách 4.500.000đ qua planWithRelaxation", () => {
+        // Đổi từ Lâm Đồng 2.500.000đ: Select giờ biết tính tiền nên bộ cũ không còn cần nới lỏng.
         const profile = {
-            days: 3, startDate: "2026-12-10", budgetVnd: 2500000,
-            provinceIds: ["lam_dong"], groupTypes: ["friends"], headcount: 2,
+            days: 2, startDate: "2026-12-10", budgetVnd: 4500000,
+            provinceIds: ["ho_chi_minh_city"], groupTypes: ["friends"], headcount: 4,
             interests: ["nature", "culture", "food"], pace: "packed"
         };
         const res = planWithRelaxation((p) => facade.plan(p), profile, { pois });
