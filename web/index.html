@@ -12,6 +12,7 @@
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     >
     <link rel="stylesheet" href="planner.css">
+    <link rel="stylesheet" href="hotspots.css">
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
@@ -32,7 +33,7 @@
             color: #333;
             white-space: nowrap;
             pointer-events: none;
-            transform: translate(-50%, -50%);
+            translate: -50% -50%; /* không dùng transform: Leaflet ghi đè mất */
             width: auto !important;
             height: auto !important;
             text-shadow: 0 0 2px #fff, 0 0 2px #fff;
@@ -119,6 +120,10 @@
     </div>
 
     <div id="planner"></div>
+
+    <button id="nut-muon-di" type="button" aria-expanded="false" aria-controls="khung-poi">★ Muốn đi</button>
+    <aside id="khung-poi" aria-label="Thông tin địa điểm" hidden></aside>
+    <div id="chu-thich" role="group" aria-label="Ẩn hoặc hiện từng loại địa điểm"></div>
 </body>
 
 </html>
