@@ -1,12 +1,14 @@
 // Step 8 of the pipeline: Validate (docs/spec.md, sections 8 & 10; docs/schema.md, section 9.2).
 // Verifies opening hours, daily active/travel caps, budget ceiling, mustAvoid, and 11-section completeness.
 // Attempts deterministic pruning of lowest-scoring non-pinned stops when repairable; rejects unfeasible plans.
+// Once the plan is valid, pruned stops are offered back (restore.js), because an early prune may fit again later.
 
 import { attachItinerary } from "./attach.js";
 import { groupPois } from "./group.js";
 import { comparePois } from "./knapsackSelector.js";
 import { orderDays } from "./order.js";
 import { getPaceRule } from "./paceConfig.js";
+import { restoreAttemptLimit, restorePrunedPois } from "./restore.js";
 import { scheduleDays } from "./schedule.js";
 import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
 
@@ -222,6 +224,20 @@ function initialState(ctx) {
     };
 }
 
+// Thử thêm lại các điểm đã tỉa vào một lịch đang hợp lệ; lịch trả về vẫn luôn hợp lệ.
+function restoreIntoValidPlan(state, prunedPois, scores, ctx, options) {
+    const candidates = [...prunedPois].sort((a, b) => comparePois(a, b, scores));
+    return restorePrunedPois(state, candidates, {
+        maxPerDay: getPaceRule(ctx.profile?.pace ?? "balanced").poisPerDay[1],
+        maxAttempts: restoreAttemptLimit((ctx.validPois ?? ctx.pois ?? []).length),
+        tryDays: (days) => {
+            const next = recomputePlanFromDays(days, ctx, options);
+            const violations = collectPlanViolations(next.plan, next.scheduledDays, next.scheduleMeta, ctx.profile);
+            return violations.length === 0 ? next : null;
+        }
+    });
+}
+
 /**
  * Validate and repair a complete itinerary plan.
  * @param {Object} ctx
@@ -232,18 +248,33 @@ export function validateAndRepairPlan(ctx, options = {}) {
     const pinnedIds = new Set([...(ctx.profile?.mustVisit ?? []), ...(ctx.profile?.wishlist ?? [])]);
     const edgeIndex = buildEdgeIndex(ctx.edges ?? options.edges ?? []);
     let state = initialState(ctx);
+    const prunedPois = [];
     const prunedPoiIds = [];
     const repairActions = [];
     const maxRepairs = state.scheduledDays.flat().length;
 
     for (let step = 0; step <= maxRepairs; step++) {
         const violations = collectPlanViolations(state.plan, state.scheduledDays, state.scheduleMeta, ctx.profile);
-        if (violations.length === 0) return { ...state, warnings: buildFinalWarnings(ctx, state), validation: { ok: true, violations: [], prunedPoiIds, repairActions } };
+        if (violations.length === 0) {
+            const { state: finalState, restored } = restoreIntoValidPlan(state, prunedPois, scores, ctx, options);
+            const restoredIds = new Set(restored.map((x) => x.poiId));
+            return {
+                ...finalState,
+                warnings: buildFinalWarnings(ctx, finalState),
+                validation: {
+                    ok: true,
+                    violations: [],
+                    prunedPoiIds: prunedPoiIds.filter((id) => !restoredIds.has(id)), // chỉ còn những điểm bị bỏ hẳn
+                    repairActions: [...repairActions, ...restored.map((x) => ({ action: "RESTORED_POI", ...x }))]
+                }
+            };
+        }
         const candidate = pickPruneCandidate(violations, state.scheduledDays, state.orderedDays, scores, pinnedIds, edgeIndex, options);
         if (!candidate) {
             const fail = primaryFailureInfo(violations, state.scheduledDays.flat().length);
             return { ...state, ...fail, warnings: buildFinalWarnings(ctx, state), validation: { ok: false, violations, prunedPoiIds, repairActions } };
         }
+        prunedPois.push(candidate.poi);
         prunedPoiIds.push(candidate.poi.id);
         repairActions.push({ action: "PRUNED_POI", poiId: candidate.poi.id, reason: candidate.reason });
         const nextDays = state.days.map((d) => d.filter((p) => p.id !== candidate.poi.id));

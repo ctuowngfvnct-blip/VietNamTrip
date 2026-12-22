@@ -113,18 +113,34 @@ const result = facade.plan(tripProfile);
 ---
 
 
-### Bước 8: `ValidateStep` — Kiểm tra toàn vẹn & sửa kế hoạch ([`validate.js`](../src/VietNamTrip.Core/validate.js))
+### Bước 8: `ValidateStep` — Kiểm tra toàn vẹn & sửa kế hoạch ([`validate.js`](../src/VietNamTrip.Core/validate.js), [`restore.js`](../src/VietNamTrip.Core/restore.js))
 - **Hàm chính / Class:** `validateAndRepairPlan(ctx, options)` · `collectPlanViolations(...)` · `new ValidateStep(options)`
 - **Reads (`ctx`):** `plan`, `profile`, `scheduledDays`, `orderedDays`, `scheduleMeta`, `scores`, `validPois`/`pois`, `edges`, `contextRecords`
 - **Writes (`ctx`):**
-  - `validation`: `{ ok: boolean, violations: Violation[], prunedPoiIds: string[], repairActions: Action[] }`
+  - `validation`: `{ ok: boolean, violations: Violation[], prunedPoiIds: string[], repairActions: Action[] }`. `prunedPoiIds` chỉ gồm các điểm bị bỏ hẳn; `repairActions` ghi đủ cả `PRUNED_POI` (kèm `reason`) và `RESTORED_POI` (kèm `day`).
   - Cập nhật lại `days`, `orderedDays`, `scheduledDays`, `scheduleMeta`, `plan` nếu có tỉa bớt điểm; nếu vẫn vi phạm (hoặc không còn hoạt động hợp lệ) thì gán `ctx.error` và `ctx.errorReason` để `TripPlannerFacade` chặn trả về plan lỗi (`ok: false`).
 - **Thuật toán:**
   - Kiểm tra đủ 11 thành phần, `mustAvoid`, giờ đóng cửa, giới hạn di chuyển & giờ hoạt động mỗi ngày, và trần ngân sách `budgetVnd`.
   - Khi vi phạm ở điểm không bị ghim (`mustVisit`/`wishlist`), loại bỏ lần lượt điểm gây lỗi/điểm thấp nhất, tự phân cụm lại nếu sinh ngày trống, và chạy lại `Order -> Schedule -> Attach`.
-- **Độ phức tạp** ($r$ số lần cắt sửa tối đa $\le n$):
-  - **Time:** Best **$O(N)$** (hợp lệ ngay lần đầu) · Worst **$O(r \cdot (T_{\text{Order}} + T_{\text{Schedule}} + T_{\text{Attach}}))$**
+  - Khi plan đã hợp lệ, `restorePrunedPois` thử thêm lại từng điểm đã bỏ (Score cao trước) vào ngày còn chỗ (ít điểm nhất trước). Mỗi lần thử đều chạy lại `Order -> Schedule -> Attach` và kiểm tra toàn bộ luật; còn vi phạm thì bỏ lần thử đó.
+- **Độ phức tạp** ($r$ số điểm bị cắt $\le n$, $d$ số ngày):
+  - **Time:** Best **$O(N)$** (hợp lệ ngay lần đầu) · Worst **$O((r + r \cdot d) \cdot (T_{\text{Order}} + T_{\text{Schedule}} + T_{\text{Attach}}))$**. Phần $r \cdot d$ có trần 400 lần thử, và giảm dần khi số địa điểm vượt 150.
   - **Space:** **$O(N + \text{Order})$**
+- **Vì sao có lượt thêm lại:** đo 216 chuyến (4 nhóm tỉnh × 3, 5, 7 ngày × 3 nhịp × 3 kiểu người dùng × ngân sách 15 và 60 triệu), tổng Score các điểm còn lại tăng từ 294,5 lên 408,4 ở mức 15 triệu và từ 576,1 lên 635,5 ở mức 60 triệu. Số chuyến lập được không đổi.
+- **Phương án đã thử và không chọn:** (a) siết Knapsack theo trần số điểm mỗi ngày: lịch cuối ít điểm hơn vì mất điểm dự phòng; (b) khi quá tiền thì bỏ điểm tốn kém nhất trước: ít ngày trống hơn, nhưng tổng Score thấp hơn khi đi kèm lượt thêm lại và làm hỏng thêm 1 chuyến.
+- **Ví dụ (Lâm Đồng, 3 ngày từ 25/12/2026, balanced, 15 triệu, 2 người, thích thiên nhiên và văn hóa):**
+
+| Thứ tự | Việc | Điểm (Score) | Vì sao |
+|---|---|---|---|
+| 1 | Bỏ | Bảo tàng Lịch Sử Phan Thiết (0,389) | Ngày đó đi đường quá 180 phút |
+| 2 | Bỏ | Bảo tàng Hồ Chí Minh (0,539) | Như trên |
+| 3 | Bỏ | Chợ Hòa Ninh (0,376) | Như trên |
+| 4 | Bỏ | Biệt thự Hằng Nga (0,384) | Ngày đó quá 4 điểm |
+| 5 | Bỏ | Chợ Đà Lạt (0,391) | Như trên |
+| 6 | Thêm lại | Chợ Đà Lạt vào ngày 1 | Ngày 1 lúc này mới có 2 điểm, thêm vào vẫn đúng luật |
+| 7 | Thêm lại | Biệt thự Hằng Nga vào ngày 1 | Ngày 1 còn đúng 1 chỗ trống |
+
+  Chọn 14 điểm; trước đây còn 9 (2, 3, 4 điểm mỗi ngày), giờ còn 11 (4, 3, 4). Bảo tàng Hồ Chí Minh có Score cao nhất nên được thử trước, nhưng ở quá xa nên vẫn bị loại.
 
 
 ---
