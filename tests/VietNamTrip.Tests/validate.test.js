@@ -132,7 +132,7 @@ describe("ValidateStep (Step 8: Validate)", () => {
         };
         const ninhBinhRelaxed = facade.plan(nbProfile);
         expect(ninhBinhRelaxed.ok).toBe(true);
-        expect(ninhBinhRelaxed.plan.activities.every((d) => d.stops.length <= 3)).toBe(true);
+        expect(ninhBinhRelaxed.plan.activities.every((d) => d.stops.filter((s) => !s.evening).length <= 3)).toBe(true);
         const nbMeta = scheduleDays(ninhBinhRelaxed.orderedDays, nbProfile, edges).meta;
         expect(nbMeta.days.every((d) => d.totalSpanMinutes <= d.effectiveMaxActiveMinutes)).toBe(true);
 
@@ -143,7 +143,7 @@ describe("ValidateStep (Step 8: Validate)", () => {
         };
         const lamDongBalanced = facade.plan(ldProfile);
         expect(lamDongBalanced.ok).toBe(true);
-        expect(lamDongBalanced.plan.activities.every((d) => d.stops.length <= 4)).toBe(true);
+        expect(lamDongBalanced.plan.activities.every((d) => d.stops.filter((s) => !s.evening).length <= 4)).toBe(true);
         const ldMeta = scheduleDays(lamDongBalanced.orderedDays, ldProfile, edges).meta;
         expect(ldMeta.days.every((d) => d.totalSpanMinutes <= d.effectiveMaxActiveMinutes)).toBe(true);
     });

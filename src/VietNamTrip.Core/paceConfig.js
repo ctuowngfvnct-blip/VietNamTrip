@@ -5,19 +5,22 @@ export const PACE_RULES = Object.freeze({
         poisPerDay: Object.freeze([2, 3]),
         bufferRatio: 0.25,
         maxActiveHours: 7,
-        maxTravelMinutes: 120
+        maxTravelMinutes: 120,
+        eveningBackBy: 21 * 60 + 30 // đi chơi tối thì về khách sạn trước giờ này (evening.js)
     }),
     balanced: Object.freeze({
         poisPerDay: Object.freeze([3, 4]),
         bufferRatio: 0.20,
         maxActiveHours: 9,
-        maxTravelMinutes: 180
+        maxTravelMinutes: 180,
+        eveningBackBy: 22 * 60 + 30
     }),
     packed: Object.freeze({
         poisPerDay: Object.freeze([5, 6]),
         bufferRatio: 0.15,
         maxActiveHours: 11,
-        maxTravelMinutes: 240
+        maxTravelMinutes: 240,
+        eveningBackBy: 23 * 60 + 30
     })
 });
 

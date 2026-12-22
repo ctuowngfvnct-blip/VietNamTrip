@@ -84,7 +84,7 @@ const result = facade.plan(tripProfile);
 - **Reads (`ctx`):** `orderedDays`, `profile` (`startDate`, `days`, `pace`), `edges`
 - **Writes (`ctx`):**
   - `scheduledDays`: `ScheduledStop[][]` — mỗi điểm gồm `{ poi, arrive, depart, arriveMinutes, departMinutes, waitMinutes, travelMinutesFromPrev, visitMinutes, date, weekday, closedViolation, violationReason }` (`arrive`/`depart` dạng `"HH:MM"`).
-  - `scheduleMeta`: `{ days: [{ day, date, weekday, lodgingId, startTime, returnTime, totalTravelMinutes, totalVisitMinutes, totalWaitMinutes, bufferMinutes, maxActiveMinutes, totalSpanMinutes, closedViolations }], warnings }`
+  - `scheduleMeta`: `{ days: [{ day, date, weekday, lodgingId, startTime, returnTime, totalTravelMinutes, totalVisitMinutes, totalWaitMinutes, bufferMinutes, maxActiveMinutes, totalSpanMinutes, closedViolations, hotelTransfer?, evening? }], warnings }` (hai mục cuối: xem mục 8)
 - **Thuật toán:**
   - Tra thứ trong tuần từ `startDate + (day - 1)` ([`openingHours.js`](../src/VietNamTrip.Core/openingHours.js)), duyệt tham lam theo thứ tự TSP, ghi nhận `waitMinutes` nếu đến trước giờ mở cửa, đánh dấu `closedViolation` nếu `depart > openEnd` hoặc đóng cửa cả ngày.
   - Nếu điểm đầu phải chờ $> 30$ phút, tự động dời giờ xuất phát (tối đa tới `11:00`) nếu giúp giảm tổng thời gian chờ mà không làm trễ điểm sau.
@@ -419,3 +419,75 @@ Chạy `npm run health` (304 chuyến), hoặc mở "Khám sức khoẻ tám bư
 | Điểm đã chọn rồi bị Validate bỏ | 53,8% | 9,2% |
 | Bỏ vì quá tiền | 20,2% | 4,5% |
 | Số điểm trong một lịch lành | 7,0 | 7,5 |
+
+
+## 8. Buổi tối và chuyến dọn khách sạn (12/2026)
+
+Hai lỗi này cùng một gốc: thuật toán bỏ sót một khoảng thời gian có thật.
+
+
+### 8.1. Buổi tối là một suất riêng ([`evening.js`](../src/VietNamTrip.Core/evening.js))
+
+**Vấn đề.** Nhịp balanced có 432 phút hoạt động, đi từ 8 giờ thì khoảng 16 giờ là hết. Chợ đêm 17 giờ mới mở. Xếp nó như một điểm bình thường thì khách đứng chờ, giờ chờ bị tính vào 432 phút, và Validate bỏ nó.
+
+**Cách giải.** Không kéo dài ban ngày, vì như vậy ngày nào cũng mệt hơn. Mở thêm một chiếc đồng hồ thứ hai:
+
+```
+về khách sạn -> ăn tối (sớm nhất 18:00, 60 phút) -> một chỗ chơi -> về khách sạn
+```
+
+Buổi tối không tính vào giờ hoạt động, trần đi đường và trần số điểm của ban ngày. Nó có luật riêng:
+
+- Mỗi đêm có trả tiền phòng thì được tối đa một chỗ. Chuyến một ngày và đêm cuối (`n_minus_1`) không có buổi tối.
+- Chỗ đó cách khách sạn không quá 30 phút, và mở cửa đủ lâu để chơi xong.
+- Về tới khách sạn trước 21:30 (relaxed), 22:30 (balanced), 23:30 (packed).
+
+**Chỗ nào được đi tối?** Chỗ chỉ mở từ 15 giờ trở đi, hoặc có tag `nightlife`. Phố Bùi Viện ghi mở từ 10 giờ sáng, nhưng không ai tới đó lúc 10 giờ sáng.
+
+**Vì sao Select không cần quy hoạch động ở đây?** Knapsack khó vì mỗi vật nặng một khác: lấy một vật to có thể mất hai vật nhỏ. Buổi tối thì chỗ nào cũng nặng đúng một đêm. Mọi vật nặng bằng nhau thì cứ lấy Score cao xuống thấp là tối ưu. Tính $O(n \cdot d)$, vì mỗi chỗ phải hỏi lại từng đêm có mở cửa không.
+
+Nói cho đúng: điều này chỉ chắc chắn khi xét riêng số đêm. Thêm trần tiền và ngày đóng cửa thì tham lam là xấp xỉ.
+
+**Tiền.** Mỗi ngày có kMax điểm ban ngày và 1 điểm buổi tối, nên buổi tối được tối đa 1/(kMax + 1) phong bì tham quan. Không tiêu hết thì trả lại ban ngày.
+
+**Từng bước làm gì:**
+
+| Bước | Việc với buổi tối |
+|---|---|
+| Select | Chọn `eveningIds` trước, phần còn lại mới vào knapsack |
+| Group | K-means chỉ chia ban ngày. Sau đó đặt từng chỗ tối vào đêm nó mở cửa, rồi đêm ngủ gần nó nhất |
+| Order | Đường ngắn nhất chỉ tính ban ngày |
+| Schedule | Chạy đồng hồ thứ hai, bắt đầu sau khi ban ngày đã về |
+| Attach | Bữa tối 60 phút trước khi đi chơi; tính tiền xe hai lượt |
+| Validate | Không vừa (`EVENING_DOES_NOT_FIT`) thì chỉ bỏ buổi tối, rồi thử đêm khác. Ngày chỉ có buổi tối vẫn là `EMPTY_DAY` |
+
+**Ví dụ thật** (TP.HCM, 3 ngày): ban ngày xong lúc trưa, ăn tối 18:00-19:00, 19:03 tới phố đi bộ Nguyễn Huệ, 20:03 về.
+
+
+### 8.2. Dọn sang khách sạn khác thì phải đi đường ([`schedule.js`](../src/VietNamTrip.Core/schedule.js), `hotelTransferBetween`)
+
+**Vấn đề.** Trước đây chỉ chặng *khác tỉnh* mới tốn giờ. Đổi khách sạn trong cùng tỉnh tốn 0 phút và 0 đồng: tối ngủ Châu Đốc, 8 giờ sáng đã ở Phú Quốc.
+
+**Cách giải.** Sáng hôm đổi chỗ, đồng hồ chạy từ khách sạn cũ: đi sang khách sạn mới rồi mới bắt đầu chơi. Giờ và tiền tra trong đồ thị đường đi, $O(1)$. Giống chặng khác tỉnh, chặng này đẩy giờ xuất phát muộn đi chứ không trừ vào 432 phút.
+
+Hai chỗ khác phải biết theo:
+
+- **Chọn khách sạn khi ví cạn** ([`lodgingChoice.js`](../src/VietNamTrip.Core/lodgingChoice.js)): phòng rẻ hơn 100k mà tiền xe chở đồ 400k thì ở lại.
+- **Không dọn vào ngày cuối** ([`group.js`](../src/VietNamTrip.Core/group.js), `avoidMovingOnLastDay`): đêm cuối không ngủ lại, nên dọn hôm đó là đi mấy tiếng mà không được ngủ đêm nào. Nếu đi ngược thứ tự ngày mà tránh được thì đi ngược; quãng đường giữa các cụm vẫn vậy. An Giang 4 ngày nhờ thế mà đi Phú Quốc trước và có một đêm ở đó.
+
+
+### 8.3. Số đo trước và sau
+
+304 chuyến của `npm run health`, data 34 tỉnh (566169b).
+
+| | Trước | Sau |
+|---|---|---|
+| Lịch lành theo máy chấm | 248 | 245 |
+| trong đó có đổi khách sạn mà tốn 0 phút, 0 đồng | 135 | 0 |
+| trong đó tính đủ tiền dọn thì vượt ví | 70 | 0 |
+| Chuyến có đi chơi tối | 0 | 85 |
+| Số điểm ban ngày mỗi lịch | 8,8 | 8,2 |
+| Điểm đã chọn rồi bị Validate bỏ | 14,7% | 21,1% |
+| trong đó vì quá tiền | 4,5% | 9,9% |
+
+Hai dòng cuối vượt mục tiêu (15% và 5%). Select chưa biết trước chuyến nào sẽ phải đổi khách sạn, nên chọn dư rồi Validate mới cắt. Đã thử dự trù trước tiền dọn trong `budgetPlan`, nhưng chỉ còn 241 lịch lành nên không dùng.

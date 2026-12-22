@@ -65,7 +65,9 @@ export function recordRun(h, testCase, result, ms, status = 200) {
     h.selected += result.selected.length;
     h.pruned += cuts.length;
 
-    const empty = result.days.some((d) => d.length === 0);
+    // Ngày chỉ có buổi tối vẫn là ngày trống: cả ban ngày khách không biết làm gì.
+    const empty = result.days.some((d) => d.length === 0)
+        || (result.plan.activities ?? []).some((d) => d.stops.every((s) => s.evening));
     const noBed = result.plan.lodging.slice(0, Math.max(0, testCase.days - 1)).some((l) => !l.lodging);
     const present = new Set(result.days.flat().map((p) => p.province_id));
     const dropped = testCase.provinceIds.filter((id) => !present.has(id));

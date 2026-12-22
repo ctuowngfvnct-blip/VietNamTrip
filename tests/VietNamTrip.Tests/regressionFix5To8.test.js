@@ -112,7 +112,8 @@ describe("Regression Fix #6 — Phân cụm Group cân bằng & đa dạng loạ
             headcount: 2, interests: ["nature", "culture"], pace: "balanced"
         });
         expect(res.ok).toBe(true);
-        const counts = res.days.map((d) => d.length);
+        // Đo bản nháp, tức là đúng thứ Group chia ra; buổi tối là suất riêng nên không nằm trong `stops`.
+        const counts = res.trace.draft.days.map((d) => d.stops.length);
         expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(2);
         expect(primaryThemeOf({ tags: ["pagoda", "culture"] })).toBe("spiritual");
         expect(primaryThemeOf({ tags: ["museum", "history"] })).toBe("museum");
@@ -147,7 +148,8 @@ describe("Regression Fix #7 — Dữ liệu UI budgetAdvice, relaxations & biể
 
         const relaxedRes = planWithRelaxation((p) => facade.plan(p), {
             // Đổi từ Lâm Đồng 2.500.000đ: bộ đó giờ lập được ngay lần đầu, không còn gì để nới.
-            days: 2, startDate: "2026-12-10", budgetVnd: 4500000,
+            // Đổi từ 4.500.000đ: lịch cũ vừa ví chỉ vì chuyến dọn sang khách sạn thứ hai được tính 0 đồng.
+            days: 2, startDate: "2026-12-10", budgetVnd: 5000000,
             provinceIds: ["ho_chi_minh_city"], groupTypes: ["friends"], headcount: 4,
             interests: ["nature", "culture", "food"], pace: "packed"
         }, { pois });

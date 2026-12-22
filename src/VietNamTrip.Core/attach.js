@@ -14,7 +14,8 @@ function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options, 
     for (let i = 0; i < scheduledDays.length; i++) {
         const stops = scheduledDays[i];
         const lodging = orderedDays[i]?.lodging ?? null;
-        const transfer = scheduleMeta?.days?.[i]?.interProvinceTransfer ?? (
+        const meta = scheduleMeta?.days?.[i];
+        const transfer = meta?.interProvinceTransfer ?? meta?.hotelTransfer ?? (
             i > 0
                 ? estimateInterProvinceTransfer(
                     resolveDayAnchor(orderedDays[i - 1], scheduledDays[i - 1], true),
@@ -25,12 +26,18 @@ function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options, 
         const localSegments = [];
         let prev = lodging;
         for (const s of stops) {
+            // Buổi tối là một vòng riêng: ban ngày về khách sạn đã, rồi mới đi tiếp từ đó.
+            if (s.evening && lodging && prev !== lodging) {
+                localSegments.push({ from: prev.id, to: lodging.id, ...getTravelInfo(prev, lodging, edgeIndex, options) });
+                prev = lodging;
+            }
             if (prev) localSegments.push({ from: prev.id, to: s.poi.id, ...getTravelInfo(prev, s.poi, edgeIndex, options) });
             prev = s.poi;
         }
         if (lodging && stops.length > 0) {
             localSegments.push({ from: prev.id, to: lodging.id, ...getTravelInfo(prev, lodging, edgeIndex, options) });
         }
+        const transferKey = transfer?.isHotelTransfer ? "hotelTransfer" : "interProvinceTransfer";
         const segments = transfer ? [{ ...transfer }, ...localSegments] : localSegments;
         const localTravelMinutes = orderedDays[i]?.travelMinutes ?? localSegments.reduce((a, b) => a + b.minutes, 0);
         route.push({
@@ -38,7 +45,7 @@ function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options, 
             lodgingId: lodging?.id ?? null,
             stopIds: stops.map((s) => s.poi.id),
             travelMinutes: localTravelMinutes,
-            ...(transfer && { interProvinceTransfer: transfer, transferMinutes: transfer.minutes })
+            ...(transfer && { [transferKey]: transfer, transferMinutes: transfer.minutes })
         });
         transport.push({
             day: i + 1,
@@ -46,7 +53,7 @@ function buildRouteAndTransport(orderedDays, scheduledDays, edgeIndex, options, 
             totalMinutes: segments.reduce((a, b) => a + b.minutes, 0),
             totalKm: Number(segments.reduce((a, b) => a + b.km, 0).toFixed(2)),
             totalCostVnd: segments.reduce((a, b) => a + b.costVnd, 0),
-            ...(transfer && { interProvinceTransfer: transfer })
+            ...(transfer && { [transferKey]: transfer })
         });
     }
     return { route, transport };
@@ -68,6 +75,7 @@ function buildActivitiesSection(scheduledDays, scoreDetails, profile = null) {
                 priceVnd: s.poi.price_vnd ?? 0,
                 tags: s.poi.tags ?? [],
                 closedViolation: s.closedViolation,
+                ...(s.evening && { evening: true }),
                 explainReason: reason
             };
         })

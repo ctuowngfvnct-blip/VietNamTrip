@@ -68,12 +68,13 @@ export function affordableLodgings(lodgings, capVnd) {
 
 /**
  * Khi ví đã cạn: khách sạn rẻ nhất chưa chắc là rẻ nhất, vì ở xa thì tiền xe ăn hết phần tiết kiệm được.
- * So thẳng bằng tiền: phòng x rooms + tiền xe từ khách sạn tới từng điểm x vehicles. Khách sạn cũ đắt hơn
- * không quá 10% thì ở lại: không ai muốn dọn đồ mỗi sáng để tiết kiệm vài chục nghìn. O(L * c + L log L).
+ * So thẳng bằng tiền: phòng x rooms + tiền xe từ khách sạn tới từng điểm x vehicles, và nếu đổi chỗ trong cùng tỉnh
+ * thì cộng cả chuyến chở đồ từ khách sạn cũ sang. Khách sạn cũ đắt hơn không quá 10% thì ở lại: không ai muốn dọn đồ mỗi sáng để tiết kiệm vài chục nghìn. O(L * c + L log L).
  */
 function cheapestDay(dayStops, prevLodging, lodgings, profile, edgeIndex, options) {
     const { rooms, vehicles } = computeHeadcountFactors(profile);
-    const costOf = (l) => (l.price_vnd ?? 0) * rooms
+    const moveCost = (l) => (prevLodging?.province_id === l.province_id ? getTravelInfo(prevLodging, l, edgeIndex, options).costVnd : 0);
+    const costOf = (l) => (l.price_vnd ?? 0) * rooms + moveCost(l) * vehicles
         + dayStops.reduce((sum, s) => sum + getTravelInfo(l, s, edgeIndex, options).costVnd, 0) * vehicles;
     const ranked = lodgings
         .map((lodging) => ({ lodging, cost: costOf(lodging) }))

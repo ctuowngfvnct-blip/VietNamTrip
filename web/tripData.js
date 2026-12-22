@@ -30,7 +30,7 @@ export function buildTrip(result, provinceNames = new Map()) {
       date: `${WEEKDAY[date.getUTCDay()]} ${date.getUTCDate()}/${month}`,
       provinces: provinceIds.map(province),
       stops: act.stops.map((s) => ({
-        id: s.poiId, name: s.name, start: minutesOf(s.arrive), end: minutesOf(s.depart), arrive: s.arrive, depart: s.depart,
+        id: s.poiId, name: s.name, start: minutesOf(s.arrive), end: minutesOf(s.depart), arrive: s.arrive, depart: s.depart, evening: Boolean(s.evening),
         price: s.priceVnd, reason: s.explainReason, wait: s.waitMinutes,
         rainPlan: plan.backup.items?.find((b) => b.day === act.day && b.outdoorPoiId === s.poiId)?.alternatives.find((a) => !inTrip.has(a.id)) ?? null,
       })),
@@ -39,7 +39,7 @@ export function buildTrip(result, provinceNames = new Map()) {
       })),
       moves: (plan.transport[i]?.segments ?? []).map((s) => ({
         from: s.isInterProvince ? province(s.fromProvinceId) : place(s.from), to: s.isInterProvince ? province(s.toProvinceId) : place(s.to),
-        minutes: s.minutes, km: s.km, cost: s.costVnd, far: Boolean(s.isInterProvince), fly: s.mode === "flight",
+        minutes: s.minutes, km: s.km, cost: s.costVnd, far: Boolean(s.isInterProvince || s.isHotelTransfer), fly: s.mode === "flight",
         start: s.departMinutes, end: s.arriveMinutes, window: s.depart ? `${s.depart}-${s.arrive}` : "",
       })),
       minutes: plan.transport[i]?.totalMinutes ?? 0,

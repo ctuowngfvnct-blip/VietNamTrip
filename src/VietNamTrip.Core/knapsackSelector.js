@@ -16,11 +16,14 @@
 //     restaurants, lodging, hospitals, etc. are handled later by Attach.
 //   - POIs with score <= 0 are dropped before knapsack.
 //   - Pinned POIs (mustVisit, wishlist) are reserved first if they fit in both dimensions.
+//   - Chỗ chơi tối (evening.js) được chọn riêng trước, mỗi đêm một chỗ, và không vào knapsack ban ngày.
 //   - Near-similar POIs of the same type are capped at `days` (1/day) unless pinned.
 //   - Ties are broken by: higher score -> higher rating/popularity -> lower price -> id.
 
-import { computeHeadcountFactors } from "./budgetRules.js";
+import { computeHeadcountFactors, isLodgingChargedDay } from "./budgetRules.js";
+import { EVENING_MAX_LEG_MINUTES, isNightOnly, isNightPlace, planEvening } from "./evening.js";
 import { solveKnapsack2D } from "./knapsackDp.js";
+import { tripWeekdayKeys } from "./openingHours.js";
 import { PACE_HOURS_PER_DAY, dayCapacity, effectiveActiveMinutes } from "./paceConfig.js";
 import { buildTripFrame } from "./tripFrame.js";
 
@@ -227,6 +230,45 @@ function filterSimilarCandidates(candidates, pinnedSelected, maxSimilar, thresho
 }
 
 /**
+ * Chọn chỗ chơi tối cho từng tỉnh. Mỗi đêm một suất và chỗ nào cũng chiếm đúng một suất, tức là knapsack mà mọi vật
+ * nặng bằng nhau: lấy Score cao xuống thấp là đã tối ưu, không cần quy hoạch động.
+ *
+ * - Tiền: buổi tối là một điểm trong kMax + 1 điểm của ngày, nên được tối đa 1/(kMax + 1) phong bì. Phần không dùng trả lại ban ngày.
+ * - Chỗ mở cả ngày chỉ được kéo sang tối khi tỉnh đó vẫn còn ít nhất một điểm ban ngày cho mỗi ngày.
+ * O(n * d), n là số ứng viên (đã xếp sẵn theo Score), d là số ngày.
+ */
+function pickEvenings(items, frame, profile, capacity, factors, envelopeVnd) {
+    const picked = [];
+    if (!frame?.provinceDays || !profile.startDate) return picked;
+    const weekdays = tripWeekdayKeys(profile.startDate, profile.days);
+    let walletVnd = Math.max(0, envelopeVnd) / (capacity.kMax + 1);
+    let firstDay = 0;
+    for (const { provinceId, days } of frame.provinceDays) {
+        const nights = weekdays.slice(firstDay, firstDay + days)
+            .filter((_, i) => isLodgingChargedDay(firstDay + i, profile.days, profile));
+        firstDay += days;
+        const own = items.filter((it) => it.poi.province_id === provinceId);
+        let daytimeLeft = own.filter((it) => !isNightOnly(it.poi)).length;
+        let slots = nights.length;
+        const candidates = own.filter((it) => isNightPlace(it.poi));
+        for (const it of [...candidates.filter((x) => x.pinned), ...candidates.filter((x) => !x.pinned)]) {
+            if (slots === 0) break;
+            const leg = frame.legs.get(it.poi.id) ?? { hotelMinutes: 0, legCostVnd: 0 };
+            const opensSomeNight = leg.hotelMinutes <= EVENING_MAX_LEG_MINUTES && nights.some((weekday) =>
+                planEvening(it.poi, weekday, { legMinutes: leg.hotelMinutes, pace: profile.pace }).fits);
+            const allDay = !isNightOnly(it.poi);
+            const costVnd = (it.poi.price_vnd ?? 0) * factors.headcount + 2 * leg.legCostVnd * factors.vehicles;
+            if (!opensSomeNight || (allDay && daytimeLeft <= days) || (!it.pinned && costVnd > walletVnd)) continue;
+            picked.push({ ...it, moneyWeight: costVnd });
+            walletVnd -= costVnd;
+            slots--;
+            if (allDay) daytimeLeft--;
+        }
+    }
+    return picked;
+}
+
+/**
  * Select optimal subset of POIs within the trip's time and money capacity.
  *
  * O(n^2 + tổng theo tỉnh n_p * T_p * M) thời gian, O(max n_p * T_p * M) byte bộ nhớ.
@@ -236,7 +278,7 @@ function filterSimilarCandidates(candidates, pinnedSelected, maxSimilar, thresho
  * @param {object} profile
  * @param {object} [options]
  * @param {object} [options.frame] - kết quả buildTripFrame; không có thì coi cả chuyến là một tỉnh và không xét tiền
- * @returns {{ selected: object[], meta: object }}
+ * @returns {{ selected: object[], eveningIds: string[], meta: object }}
  */
 export function selectPois(validPois, scores, profile, options = {}) {
     if (!Array.isArray(validPois)) throw new TypeError("selectPois: validPois must be an array");
@@ -253,12 +295,23 @@ export function selectPois(validPois, scores, profile, options = {}) {
 
     const { candidates, droppedByType, droppedByScore, droppedInvalidWeight, droppedByReach } =
         partitionCandidates(validPois, scores, selectableTypes, pinnedIds, frame?.unreachable ?? new Set());
-    const items = candidates.map((it) => weigh(it, capacity, activeMinutes, factors, frame?.legs));
+    const envelopeVnd = frame ? frame.budgetPlan.activityEnvelopeVnd : Infinity;
+    const weighed = candidates.map((it) => weigh(it, capacity, activeMinutes, factors, frame?.legs));
+    const evenings = pickEvenings(weighed, frame, profile, capacity, factors, envelopeVnd);
+    const eveningIds = new Set(evenings.map((it) => it.poi.id));
+    const eveningVnd = evenings.reduce((sum, it) => sum + it.moneyWeight, 0);
+    // Đã biết khung chuyến đi thì chỗ chỉ mở tối mà không được suất tối nào sẽ bị loại hẳn: ban ngày nó đóng cửa.
+    const leftOver = weighed.filter((it) => !eveningIds.has(it.poi.id));
+    const noEvening = frame ? leftOver.filter((it) => isNightOnly(it.poi)) : [];
+    const items = leftOver.filter((it) => !noEvening.includes(it));
 
     const segments = frame?.provinceDays ?? [{ provinceId: ANY_PROVINCE, days: profile.days }];
     const timeLeftOf = new Map(segments.map((s) => [s.provinceId, s.days * capacity.dayMinutes]));
-    const envelopeVnd = frame ? frame.budgetPlan.activityEnvelopeVnd : Infinity;
-    const { pinnedSelected, pinnedDropped, warnings, moneyLeft } = reservePinnedPois(items, timeLeftOf, envelopeVnd);
+    const { pinnedSelected, pinnedDropped, warnings, moneyLeft } = reservePinnedPois(items, timeLeftOf, envelopeVnd - eveningVnd);
+    for (const it of noEvening.filter((x) => x.pinned)) {
+        pinnedDropped.push(it.poi.id);
+        warnings.push({ code: "PINNED_NO_EVENING", poiId: it.poi.id });
+    }
     const { dpItems, droppedBySimilarity } =
         filterSimilarCandidates(items, pinnedSelected, profile.days, similarityThreshold);
 
@@ -278,6 +331,7 @@ export function selectPois(validPois, scores, profile, options = {}) {
         selected.push(...chosen);
         byProvince.push({ provinceId, days, candidates: own.length, chosen: chosen.length, ...cells });
     }
+    selected.push(...evenings.map((it) => it.poi));
     selected.sort((a, b) => comparePois(a, b, scores));
 
     const picked = new Set(selected.map((p) => p.id));
@@ -290,11 +344,13 @@ export function selectPois(validPois, scores, profile, options = {}) {
 
     return {
         selected,
+        eveningIds: [...eveningIds],
         meta: {
             capacityMinutes, usedMinutes: sum("weight"), usedWeightMinutes: Math.round(sum("timeWeight")),
             maxPois: profile.days * capacity.kMax,
-            activityEnvelopeVnd: Number.isFinite(envelopeVnd) ? envelopeVnd : null, usedVnd: sum("moneyWeight"),
-            totalScore: sum("score"), byProvince,
+            activityEnvelopeVnd: Number.isFinite(envelopeVnd) ? envelopeVnd : null, usedVnd: sum("moneyWeight") + eveningVnd,
+            totalScore: sum("score") + evenings.reduce((total, it) => total + it.score, 0), byProvince,
+            eveningIds: [...eveningIds], droppedByEvening: noEvening.map((it) => it.poi.id),
             droppedByKnapsack: dpItems.filter((it) => !picked.has(it.poi.id)).map((it) => it.poi.id),
             droppedByType, droppedByScore, droppedInvalidWeight, droppedByReach, droppedBySimilarity, pinnedDropped, warnings
         }
@@ -330,7 +386,7 @@ function infeasibleFrame(frame, profile) {
 
 // Pipeline step wrapper (docs/spec.md, section 9).
 // Reads ctx.validPois, ctx.scores, ctx.profile, ctx.tripFrame; writes ctx.selected, ctx.selectionMeta,
-// ctx.provinceDays (Group dùng) và ctx.budgetPlan (Order, Attach dùng).
+// ctx.eveningIds (điểm nào dành cho buổi tối), ctx.provinceDays (Group dùng) và ctx.budgetPlan (Order, Attach dùng).
 export class KnapsackSelector {
     constructor(options = {}) {
         this.options = options;
@@ -347,9 +403,9 @@ export class KnapsackSelector {
                 validation: { ok: false, violations: [problem.violation] }
             };
         }
-        const { selected, meta } = selectPois(ctx.validPois, ctx.scores, ctx.profile, { ...this.options, frame });
+        const { selected, eveningIds, meta } = selectPois(ctx.validPois, ctx.scores, ctx.profile, { ...this.options, frame });
         return {
-            ...ctx, tripFrame: frame, selected, selectionMeta: meta,
+            ...ctx, tripFrame: frame, selected, eveningIds, selectionMeta: meta,
             provinceDays: frame.provinceDays, budgetPlan: frame.budgetPlan
         };
     }

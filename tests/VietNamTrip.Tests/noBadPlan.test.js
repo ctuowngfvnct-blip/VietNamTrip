@@ -19,7 +19,8 @@ const planFn = (p) => facade.plan(p);
 
 // Hà Nội 3 ngày với 1.000.000đ: thấp hơn cận dưới ngân sách nên chắc chắn vô nghiệm.
 const HA_NOI_CHEAP = buildDefaultProfile(questionnaire, { provinceIds: ["ha_noi"], days: 3, budgetVnd: 1000000 });
-// TP.HCM 2 ngày nhịp packed 4.500.000đ cho 4 người: vượt ví, hạ xuống balanced thì qua.
+// TP.HCM 2 ngày nhịp packed 5.000.000đ cho 4 người: vượt ví, hạ xuống balanced thì qua.
+// Đổi từ 4.500.000đ: lịch cũ vừa ví chỉ vì chuyến dọn sang khách sạn thứ hai được tính 0 đồng.
 // (Trước dùng Lâm Đồng 2.500.000đ; từ khi Select biết tính tiền, bộ đó lập được ngay lần đầu.)
 const CAN_NOI_LONG = buildDefaultProfile(questionnaire, {
     provinceIds: ["ho_chi_minh_city"],
@@ -28,7 +29,7 @@ const CAN_NOI_LONG = buildDefaultProfile(questionnaire, {
     groupTypes: ["friends"],
     headcount: 4,
     pace: "packed",
-    budgetVnd: 4500000,
+    budgetVnd: 5000000,
     interests: ["nature", "culture", "food"]
 });
 

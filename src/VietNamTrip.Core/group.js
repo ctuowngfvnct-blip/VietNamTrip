@@ -9,9 +9,12 @@ import {
     mixedProvincePenalty,
     rebalanceClusterList
 } from "./groupBalance.js";
+import { isLodgingChargedDay } from "./budgetRules.js";
+import { planEvening, splitEvening } from "./evening.js";
 import { chooseLodgingForStops, estimateTourMinutes } from "./lodgingChoice.js";
+import { tripWeekdayKeys } from "./openingHours.js";
 import { effectiveActiveMinutes, getPaceRule } from "./paceConfig.js";
-import { buildEdgeIndex, haversineKm } from "./travelGraph.js";
+import { buildEdgeIndex, getTravelInfo, haversineKm } from "./travelGraph.js";
 
 const MAX_KMEANS_ITERATIONS = 20;
 
@@ -118,13 +121,55 @@ function estimateClusterTravel(cluster, edgeIndex, options) {
 }
 
 // Bản dự kiến cuối cùng đi lần lượt từng ngày, có tính chuyện giữ khách sạn hôm trước như Order.
-function estimateTripTravel(days, edgeIndex, options) {
+function estimateTrip(days, edgeIndex, options) {
     let prev = null;
     return days.map((stops) => {
         const lodging = chooseLodgingForStops(stops, prev, options.lodgings ?? [], options.profile, edgeIndex, options);
         prev = lodging ?? prev;
-        return estimateTourMinutes(stops, lodging, edgeIndex, options);
+        return { lodging, minutes: estimateTourMinutes(stops, lodging, edgeIndex, options) };
     });
+}
+
+/**
+ * Đêm cuối không ngủ lại, nên dọn sang khách sạn khác vào đúng ngày cuối là phí: đi mấy tiếng, chơi một buổi, không ngủ
+ * đêm nào. Nếu đi ngược thứ tự ngày của tỉnh cuối mà tránh được chuyện đó thì đi ngược. Quãng đường giữa các cụm không đổi.
+ * O(d) lần chọn khách sạn, d là số ngày ở tỉnh cuối.
+ */
+function avoidMovingOnLastDay(days, lastDays, edgeIndex, options) {
+    const { profile } = options;
+    if (lastDays < 3 || isLodgingChargedDay(days.length - 1, days.length, profile)) return days;
+    const movesLast = (list) => {
+        const [before, last] = estimateTrip(list, edgeIndex, options).slice(-2);
+        return before.lodging && last.lodging && before.lodging.id !== last.lodging.id;
+    };
+    const reversed = [...days.slice(0, -lastDays), ...days.slice(-lastDays).reverse()];
+    return movesLast(days) && days.at(-lastDays).length > 0 && !movesLast(reversed) ? reversed : days;
+}
+
+/**
+ * Đặt từng chỗ chơi tối vào một đêm còn trống trong tỉnh của nó. Ưu tiên đêm chỗ đó mở cửa, rồi tới đêm ngủ gần nó nhất,
+ * rồi tới đêm sớm hơn. Không đêm nào hợp thì vẫn đặt, để Validate bỏ và ghi lại lý do. O(e * d), e là số chỗ chơi tối.
+ */
+function placeEvenings(days, evenings, trip, edgeIndex, options) {
+    const { profile } = options;
+    const provinceOfDay = options.provinceDays?.flatMap((s) => Array(s.days).fill(s.provinceId));
+    const weekdays = tripWeekdayKeys(profile.startDate, profile.days);
+    const taken = new Set();
+    const result = days.map((d) => [...d]);
+    for (const poi of evenings) {
+        const nights = days.map((_, day) => day)
+            .filter((day) => !taken.has(day) && isLodgingChargedDay(day, profile.days, profile))
+            .filter((day) => !provinceOfDay || provinceOfDay[day] === poi.province_id)
+            .map((day) => {
+                const legMinutes = getTravelInfo(trip[day].lodging, poi, edgeIndex, options).minutes;
+                return { day, legMinutes, fits: planEvening(poi, weekdays[day], { legMinutes, pace: profile.pace }).fits };
+            })
+            .sort((a, b) => b.fits - a.fits || a.legMinutes - b.legMinutes || a.day - b.day);
+        if (nights.length === 0) continue;
+        taken.add(nights[0].day);
+        result[nights[0].day].push(poi);
+    }
+    return result;
 }
 
 function clusterHardPenalty(cluster, paceRule, edgeIndex, options) {
@@ -196,10 +241,11 @@ function clusterSubset(pois, dayCount, paceRule, edgeIndex, options) {
  * @param {Object[]} [edges]
  * @param {Object} [groupOptions]
  * @param {Array<{provinceId: string, days: number}>} [groupOptions.provinceDays] - số ngày mỗi tỉnh đã chốt trước Select
+ * @param {string[]} [groupOptions.eveningIds] - các điểm dành cho buổi tối, không tham gia k-means
  * @param {Object[]} [groupOptions.lodgings] - khách sạn hợp lệ, để ước lượng cả lượt đi và về
  */
-export function groupPois(selected, profile, edges = [], groupOptions = {}) {
-    if (!Array.isArray(selected)) throw new TypeError("groupPois: selected must be an array");
+export function groupPois(allSelected, profile, edges = [], groupOptions = {}) {
+    if (!Array.isArray(allSelected)) throw new TypeError("groupPois: selected must be an array");
     if (!profile || !Number.isInteger(profile.days) || profile.days < 1) {
         throw new RangeError(`days must be a positive integer: ${profile?.days}`);
     }
@@ -207,23 +253,27 @@ export function groupPois(selected, profile, edges = [], groupOptions = {}) {
     const edgeIndex = buildEdgeIndex(edges);
     const options = { ...groupOptions, profile, travelMemo: new Map() };
     const warnings = [];
+    const { daytime: selected, evening } = splitEvening(allSelected, options.eveningIds);
     if (selected.length === 0) {
         return { days: Array.from({ length: profile.days }, () => []), meta: { clusterTravelMinutes: [], warnings } };
     }
     const provinceGroups = options.provinceDays
         ? options.provinceDays.map((s) => ({ ...s, pois: selected.filter((p) => p.province_id === s.provinceId) }))
         : allocateProvinceDays(selected, profile.days);
-    const days = provinceGroups
+    const clustered = provinceGroups
         ? provinceGroups.flatMap((g) => clusterSubset(g.pois, g.days, paceRule, edgeIndex, options))
         : clusterSubset(selected, profile.days, paceRule, edgeIndex, options);
+    const days = avoidMovingOnLastDay(clustered, provinceGroups ? provinceGroups.at(-1).days : profile.days, edgeIndex, options);
     if (selected.length < profile.days) warnings.push({ code: "FEWER_POIS_THAN_DAYS", selectedCount: selected.length, days: profile.days });
-    const clusterTravelMinutes = estimateTripTravel(days, edgeIndex, options);
+    const trip = estimateTrip(days, edgeIndex, options);
+    const clusterTravelMinutes = trip.map((d) => d.minutes);
     clusterTravelMinutes.forEach((minutes, i) => {
         if (minutes > paceRule.maxTravelMinutes) {
             warnings.push({ code: "DAY_TRAVEL_EXCEEDED", day: i + 1, travelMinutes: minutes, limitMinutes: paceRule.maxTravelMinutes });
         }
     });
-    return { days, meta: { clusterTravelMinutes, warnings } };
+    const withEvenings = evening.length > 0 ? placeEvenings(days, evening, trip, edgeIndex, options) : days;
+    return { days: withEvenings, meta: { clusterTravelMinutes, warnings } };
 }
 
 /** Pipeline step wrapper for Group (docs/spec.md, section 9). */
@@ -237,6 +287,7 @@ export class GroupStep {
         const { days, meta } = groupPois(ctx.selected, ctx.profile, ctx.edges ?? this.options.edges ?? [], {
             ...this.options,
             provinceDays: ctx.provinceDays ?? null,
+            eveningIds: ctx.eveningIds ?? null,
             budgetPlan: ctx.budgetPlan ?? null,
             lodgings: this.options.lodgings ?? pool.filter((p) => p?.type === "lodging")
         });

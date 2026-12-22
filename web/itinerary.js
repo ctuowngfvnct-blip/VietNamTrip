@@ -52,9 +52,11 @@ function routeGroups(res, nameOf, provName) {
     const lines = [];
     const tr = d.interProvinceTransfer;
     if (tr) lines.push(`Chuyển tỉnh: ${provName(tr.fromProvinceId)} → ${provName(tr.toProvinceId)} bằng ${MODE_LABEL[tr.mode] ?? tr.mode} (${tr.minutes} phút)`);
+    const move = d.hotelTransfer;
+    if (move) lines.push(`Chuyển chỗ ở: ${nameOf(move.from)} → ${nameOf(move.to)} (${move.minutes} phút)`);
     lines.push(`Nơi nghỉ: ${d.lodgingId ? nameOf(d.lodgingId) : "Không nghỉ qua đêm"}`);
     lines.push(`Thứ tự: ${d.stopIds.map(nameOf).join(" → ") || "Không có điểm"}`);
-    lines.push(`Di chuyển trong ngày: ${d.travelMinutes} phút`);
+    lines.push(`Di chuyển ban ngày: ${d.travelMinutes} phút`);
     return { heading: `Ngày ${d.day} · ${ALGORITHM_LABEL[algo] ?? algo ?? "không rõ thuật toán"}`, lines };
   });
 }
@@ -63,7 +65,7 @@ function activityGroups(plan) {
   return plan.activities.map((d) => ({
     heading: `Ngày ${d.day}`,
     lines: d.stops.map((s) =>
-      `${s.arrive}–${s.depart} ${s.name}` +
+      `${s.evening ? "Buổi tối, " : ""}${s.arrive}–${s.depart} ${s.name}` +
       (s.waitMinutes > 0 ? ` (chờ mở cửa ${s.waitMinutes} phút)` : "") +
       (s.closedViolation ? " ⚠ quá giờ đóng cửa" : "") +
       `. ${s.explainReason}`),

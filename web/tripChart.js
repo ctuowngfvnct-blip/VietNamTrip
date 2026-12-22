@@ -90,7 +90,7 @@ export function renderTripChart(container, data, on) {
   box.appendChild(chart);
   if (ui.view === "plan") {
     const key = el("p", null, "trip-key");
-    for (const [cls, text] of [["stop", "Tham quan"], ["meal", "Bữa ăn"], ["move", "Sang tỉnh khác"]]) key.appendChild(el("span", text, `is-${cls}`));
+    for (const [cls, text] of [["stop", "Tham quan"], ["meal", "Bữa ăn"], ["move", "Sang tỉnh khác hoặc đổi chỗ ở"]]) key.appendChild(el("span", text, `is-${cls}`));
     box.appendChild(key);
   }
   box.append(controls(profile, on), button(VIEWS[ui.view].link, () => on.onOpenDev(VIEWS[ui.view].dev)));
@@ -148,7 +148,7 @@ function planDetail(d, { keep, on, redraw }) {
   for (const it of items) {
     if (!it.stop) { box.appendChild(el("p", it.text)); continue; }
     const s = it.stop, open = ui.stop === s.id;
-    const head = button(`${s.arrive}-${s.depart}  ${keep.has(s.id) ? "★ " : ""}${s.name}`, () => { ui.stop = open ? null : s.id; redraw(); }, "trip-stop");
+    const head = button(`${s.arrive}-${s.depart}  ${keep.has(s.id) ? "★ " : ""}${s.evening ? "Buổi tối: " : ""}${s.name}`, () => { ui.stop = open ? null : s.id; redraw(); }, "trip-stop");
     head.setAttribute("aria-expanded", String(open));
     box.appendChild(head);
     if (!open) continue;
