@@ -146,20 +146,25 @@ function avoidMovingOnLastDay(days, lastDays, edgeIndex, options) {
     return movesLast(days) && days.at(-lastDays).length > 0 && !movesLast(reversed) ? reversed : days;
 }
 
+/** Điểm này có thuộc chặng ở này không: đúng vùng nếu Select đã chia vùng, không thì đúng tỉnh. */
+export function belongsTo(stay, poi) {
+    return stay.poiIds ? stay.poiIds.has(poi.id) : stay.provinceId === poi.province_id;
+}
+
 /**
  * Đặt từng chỗ chơi tối vào một đêm còn trống trong tỉnh của nó. Ưu tiên đêm chỗ đó mở cửa, rồi tới đêm ngủ gần nó nhất,
  * rồi tới đêm sớm hơn. Không đêm nào hợp thì vẫn đặt, để Validate bỏ và ghi lại lý do. O(e * d), e là số chỗ chơi tối.
  */
 function placeEvenings(days, evenings, trip, edgeIndex, options) {
     const { profile } = options;
-    const provinceOfDay = options.provinceDays?.flatMap((s) => Array(s.days).fill(s.provinceId));
+    const stayOfDay = options.provinceDays?.flatMap((s) => Array(s.days).fill(s));
     const weekdays = tripWeekdayKeys(profile.startDate, profile.days);
     const taken = new Set();
     const result = days.map((d) => [...d]);
     for (const poi of evenings) {
         const nights = days.map((_, day) => day)
             .filter((day) => !taken.has(day) && isLodgingChargedDay(day, profile.days, profile))
-            .filter((day) => !provinceOfDay || provinceOfDay[day] === poi.province_id)
+            .filter((day) => !stayOfDay || belongsTo(stayOfDay[day], poi))
             .map((day) => {
                 const legMinutes = getTravelInfo(trip[day].lodging, poi, edgeIndex, options).minutes;
                 return { day, legMinutes, fits: planEvening(poi, weekdays[day], { legMinutes, pace: profile.pace }).fits };
@@ -258,7 +263,7 @@ export function groupPois(allSelected, profile, edges = [], groupOptions = {}) {
         return { days: Array.from({ length: profile.days }, () => []), meta: { clusterTravelMinutes: [], warnings } };
     }
     const provinceGroups = options.provinceDays
-        ? options.provinceDays.map((s) => ({ ...s, pois: selected.filter((p) => p.province_id === s.provinceId) }))
+        ? options.provinceDays.map((s) => ({ ...s, pois: selected.filter((p) => belongsTo(s, p)) }))
         : allocateProvinceDays(selected, profile.days);
     const clustered = provinceGroups
         ? provinceGroups.flatMap((g) => clusterSubset(g.pois, g.days, paceRule, edgeIndex, options))

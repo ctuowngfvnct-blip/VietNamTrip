@@ -5,9 +5,11 @@
 // Trước đây Select chọn điểm trước rồi Group mới chia ngày theo số điểm đã chọn, nên tỉnh có Score thấp bị rớt im lặng.
 
 import { computeBudgetPlan } from "./budgetPlan.js";
+import { computeHeadcountFactors } from "./budgetRules.js";
 import { affordableLodgings } from "./lodgingChoice.js";
 import { allocateProvinceDays } from "./groupBalance.js";
 import { getPaceRule } from "./paceConfig.js";
+import { groupHotelsIntoZones, moveBetween } from "./stayZones.js";
 import { buildEdgeIndex, getTravelInfo } from "./travelGraph.js";
 
 const VISITABLE = new Set(["attraction", "experience"]);
@@ -65,7 +67,33 @@ export function buildTripFrame({ validPois, profile, edges = [], edgeIndex = bui
         if (!memo.has(key)) memo.set(key, measureLegs(pois.filter(isCandidate), lodgings, edgeIndex, options));
         return memo.get(key);
     };
+    const { rooms, vehicles } = computeHeadcountFactors(profile);
+    const priceOf = (l) => l.price_vnd ?? 0;
     const inReach = (leg, id) => 2 * leg.hotelMinutes <= maxTravel || pinned.has(id);
+    const medianLegCost = (legs) => median([...legs].filter(([id, leg]) => inReach(leg, id)).map(([, leg]) => leg.legCostVnd));
+
+    // Các vùng lưu trú của tỉnh (stayZones.js). Đã ghim khách sạn thì chỉ có một vùng là chính nó.
+    // Bảng chia tiền dự trù theo khách sạn đắt nhất còn vừa trần và chặng trung vị; vùng nào vượt mức đó thì ghi phần chênh.
+    const zonesOf = (provinceId, budgetPlan) => {
+        const pois = byProvince.get(provinceId) ?? [];
+        const all = pois.filter((p) => p.type === "lodging");
+        const capVnd = budgetPlan.minimizeCost ? Infinity : budgetPlan.lodgingCapPerNightVnd;
+        const reservedNight = Math.max(0, ...affordableLodgings(all, budgetPlan.lodgingCapPerNightVnd).map(priceOf));
+        const reservedLeg = medianLegCost(legsOf(provinceId, capVnd));
+        const starred = all.filter((l) => pinned.has(l.id)).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, 1);
+        const groups = starred.length > 0 ? [starred] : groupHotelsIntoZones(affordableLodgings(all, capVnd), edgeIndex, options);
+        return (groups.length > 0 ? groups : [[]]).map((hotels) => {
+            const legs = measureLegs(pois.filter(isCandidate), hotels, edgeIndex, options);
+            return {
+                id: hotels[0]?.id ?? provinceId,
+                hotels,
+                legs,
+                extraPerNightVnd: hotels.length === 0 ? 0 : rooms * Math.max(0, Math.min(...hotels.map(priceOf)) - reservedNight),
+                extraPerDayVnd: vehicles * Math.max(0, medianLegCost(legs) - reservedLeg),
+                moves: new Map(groups.filter((g) => g !== hotels).map((g) => [g[0].id, moveBetween(hotels, g, edgeIndex, options)]))
+            };
+        });
+    };
 
     const reachable = [...byProvince].flatMap(([provinceId, pois]) => {
         const legs = legsOf(provinceId, Infinity);
@@ -85,14 +113,13 @@ export function buildTripFrame({ validPois, profile, edges = [], edgeIndex = bui
     }
     const budgetPlan = computeBudgetPlan(profile, validPois, {
         provinceDays,
-        legCostOf: (provinceId, capVnd) => median(
-            [...legsOf(provinceId, capVnd)].filter(([id, leg]) => inReach(leg, id)).map(([, leg]) => leg.legCostVnd)
-        )
+        legCostOf: (provinceId, capVnd) => medianLegCost(legsOf(provinceId, capVnd))
     });
     const finalCap = budgetPlan.minimizeCost ? Infinity : budgetPlan.lodgingCapPerNightVnd;
     const legs = new Map([...byProvince.keys()].flatMap((id) => [...legsOf(id, finalCap)]));
     return {
         provinceDays,
+        zones: new Map([...byProvince.keys()].map((id) => [id, zonesOf(id, budgetPlan)])),
         emptyProvinces,
         provinceCount: wanted.length,
         legs,
