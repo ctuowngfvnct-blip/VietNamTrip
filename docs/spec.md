@@ -41,7 +41,7 @@ Mỗi bước là một `Step` nhận `PipelineContext`, đọc đầu vào củ
 | 5 | Order    | một ngày                              | thứ tự điểm                               | Bắt đầu và kết thúc tại lodging; `IRouteOptimizer` |
 | 6 | Schedule | thứ tự một ngày                       | giờ đến và giờ đi từng điểm               | Trong giờ mở cửa; đệm theo nhịp Q6                 |
 | 7 | Attach   | lịch đã có giờ                        | 11 thành phần lịch trình                  | Bữa ăn, lodging, y tế, dự phòng mưa                |
-| 8 | Validate | plan hoàn chỉnh                       | `{ ok, violations[] }`                    | Plan không `ok` thì không bao giờ trả về           |
+| 8 | Validate | plan hoàn chỉnh                       | `{ ok, violations[] }`                    | Tỉa tới khi hợp lệ, rồi thử thêm lại điểm đã tỉa; plan không `ok` thì không bao giờ trả về |
 
 Nếu bước nào thất bại, chuỗi dừng và trả lỗi kèm mã (ví dụ `NO_FEASIBLE_SET`). Không tự nới ràng buộc cứng.
 
@@ -114,6 +114,7 @@ Bài toán: chọn tập POI có tổng Score lớn nhất, không vượt số 
 - Sức chứa (capacity) = `days × số giờ hoạt động tối đa theo nhịp × 60` (đơn vị phút, mục 7).
 - Trọng lượng (weight) của mỗi POI = `visit_minutes.short` (phút).
 - Ngân sách không nằm trong knapsack. Tổng tiền được kiểm tra ở bước Validate (mục 8).
+- Sức chứa chưa trừ giờ đi đường, giờ ăn và trần số điểm mỗi ngày, nên Select chọn dư. Phần dư là điểm dự phòng cho Validate (mục 8); siết sức chứa ngay ở đây làm lịch cuối ít điểm hơn.
 - Không chọn hai POI gần giống nhau cùng loại trong một ngày, trừ khi người dùng yêu cầu.
 
 Quy hoạch động 0/1 knapsack với một chiều (thời gian):
@@ -161,6 +162,8 @@ Validate kiểm tra lại toàn bộ plan:
 - Không có điểm nào được lên lịch khi đã đóng cửa.
 - Tổng chi phí không vượt ngân sách. Nếu vượt, bỏ POI có Score thấp nhất trong các ngày rồi kiểm tra lại.
 - Mỗi ngày nằm trong giới hạn giờ và di chuyển.
+
+Khi plan đã hợp lệ, Validate thử thêm lại các điểm vừa bỏ: điểm Score cao trước, ngày ít điểm nhất trước, và chỉ nhận khi toàn bộ plan vẫn hợp lệ. Lý do: một điểm bị bỏ sớm có thể lại vừa sau khi điểm khác bị bỏ.
 
 Plan không đạt thì không được trả về người dùng (BR 8.3).
 

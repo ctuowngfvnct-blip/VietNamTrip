@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
-import { ALGORITHMS, buildFunnel, runMeasure } from "../../web/devAlgorithms.js";
+import { ALGORITHMS, buildPipeline, runMeasure } from "../../web/devAlgorithms.js";
 import { buildTrip, describeChange, editProfile } from "../../web/tripData.js";
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../../${f}`, import.meta.url), "utf8"));
@@ -51,10 +51,12 @@ describe("biểu đồ chuyến đi", () => {
 });
 
 describe("hậu trường", () => {
-  it("phễu chỉ giảm dần", () => {
-    const v = buildFunnel(ctx.result).map((r) => r.value);
+  it("đủ tám bước, số địa điểm chỉ giảm dần, lời kể khớp với kết quả của Validate", () => {
+    const rows = buildPipeline(ctx.result), v = rows.map((r) => r.value);
+    expect(rows).toHaveLength(8);
     expect(v).toEqual([...v].sort((a, b) => b - a));
-    expect(buildFunnel({ ok: false })).toEqual([]);
+    expect(rows[7].text).toContain(`bỏ hẳn ${ctx.result.validation.prunedPoiIds.length}`);
+    expect(buildPipeline({ ok: false })).toEqual([]);
   });
   it.each(ALGORITHMS.map((a) => [a.id, a]))("%s: file có thật, đủ phần giải thích, chạy được", (_, a) => {
     for (const f of a.file.split(", ")) expect(fs.existsSync(new URL(`../../src/VietNamTrip.Core/${f}`, import.meta.url)), f).toBe(true);
