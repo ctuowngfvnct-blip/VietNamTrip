@@ -131,7 +131,7 @@ describe("Regression Fix #6 — Phân cụm Group cân bằng & đa dạng loạ
     });
 });
 
-describe("Regression Fix #7 — Dữ liệu UI budgetAdvice, relaxations & đồng bộ planner.html (W7.1–W7.3)", () => {
+describe("Regression Fix #7 — Dữ liệu UI budgetAdvice, relaxations & biểu mẫu planner.js (W7.1–W7.3)", () => {
     it("W7.1 & W7.2 Format thông điệp nới lỏng và trả budgetAdvice / relaxations đúng hợp đồng UI", () => {
         expect(formatRelaxationItem({ rule: "pace", from: "packed", to: "balanced" })).toContain("packed → balanced");
         expect(formatRelaxationItem({ rule: "dietary", from: ["halal"], to: [] })).toContain("halal");
@@ -154,12 +154,12 @@ describe("Regression Fix #7 — Dữ liệu UI budgetAdvice, relaxations & đồ
         expect(relaxedRes.relaxations.some((r) => r.rule === "pace")).toBe(true);
     });
 
-    it("W7.3 web/planner.html và web/planner.js đồng bộ dùng plannerViews.js và hỗ trợ Q7 lodgingNightsMode", () => {
-        const html = fs.readFileSync("web/planner.html", "utf8");
+    it("W7.3 web/planner.js (biểu mẫu duy nhất) dùng plannerViews.js và hỗ trợ Q7 lodgingNightsMode", () => {
+        const form = fs.readFileSync("web/planner.js", "utf8");
         const questionsJs = fs.readFileSync("web/plannerQuestions.js", "utf8");
-        expect(html).toContain('import { renderScreen, renderFailureAdvice } from "./plannerViews.js"');
-        expect(html).toContain("lodgingNightsMode");
-        expect(html).not.toContain("Kết quả pipeline (Filter → Score → Select)");
+        expect(form).toMatch(/import \{[^}]*renderScreen, renderFailureAdvice[^}]*\} from "\.\/plannerViews\.js"/);
+        expect(form).toContain("lodgingNightsMode");
+        expect(form).not.toContain("Kết quả pipeline (Filter → Score → Select)");
         expect(questionsJs).toContain('profile_field: "lodgingNightsMode"');
         expect(questionsJs).toContain('type: "single_select"');
         expect(QUESTIONS.map((q) => q.step)).toEqual([1, 2, 3, 4, 5, 6, 7]);

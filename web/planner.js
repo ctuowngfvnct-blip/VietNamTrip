@@ -1,6 +1,9 @@
 import { getUnlockedProvinceIds, loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
 import { QUESTIONS } from "./plannerQuestions.js";
-import { el, renderScreen, renderFailureAdvice, attachMaxSelectGuard, buildExplorerTable } from "./plannerViews.js";
+import { renderTripChart, resetTripChart } from "./tripChart.js";
+import { buildTrip, describeChange, editProfile } from "./tripData.js";
+import { setDevData, toggleDevView } from "./devView.js";
+import { el, SCREENS, renderScreen, renderFailureAdvice, attachMaxSelectGuard, buildExplorerTable } from "./plannerViews.js";
 
 const root = document.getElementById("planner");
 root.classList.add("planner-ui");
@@ -8,10 +11,10 @@ root.classList.add("planner-ui");
 const topBar = el("div");
 topBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;";
 topBar.appendChild(el("strong", "Lập lịch trình"));
-const fullLink = el("a", "Biểu mẫu đầy đủ →");
-fullLink.href = "/planner.html";
-fullLink.style.cssText = "font-size:12.5px;color:#1565c0;text-decoration:none;";
-topBar.appendChild(fullLink);
+const devButton = el("button", "Hậu trường thuật toán", "link-button");
+devButton.type = "button";
+devButton.onclick = () => toggleDevView();
+topBar.appendChild(devButton);
 root.appendChild(topBar);
 
 const form = document.createElement("form");
@@ -78,7 +81,7 @@ function renderQuestion(q) {
     box.appendChild(makeInput("number", q.profile_field, { min: q.min, step: q.inputStep ?? 1000, value: q.default }));
   } else if (q.type === "province_select") {
     if (AVAILABLE_PROVINCES.length === 0) {
-      box.appendChild(el("p", "Chưa có tỉnh nào được mở khóa. Hãy giải ghép hình trên bản đồ trước.", "field-hint"));
+      box.appendChild(el("p", "Không tải được danh sách tỉnh. Hãy tải lại trang.", "field-hint"));
     } else {
       const list = el("div", null, "province-list");
       for (const p of AVAILABLE_PROVINCES) list.appendChild(makeCheckbox(q.profile_field, p.id, p.name));
@@ -98,13 +101,9 @@ try {
   const provincesResponse = await fetch("/api/provinces");
   ALL_PROVINCES = await provincesResponse.json();
   PROVINCE_NAMES = new Map(ALL_PROVINCES.map((p) => [p.id, p.name]));
-  const showAll = new URLSearchParams(location.search).has("all");
-  const unlockedIds = getUnlockedProvinceIds(ALL_PROVINCES, loadProgress(ALL_PROVINCES));
-  AVAILABLE_PROVINCES = showAll
-    ? ALL_PROVINCES
-    : ALL_PROVINCES.filter((p) => unlockedIds.includes(p.id));
+  AVAILABLE_PROVINCES = ALL_PROVINCES; // cho chọn đủ 34 tỉnh, không phụ thuộc tiến độ ghép hình
 } catch (err) {
-  console.error("Could not load unlocked provinces:", err);
+  console.error("Could not load provinces:", err);
   AVAILABLE_PROVINCES = ALL_PROVINCES;
 }
 
@@ -145,8 +144,9 @@ output.setAttribute("role", "status");
 output.setAttribute("aria-live", "polite");
 root.appendChild(output);
 
+const chartBox = el("div");
 const resultBox = el("div");
-root.appendChild(resultBox);
+root.append(chartBox, resultBox);
 
 const explorerBox = el("div");
 explorerBox.style.marginTop = "12px";
@@ -181,6 +181,66 @@ function setStatus(text, isError = false) {
   output.className = isError ? "planner-status is-error" : "planner-status";
 }
 
+async function requestPlan(profile) {
+  const res = await fetch("/api/plan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(profile),
+  });
+  const result = await res.json();
+  return { result, ok: res.ok && result.ok !== false };
+}
+
+let trip = null; // chuyến đang xem: { profile, result }
+let history = []; // các bản trước, để hoàn tác khi chỉnh trên biểu đồ
+
+function showTrip(note = "") {
+  const { profile, result } = trip;
+  window.lastResult = result;
+  setDevData(profile, result);
+  // Tính lại thì giữ nguyên tab đang mở
+  const openTab = resultBox.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+  const tab = Object.keys(SCREENS).find((k) => SCREENS[k].label === openTab) ?? "group";
+  renderTripChart(chartBox, { profile, result, provinceNames: PROVINCE_NAMES, note, canUndo: history.length > 0 }, {
+    onEdit: editTrip,
+    onUndo: () => { trip = history.pop(); syncForm(); showTrip("Đã quay lại bản trước."); },
+    onOpenDev: (id) => toggleDevView(true, id),
+  });
+  renderScreen(resultBox, result, tab, { provinceNames: PROVINCE_NAMES });
+  document.body.classList.add("has-trip");
+}
+
+// Số ngày, nhịp độ, ngân sách chỉnh trên biểu đồ thì biểu mẫu phía trên đổi theo
+function syncForm() {
+  for (const field of ["days", "budgetVnd", "pace"]) form.elements[field].value = trip.profile[field];
+}
+
+async function editTrip(action) {
+  chartBox.inert = true; // đang tính thì khoá nút, tránh bấm chồng
+  const before = trip;
+  const profile = editProfile(before.profile, action);
+  let note;
+  try {
+    const { result, ok } = await requestPlan(profile);
+    if (trip !== before) return; // người dùng đã tạo chuyến khác trong lúc chờ
+    if (ok) {
+      history.push(before);
+      trip = { profile, result };
+      syncForm();
+      note = describeChange(buildTrip(before.result), buildTrip(result));
+      if (action.type === "keep") note = `Đã ghim, những lần xếp sau sẽ ưu tiên giữ điểm này. ${note}`;
+    } else {
+      const min = result.budgetAdvice?.minBudgetVnd;
+      note = `Không xếp được: ${result.reason ?? result.error}.${min ? ` Ăn và ở đã cần ít nhất ${min.toLocaleString("vi-VN")} đ.` : ""} Lịch cũ vẫn giữ nguyên.`;
+    }
+  } catch {
+    note = "Không kết nối được máy chủ. Lịch cũ vẫn giữ nguyên.";
+  } finally {
+    chartBox.inert = false;
+  }
+  showTrip(note);
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const profile = collectProfile();
@@ -191,16 +251,15 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  chartBox.replaceChildren();
   setStatus("Đang lập lịch trình...");
   try {
-    const res = await fetch("/api/plan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(profile),
-    });
-    const result = await res.json();
-    window.lastResult = result;
-    if (!res.ok || result.ok === false) {
+    const { result, ok } = await requestPlan(profile);
+    trip = null;
+    history = [];
+    if (!ok) {
+      window.lastResult = result;
+      setDevData(profile, result);
       setStatus("");
       renderFailureAdvice(resultBox, result, {
         currentBudgetVnd: profile.budgetVnd,
@@ -218,7 +277,10 @@ form.addEventListener("submit", async (event) => {
     }
     const warnCount = result.warnings?.length ?? 0;
     setStatus(warnCount > 0 ? `Hoàn tất với ${warnCount} lưu ý.` : "Đã tạo lịch trình thành công.");
-    renderScreen(resultBox, result, "group", { provinceNames: PROVINCE_NAMES });
+    trip = { profile, result };
+    resetTripChart(profile);
+    showTrip();
+    chartBox.scrollIntoView({ behavior: "smooth", block: "start" });
     renderExplorer();
   } catch (err) {
     resultBox.replaceChildren();
