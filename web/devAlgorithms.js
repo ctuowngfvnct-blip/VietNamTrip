@@ -83,7 +83,7 @@ export const ALGORITHMS = [
   {
     id: "knapsack", part: "Tám bước lập lịch", name: "3. Select: knapsack 0/1", file: "knapsackDp.js",
     problem: "Vali chỉ chứa được một số phút. Nhét những điểm nào để tổng điểm Score lớn nhất?",
-    how: "Với mỗi điểm và mỗi sức chứa, so hai khả năng lấy hoặc bỏ rồi ghi lại cái tốt hơn. Bài lớn được ghép từ các bài nhỏ đã giải.",
+    how: "Với mỗi điểm và mỗi sức chứa, so hai khả năng lấy hoặc bỏ rồi ghi lại cái tốt hơn. Vali chỉ tính phút tham quan, chưa tính đi đường và ăn uống, nên bước này thường chọn dư. Phần dư thành đồ dự phòng cho Validate.",
     structure: "Mảng dp một chiều theo phút, và bảng đánh dấu lấy hay bỏ để lần ngược ra danh sách đã chọn.",
     time: "O(n · W), W là số phút", space: "O(n · W) cho bảng đánh dấu",
     why: "Tham lam nhanh hơn nhưng có thể chọn hụt. Thử hết mọi cách thì tốn 2ⁿ.",
@@ -172,15 +172,16 @@ export const ALGORITHMS = [
     noMeasure: "Mỗi điểm chỉ sắp 4 phần tử nên thời gian không tăng theo dữ liệu, đo không nói lên gì.",
   },
   {
-    id: "validate", part: "Tám bước lập lịch", name: "8. Validate: kiểm tra rồi tỉa", file: "validate.js",
+    id: "validate", part: "Tám bước lập lịch", name: "8. Validate: kiểm tra, tỉa, thêm lại", file: "validate.js, restore.js",
     problem: "Bảo đảm lịch trả ra không phạm luật nào: giờ mở cửa, giờ đi đường, ngân sách.",
-    how: "Kiểm tra. Có lỗi thì bỏ điểm gây lỗi hoặc điểm Score thấp nhất, tính lại từ bước 5, lặp tới khi sạch.",
-    structure: "Set các điểm đã đánh sao, là những điểm không được tự ý bỏ.",
-    time: "Tốt nhất O(m); xấu nhất r lần chạy lại Order, Schedule, Attach", space: "O(m) cộng phần của Order",
-    why: "Tìm cách bỏ ít điểm nhất một cách chính xác phải thử rất nhiều tổ hợp. Tham lam đủ tốt và luôn dừng.",
+    how: "Lượt tỉa: có lỗi thì bỏ điểm gây lỗi hoặc điểm Score thấp nhất, tính lại từ bước 5, lặp tới khi sạch. Lượt thêm lại: thử đưa từng điểm đã bỏ về ngày còn chỗ, điểm Score cao trước, chỉ nhận khi cả lịch vẫn sạch.",
+    structure: "Set các điểm đã đánh sao, là những điểm không được tự ý bỏ. Danh sách điểm đã bỏ, sắp theo Score để thử lại.",
+    time: "Tốt nhất O(m). Xấu nhất r lần tính lại khi tỉa, cộng tối đa r · d lần khi thêm lại (r là số điểm bị bỏ, d là số ngày, trần 400 lần)", space: "O(m) cộng phần của Order",
+    why: "Tìm cách bỏ ít điểm nhất một cách chính xác phải thử tới 2ʳ tổ hợp. Chỉ tỉa thôi thì bỏ quá tay, vì điểm bỏ sớm có thể lại vừa sau khi bỏ điểm khác. Hai lượt tham lam vẫn là gần đúng, nhưng nhanh và luôn dừng.",
     facts: ({ result: r }) => r?.validation && [
-      `Đã bỏ ${r.validation.prunedPoiIds?.length ?? 0} điểm để lịch hợp lệ.`,
-      ...count((r.validation.repairActions ?? []).map((a) => REASON[a.reason] ?? a.reason)).map(([k, n]) => `${n} lần vì ${k}.`)],
+      repairText(r),
+      ...count(repairs(r, "PRUNED_POI").map((a) => REASON[a.reason] ?? a.reason)).map(([k, n]) => `Bỏ ${n} điểm vì ${k}.`),
+      ...repairs(r, "RESTORED_POI").map((a) => `Thêm lại ${r.selected.find((p) => p.id === a.poiId)?.name ?? a.poiId} vào ngày ${a.day}.`)],
     noMeasure: "Module này gọi lại bước Attach, vốn cần file cấu hình trên máy chủ, nên không chạy lại trong trình duyệt được.",
   },
   {
@@ -256,14 +257,30 @@ function localShortest(c) {
   return buildShortestPathEdges(c.edges.filter((e) => ids.has(e.from) && ids.has(e.to)), pois);
 }
 
-// Số địa điểm còn lại sau mỗi chặng: hình cái phễu ở đầu trang hậu trường.
-export function buildFunnel(result) {
+const repairs = (r, action) => (r.validation?.repairActions ?? []).filter((a) => a.action === action);
+
+function repairText(r) {
+  const cut = repairs(r, "PRUNED_POI").length, back = repairs(r, "RESTORED_POI").length;
+  return cut ? `Bỏ ${cut} điểm, thêm lại ${back}, bỏ hẳn ${cut - back}.` : "Không phải bỏ điểm nào.";
+}
+
+// Tám bước theo đúng thứ tự chạy: mỗi bước đang giữ bao nhiêu địa điểm và vừa làm gì với chuyến này.
+export function buildPipeline(result) {
   if (!result?.ok) return [];
+  const { plan } = result;
+  const chosen = result.selected.length;
+  const last = plan.activities.reduce((n, d) => n + d.stops.length, 0);
+  const travel = plan.route.reduce((n, d) => n + d.travelMinutes, 0);
+  const meals = plan.food.flatMap((d) => d.meals).filter((m) => m.chosen).length;
   return [
-    { label: "Có trong các tỉnh đã chọn", value: result.validPois.length + result.rejected.length, id: "dijkstra" },
-    { label: "Qua được Filter", value: result.validPois.length, id: "filter" },
-    { label: "Được Select chọn", value: result.selected.length, id: "knapsack" },
-    { label: "Còn lại sau Validate", value: result.plan.activities.reduce((n, d) => n + d.stops.length, 0), id: "validate" },
+    { id: "filter", label: "1. Filter", value: result.validPois.length, text: `Bỏ ${result.rejected.length} chỗ phạm luật cứng, giữ ${result.validPois.length}.` },
+    { id: "score", label: "2. Score", value: result.validPois.length, text: `Chấm điểm ${result.validPois.length} chỗ.` },
+    { id: "knapsack", label: "3. Select", value: chosen, text: `Chọn ${chosen} điểm tham quan vừa vali thời gian.` },
+    { id: "kmeans", label: "4. Group", value: chosen, text: `Chia ${chosen} điểm ra ${plan.activities.length} ngày.` },
+    { id: "tsp", label: "5. Order", value: chosen, text: "Sắp thứ tự đi trong từng ngày." },
+    { id: "schedule", label: "6. Schedule", value: chosen, text: "Gán giờ đến, giờ đi." },
+    { id: "heap", label: "7. Attach", value: chosen, text: "Thêm bữa ăn, chỗ ngủ, bệnh viện, câu lý do." },
+    { id: "validate", label: "8. Validate", value: last, text: `${repairText(result)} Còn ${last} điểm, ${travel} phút đi đường, ${meals} bữa ăn.` },
   ];
 }
 

@@ -68,9 +68,9 @@
 .dev-view h2 { margin: 0; font-size: 24px; line-height: 1.3; }
 .dev-view h3 { margin: 20px 0 6px; font-size: 14px; }
 .planner-ui .dev-close { float: right; }
-.dev-funnel { max-width: 720px; margin: 6px 0 24px; }
+.dev-funnel { max-width: 860px; margin: 6px 0 24px; }
 .dev-funnel p { margin: 0 0 8px; }
-.dev-funnel-row { display: grid; grid-template-columns: 190px 1fr 44px; gap: 10px; align-items: center; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.dev-funnel-row { display: grid; grid-template-columns: 92px minmax(80px, 1fr) 36px minmax(0, 1.7fr); gap: 10px; align-items: center; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 .dev-funnel-row strong { text-align: right; }
 .dev-funnel-row:hover { color: var(--vt-primary); }
 .dev-body { display: grid; grid-template-columns: 215px minmax(0, 1fr); gap: 36px; }
@@ -95,6 +95,7 @@
   .dev-view, .has-trip .dev-view { inset: 0; z-index: 1100; padding: 18px 16px 50px; }
   .dev-body { grid-template-columns: 1fr; gap: 12px; }
   .dev-list { max-height: 220px; overflow-y: auto; }
-  .dev-funnel-row { grid-template-columns: 150px 1fr 40px; }
+  .dev-funnel-row { grid-template-columns: 92px 1fr 36px; }
+  .dev-step-text { grid-column: 1 / -1; margin-top: -6px; color: var(--vt-text-muted); font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .trip-fill { transition: none; } }

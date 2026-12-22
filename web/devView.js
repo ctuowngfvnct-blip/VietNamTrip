@@ -1,6 +1,6 @@
 // Trang hậu trường cho dev: thay nền bản đồ bằng phần phân tích thuật toán. Nội dung nằm ở devAlgorithms.js.
 import { el } from "./plannerViewFormatters.js";
-import { ALGORITHMS, DEFAULT_PROFILE, buildFunnel, runMeasure } from "./devAlgorithms.js";
+import { ALGORITHMS, DEFAULT_PROFILE, buildPipeline, runMeasure } from "./devAlgorithms.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const MAU = ["#1565c0", "#b45309"];
@@ -78,12 +78,12 @@ function pick(id) {
 
 function funnel() {
   const box = el("div", null, "dev-funnel");
-  const rows = buildFunnel(ctx.result);
+  const rows = buildPipeline(ctx.result);
   if (rows.length === 0) {
     box.appendChild(el("p", "Tạo một lịch trình ở khung bên phải để thấy số liệu của đúng chuyến đó. Phần đo tốc độ thì xem được ngay.", "field-hint"));
     return box;
   }
-  box.appendChild(el("p", "Chuyến vừa lập: từ tất cả địa điểm còn lại bao nhiêu sau mỗi chặng? Bấm vào một hàng để xem thuật toán."));
+  box.appendChild(el("p", "Chuyến vừa lập đi qua tám bước thế nào? Vạch xanh là số địa điểm mỗi bước đang giữ. Bấm vào một bước để xem thuật toán."));
   for (const r of rows) {
     const b = el("button", null, "dev-funnel-row");
     b.type = "button";
@@ -91,10 +91,11 @@ function funnel() {
     const fill = el("span", null, "trip-fill");
     fill.style.width = `${(r.value / Math.max(1, rows[0].value)) * 100}%`;
     track.appendChild(fill);
-    b.append(el("span", r.label), track, el("strong", String(r.value)));
+    b.append(el("span", r.label), track, el("strong", String(r.value)), el("span", r.text, "dev-step-text"));
     b.onclick = () => pick(r.id);
     box.appendChild(b);
   }
+  box.appendChild(el("p", "Bước 8 mà thấy lịch phạm luật thì bỏ bớt một điểm rồi quay lại bước 5. Khi lịch đã sạch, nó thử thêm lại những điểm đã bỏ.", "field-hint"));
   return box;
 }
 
