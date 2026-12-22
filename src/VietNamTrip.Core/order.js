@@ -2,6 +2,7 @@
 // Orders each day's stops via IRouteOptimizer (Held-Karp <= 15 stops, NN + 2-opt > 15 stops),
 // starting and ending at the selected lodging for that day.
 
+import { computeHeadcountFactors } from "./budgetRules.js";
 import { createRouteOptimizer } from "./routeOptimizers.js";
 import { buildEdgeIndex, computeRouteMinutes, getTravelInfo } from "./travelGraph.js";
 
@@ -31,8 +32,9 @@ function chooseLodgingForDay(dayStops, prevLodging, lodgings, profile, edgeIndex
     if (prevLodging && inProvince.some((l) => l.id === prevLodging.id)) {
         return prevLodging;
     }
+    const { rooms } = computeHeadcountFactors(profile);
     const nightCap = Number.isFinite(profile?.budgetVnd) && profile.days > 0
-        ? (profile.budgetVnd / profile.days) * 0.7
+        ? ((profile.budgetVnd / profile.days) * 0.7) / rooms
         : Infinity;
     const affordable = inProvince.filter((l) => (l.price_vnd ?? 0) <= nightCap);
     const pool = affordable.length > 0 ? affordable : inProvince;

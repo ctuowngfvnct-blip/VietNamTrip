@@ -6,8 +6,15 @@ import {
 
 import {
     loadProgress,
-    loadExploredProgress
+    loadExploredProgress,
+    getUnlockedProvinceIds
 } from "../src/VietNamTrip.Core/progress.js";
+
+import { taoHotspot } from "./hotspots.js";
+
+// TẠM THỜI để test hotspot + wishlist: coi như cả 34 tỉnh đã mở khoá.
+// Đổi thành false là quay lại luật game (giải ghép hình mới mở). Không ghi gì vào tiến độ đã lưu.
+const MO_KHOA_TAT_CA = true;
 
 const map = L.map("map").setView([16.0, 106.0], 6);
 
@@ -16,6 +23,8 @@ const MAU_MAC_DINH = "#bdbdbd";
 let gameState = null;
 let tinhDangChoi = null;
 let danhSachTinh = [];
+let tatCaTinh = [];
+let hotspot = null;
 let lopBanDo = null;
 let lopTheoId = new Map();
 
@@ -23,12 +32,13 @@ let lopTheoId = new Map();
 // Load province data and map boundaries
 async function khoiTaoBanDo() {
     try {
-        const [provinceResponse, boundaryResponse] = await Promise.all([
-            fetch("../data/provinces.json"),
-            fetch("../data/boundaries.geojson")
+        const [provinceResponse, boundaryResponse, poiResponse] = await Promise.all([
+            fetch("/api/provinces"),
+            fetch("../data/boundaries.geojson"),
+            fetch("/api/pois")
         ]);
 
-        if (!provinceResponse.ok || !boundaryResponse.ok) {
+        if (!provinceResponse.ok || !boundaryResponse.ok || !poiResponse.ok) {
             throw new Error("Không thể tải dữ liệu bản đồ.");
         }
 
@@ -37,6 +47,7 @@ async function khoiTaoBanDo() {
 
         // Only use the 5 demo provinces, preserving their order
         danhSachTinh = allProvinces.filter(p => p.is_demo);
+        tatCaTinh = MO_KHOA_TAT_CA ? allProvinces : danhSachTinh;
 
         const features = Array.isArray(boundaryData)
             ? boundaryData.flatMap(fc => fc.features)
@@ -65,7 +76,7 @@ async function khoiTaoBanDo() {
 
             onEachFeature: (feature, layer) => {
                 const id = feature.properties.id;
-                const province = danhSachTinh.find(p => p.id === id);
+                const province = tatCaTinh.find(p => p.id === id);
 
                 if (province) {
                     lopTheoId.set(id, layer);
@@ -78,12 +89,17 @@ async function khoiTaoBanDo() {
                         interactive: false
                     }).addTo(map);
 
-                    layer.on("click", () => moGame(province));
+                    layer.on("click", () => bamTinh(province));
                 }
             }
         }).addTo(map);
 
         map.fitBounds(lopBanDo.getBounds());
+
+        hotspot = taoHotspot(map, {
+            pois: await poiResponse.json(),
+            tenTinh: new Map(allProvinces.map(p => [p.id, p.name]))
+        });
 
         capNhatMauBanDo();
 
@@ -122,11 +138,15 @@ function viTriTenTinh(feature) {
 
 // Update province colors using map_color
 function capNhatMauBanDo() {
-    const completed = loadProgress();
-    const unlocked = getUnlockedIds(completed);
-    const explored = loadExploredProgress();
+    const completed = loadProgress(danhSachTinh);
+    const unlocked = MO_KHOA_TAT_CA
+        ? tatCaTinh.map(p => p.id)
+        : getUnlockedProvinceIds(danhSachTinh, completed);
+    const explored = loadExploredProgress(danhSachTinh);
 
-    for (const province of danhSachTinh) {
+    hotspot.hienTinh(unlocked);
+
+    for (const province of tatCaTinh) {
         const layer = lopTheoId.get(province.id);
 
         if (!layer) continue;
@@ -169,6 +189,16 @@ function getUnlockedIds(completed) {
     }
 
     return unlocked;
+}
+
+
+// Tỉnh đã xong (hoặc đang mở hết để test): bay vào xem hotspot. Chưa xong: chơi ghép hình.
+function bamTinh(province) {
+    if (MO_KHOA_TAT_CA || loadProgress(danhSachTinh).includes(province.id)) {
+        hotspot.bayDenTinh(province.id);
+    } else {
+        moGame(province);
+    }
 }
 
 

@@ -96,12 +96,50 @@
       "sightseeing",
       "nature",
       "photography",
-      "outdoor"
+      "outdoor",
+      "steep",
+      "trekking"
     ],
-    "difficulty": "easy",
+    "difficulty": "moderate",
     "popularity": 0.88,
     "source": "https://dalat.vn/vi/langbiang",
     "last_verified": "2026-11-20"
+  },
+  {
+    "id": "crazy_house",
+    "name": "Biệt thự Hằng Nga (Crazy House)",
+    "province_id": "lam_dong",
+    "type": "attraction",
+    "lat": 11.934562,
+    "lon": 108.430512,
+    "opening_hours": {
+      "mon": "08:30-18:00",
+      "tue": "08:30-18:00",
+      "wed": "08:30-18:00",
+      "thu": "08:30-18:00",
+      "fri": "08:30-18:00",
+      "sat": "08:30-18:00",
+      "sun": "08:30-18:00"
+    },
+    "visit_minutes": {
+      "short": 60,
+      "long": 90
+    },
+    "price_vnd": 80000,
+    "tags": [
+      "architecture",
+      "art",
+      "culture",
+      "indoor",
+      "outdoor",
+      "photography",
+      "sightseeing",
+      "family-friendly"
+    ],
+    "difficulty": "easy",
+    "popularity": 0.7,
+    "source": "https://crazyhouse.vn/tham-quan",
+    "last_verified": "2026-12-13"
   },
   {
     "id": "nam_nuong",
@@ -127,7 +165,8 @@
       "grilled-food",
       "local-food",
       "indoor",
-      "allergy-safe:shellfish"
+      "allergy-safe:shellfish",
+      "pet-friendly"
     ],
     "difficulty": null,
     "popularity": 0.8,
@@ -375,7 +414,10 @@
       "outdoor",
       "nature",
       "adventure",
-      "photography"
+      "photography",
+      "steep",
+      "stairs",
+      "high-risk"
     ],
     "difficulty": "moderate",
     "popularity": 0.87,
@@ -575,7 +617,8 @@
       "healthy-food",
       "allergy-safe:shellfish",
       "family-dining",
-      "group-friendly"
+      "group-friendly",
+      "pet-friendly"
     ],
     "difficulty": null,
     "popularity": 0.62,
@@ -853,7 +896,8 @@
       "dining",
       "allergy-safe:shellfish",
       "family-dining",
-      "group-friendly"
+      "group-friendly",
+      "pet-friendly"
     ],
     "difficulty": null,
     "popularity": 0.72,
@@ -5473,42 +5517,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "id": "mo_da_nui_voi",
-    "name": "Mỏ đá Núi Voi",
-    "province_id": "thai_nguyen",
-    "type": "attraction",
-    "lat": 21.638869,
-    "lon": 105.824209,
-    "opening_hours": {
-      "mon": "07:30-17:30",
-      "tue": "07:30-17:30",
-      "wed": "07:30-17:30",
-      "thu": "07:30-17:30",
-      "fri": "07:30-17:30",
-      "sat": "07:30-17:30",
-      "sun": "07:30-17:30"
-    },
-    "visit_minutes": {
-      "short": 90,
-      "long": 180
-    },
-    "price_vnd": 40000,
-    "tags": [
-      "nature",
-      "photography",
-      "scenic",
-      "adventure",
-      "hiking",
-      "steep",
-      "stairs",
-      "outdoor"
-    ],
-    "difficulty": "moderate",
-    "popularity": 0.75,
-    "source": "https://vi.wikipedia.org/?curid=19479449",
-    "last_verified": "2026-12-04"
-  },
-  {
     "id": "thuy_dien_thac_gieng",
     "name": "Thủy điện Thác Giềng",
     "province_id": "thai_nguyen",
@@ -9874,6 +9882,41 @@
     "popularity": 0.72,
     "source": "https://bacninh.gov.vn/",
     "last_verified": "2026-11-26"
+  },
+  {
+    "id": "bac_ninh_museum",
+    "name": "Nhà hát Dân ca Quan họ Bắc Ninh",
+    "province_id": "bac_ninh",
+    "type": "attraction",
+    "lat": 21.2143611,
+    "lon": 106.0528902,
+    "opening_hours": {
+      "mon": "08:00-17:00",
+      "tue": "08:00-17:00",
+      "wed": "08:00-17:00",
+      "thu": "08:00-17:00",
+      "fri": "08:00-17:00",
+      "sat": "08:00-17:00",
+      "sun": "08:00-17:00"
+    },
+    "visit_minutes": {
+      "short": 60,
+      "long": 120
+    },
+    "price_vnd": 60000,
+    "tags": [
+      "culture",
+      "heritage",
+      "quan-ho",
+      "folk-music",
+      "performing-arts",
+      "indoor",
+      "family-friendly"
+    ],
+    "difficulty": "easy",
+    "popularity": 0.7,
+    "source": "https://vietnamtourism.gov.vn/post/49802",
+    "last_verified": "2026-12-13"
   },
   {
     "id": "thu_thuy_ecolodge",
@@ -15124,38 +15167,6 @@
     "difficulty": "easy",
     "popularity": 0.72,
     "source": "https://www.openstreetmap.org/node/10220706862",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "id": "lying_dragon_mountain",
-    "name": "Lying Dragon Mountain",
-    "province_id": "ninh_binh",
-    "type": "attraction",
-    "lat": 20.229538,
-    "lon": 105.933878,
-    "opening_hours": {
-      "mon": "07:30-17:30",
-      "tue": "07:30-17:30",
-      "wed": "07:30-17:30",
-      "thu": "07:30-17:30",
-      "fri": "07:30-17:30",
-      "sat": "07:30-17:30",
-      "sun": "07:30-17:30"
-    },
-    "visit_minutes": {
-      "short": 60,
-      "long": 120
-    },
-    "price_vnd": 40000,
-    "tags": [
-      "sightseeing",
-      "photography",
-      "culture",
-      "outdoor"
-    ],
-    "difficulty": "easy",
-    "popularity": 0.72,
-    "source": "https://www.openstreetmap.org/node/11913629654",
     "last_verified": "2026-12-04"
   },
   {

@@ -132,7 +132,7 @@ describe("TripPlannerFacade", () => {
         expect(result.error).toBe("NO_FEASIBLE_SET");
         expect(result.failedAt).toBe("KnapsackSelector");
         expect(result.validPois).toHaveLength(1);
-        expect(result.selected).toEqual([]);
+        expect(result.selected).toBeUndefined(); // D2 / BR 8.3.1: thất bại thì không trả selected
     });
 
     it("hỗ trợ addStep để nối thêm bước mới và dừng khi bước sau báo lỗi", () => {

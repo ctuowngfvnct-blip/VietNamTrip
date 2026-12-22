@@ -219,6 +219,6 @@ export function filterPois(pois, profile) {
 export class FilterStep {
     run(ctx) {
         const { validPois, rejected, warnings } = filterPois(ctx.pois, ctx.profile);
-        return { ...ctx, validPois, rejected, warnings };
+        return { ...ctx, validPois, rejected, warnings, filterWarnings: warnings };
     }
 }

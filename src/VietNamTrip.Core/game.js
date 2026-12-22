@@ -17,8 +17,8 @@ import {
 
 // Start a game for an unlocked province
 export function startGame(provinces, provinceId, seed = 12345) {
-    const completedProvinceIds = loadProgress();
-    const exploredProvinceIds = loadExploredProgress();
+    const completedProvinceIds = loadProgress(provinces);
+    const exploredProvinceIds = loadExploredProgress(provinces);
 
     const unlockedProvinceIds = getUnlockedProvinceIds(
         provinces,
@@ -33,7 +33,8 @@ export function startGame(provinces, provinceId, seed = 12345) {
     // Record that this province has been explored
     const explored = exploreProvince(
         provinceId,
-        exploredProvinceIds
+        exploredProvinceIds,
+        provinces
     );
 
     saveProgress(completedProvinceIds, explored);
@@ -67,7 +68,8 @@ export function playMove(gameState, tileIndex) {
     if (isPuzzleSolved(newPuzzle)) {
         const completed = completeProvince(
             gameState.provinceId,
-            gameState.completedProvinceIds
+            gameState.completedProvinceIds,
+            gameState.provinces
         );
 
         // Save both completed and explored provinces

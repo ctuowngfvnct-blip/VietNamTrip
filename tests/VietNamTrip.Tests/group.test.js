@@ -69,4 +69,16 @@ describe("groupPois (Step 4: Group)", () => {
         expect(next.days).toHaveLength(3);
         expect(next.days.flat().length).toBe(selected.length);
     });
+
+    it("rebalances clusters exceeding poisPerDay[1] when other days have room", () => {
+        const pois = [
+            makePoi("n1", 11.940, 108.440, 60),
+            makePoi("n2", 11.941, 108.441, 60),
+            makePoi("n3", 11.942, 108.442, 60),
+            makePoi("n4", 11.943, 108.443, 60),
+            makePoi("f1", 11.960, 108.460, 60)
+        ];
+        const { days } = groupPois(pois, { days: 2, pace: "relaxed" });
+        expect(days.every((d) => d.length <= 3)).toBe(true);
+    });
 });

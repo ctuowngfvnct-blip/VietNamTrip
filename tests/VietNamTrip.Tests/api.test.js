@@ -111,7 +111,7 @@ describe("file tĩnh", () => {
     // Các đường mà trang web đang cần.
     it.each([
         "/",
-        "/planner.html",
+        "/planner.js",
         "/map.js",
         "/data/boundaries.geojson",
         "/picture/hanoi.webp",

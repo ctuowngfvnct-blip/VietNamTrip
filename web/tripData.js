@@ -1,0 +1,96 @@
+// Dữ liệu cho biểu đồ chuyến đi, không đụng HTML nên test được bằng Vitest.
+// buildTrip gom những gì lõi đã trả về theo từng ngày; editProfile đổi yêu cầu để tám bước chạy lại.
+
+const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const MEAL = { breakfast: "Ăn sáng", lunch: "Ăn trưa", dinner: "Ăn tối" };
+const RAIN = (mm) => (mm >= 150 ? "hay mưa, nhớ mang áo mưa" : mm >= 60 ? "có mưa rải rác" : "ít mưa");
+const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+
+export const dong = (n) => `${Number(n ?? 0).toLocaleString("vi-VN")} đ`;
+export const duration = (m) => (m < 60 ? `${m} phút` : `${Math.floor(m / 60)} giờ${m % 60 ? ` ${m % 60} phút` : ""}`);
+
+export function buildTrip(result, provinceNames = new Map()) {
+  const { plan, profile } = result;
+  const nameOf = new Map();
+  for (const d of plan.activities) for (const s of d.stops) nameOf.set(s.poiId, s.name);
+  for (const d of plan.lodging) if (d.lodging) nameOf.set(d.lodging.id, d.lodging.name);
+  for (const d of result.orderedDays ?? []) if (d.lodging) nameOf.set(d.lodging.id, d.lodging.name);
+  const inTrip = new Set(plan.activities.flatMap((d) => d.stops.map((s) => s.poiId)));
+  const place = (id) => nameOf.get(id) ?? "nơi nghỉ";
+  const province = (id) => provinceNames.get(id) ?? id;
+
+  const days = plan.activities.map((act, i) => {
+    const [y, m, dd] = profile.startDate.split("-").map(Number);
+    const date = new Date(Date.UTC(y, m - 1, dd + i)); // tính theo UTC để múi giờ máy không làm lệch ngày
+    const provinceIds = [...new Set(act.stops.map((s) => s.provinceId))];
+    const health = plan.healthcare.byDay?.[i];
+    const month = date.getUTCMonth() + 1;
+    return {
+      day: act.day,
+      date: `${WEEKDAY[date.getUTCDay()]} ${date.getUTCDate()}/${month}`,
+      provinces: provinceIds.map(province),
+      stops: act.stops.map((s) => ({
+        id: s.poiId, name: s.name, start: minutesOf(s.arrive), end: minutesOf(s.depart), arrive: s.arrive, depart: s.depart,
+        price: s.priceVnd, reason: s.explainReason, wait: s.waitMinutes,
+        rainPlan: plan.backup.items?.find((b) => b.day === act.day && b.outdoorPoiId === s.poiId)?.alternatives.find((a) => !inTrip.has(a.id)) ?? null,
+      })),
+      meals: (plan.food[i]?.meals ?? []).filter((m) => m.chosen).map((m) => ({
+        label: MEAL[m.meal] ?? m.meal, name: m.chosen.name, price: m.chosen.priceVnd, window: m.window, start: m.startMinutes, end: m.endMinutes,
+      })),
+      moves: (plan.transport[i]?.segments ?? []).map((s) => ({
+        from: s.isInterProvince ? province(s.fromProvinceId) : place(s.from), to: s.isInterProvince ? province(s.toProvinceId) : place(s.to),
+        minutes: s.minutes, km: s.km, cost: s.costVnd, far: Boolean(s.isInterProvince), fly: s.mode === "flight",
+        start: s.departMinutes, end: s.arriveMinutes, window: s.depart ? `${s.depart}-${s.arrive}` : "",
+      })),
+      minutes: plan.transport[i]?.totalMinutes ?? 0,
+      km: plan.transport[i]?.totalKm ?? 0,
+      money: plan.budget.perDay[i],
+      hotel: plan.lodging[i]?.lodging ?? null,
+      hospital: health?.nearestHospital ?? null,
+      weather: plan.context.weatherRecords?.filter((w) => provinceIds.includes(w.province_id) && w.month === month)
+        .map((w) => `${province(w.province_id)} khoảng ${Math.round(w.avg_temp_c)}°C, ${RAIN(w.rain_mm)}`) ?? [],
+    };
+  });
+  return {
+    days,
+    stopCount: days.reduce((n, d) => n + d.stops.length, 0),
+    provinceCount: new Set(days.flatMap((d) => d.provinces)).size,
+    minutes: days.reduce((n, d) => n + d.minutes, 0),
+    km: Math.round(days.reduce((n, d) => n + d.km, 0)),
+    total: plan.budget.totalVnd,
+    remaining: plan.budget.remainingVnd,
+    emergency: plan.healthcare.emergencyNumbers,
+    // Trục giờ chung cho mọi ngày, nới ra nếu có ngày đi sớm hoặc về muộn
+    from: Math.min(420, ...days.flatMap((d) => d.stops.map((s) => s.start))),
+    to: Math.max(1260, ...days.flatMap((d) => d.stops.map((s) => s.end))),
+  };
+}
+
+// Trả về yêu cầu mới, không sửa cái cũ (để còn hoàn tác).
+export function editProfile(profile, action) {
+  const avoid = new Set(profile.mustAvoid ?? []);
+  const keep = new Set(profile.mustVisit ?? []);
+  const next = { ...profile };
+  if (action.type === "remove") { avoid.add(action.id); keep.delete(action.id); }
+  if (action.type === "restore") avoid.delete(action.id);
+  if (action.type === "keep") keep.add(action.id);
+  if (action.type === "unkeep") keep.delete(action.id);
+  if (action.type === "swap") { avoid.add(action.id); keep.delete(action.id); keep.add(action.to); avoid.delete(action.to); }
+  if (action.type === "set") next[action.field] = action.value;
+  return { ...next, mustAvoid: [...avoid], mustVisit: [...keep] };
+}
+
+// Một câu cho biết lần tính lại vừa rồi đã làm thay đổi những gì.
+export function describeChange(before, after) {
+  const names = (t) => new Map(t.days.flatMap((d) => d.stops.map((s) => [s.id, s.name])));
+  const a = names(before), b = names(after);
+  const added = [...b].filter(([id]) => !a.has(id)).map(([, n]) => n);
+  const gone = [...a].filter(([id]) => !b.has(id)).map(([, n]) => n);
+  const list = (x) => (x.length > 3 ? `${x.slice(0, 3).join(", ")} và ${x.length - 3} chỗ nữa` : x.join(", "));
+  const money = after.total - before.total;
+  const parts = [];
+  if (added.length) parts.push(`thêm ${list(added)}`);
+  if (gone.length) parts.push(`bỏ ${list(gone)}`);
+  if (money) parts.push(`${money > 0 ? "tốn thêm" : "đỡ tốn"} ${dong(Math.abs(money))}`);
+  return parts.length ? `Đã xếp lại: ${parts.join("; ")}.` : "Đã xếp lại, lịch không đổi.";
+}

@@ -51,11 +51,11 @@ afterEach(() => {
 
 
 const provinces = [
-    { id: "lam_dong", name: "Lam Dong" },
-    { id: "thai_nguyen", name: "Thai Nguyen" },
-    { id: "bac_ninh", name: "Bac Ninh" },
-    { id: "quang_ninh", name: "Quang Ninh" },
-    { id: "ninh_binh", name: "Ninh Binh" }
+    { id: "lam_dong", name: "Lam Dong", is_demo: true },
+    { id: "thai_nguyen", name: "Thai Nguyen", is_demo: true },
+    { id: "bac_ninh", name: "Bac Ninh", is_demo: true },
+    { id: "quang_ninh", name: "Quang Ninh", is_demo: true },
+    { id: "ninh_binh", name: "Ninh Binh", is_demo: true }
 ];
 
 describe("Province Progress Tests", () => {
@@ -129,7 +129,7 @@ describe("Province Progress Tests", () => {
 
 
     it("should add a completed province", () => {
-        const completed = completeProvince("lam_dong", []);
+        const completed = completeProvince("lam_dong", [], provinces);
 
 
         expect(completed).toEqual(["lam_dong"]);
@@ -139,7 +139,8 @@ describe("Province Progress Tests", () => {
     it("should not add a province twice", () => {
         const completed = completeProvince(
             "lam_dong",
-            ["lam_dong"]
+            ["lam_dong"],
+            provinces
         );
 
 
