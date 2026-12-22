@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildHealthcareSection } from "../../src/VietNamTrip.Core/attachSections.js";
 import { computeLodgingNights } from "../../src/VietNamTrip.Core/budgetRules.js";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { frozenRepositories } from "../fixtures/frozen.js";
 import { solveKnapsack2D } from "../../src/VietNamTrip.Core/knapsackDp.js";
 import { chooseLodgingForStops } from "../../src/VietNamTrip.Core/lodgingChoice.js";
 import { orderDays } from "../../src/VietNamTrip.Core/order.js";
@@ -24,7 +25,7 @@ const trip = (extra = {}) => ({
     startDate: "2026-12-10", days: 3, budgetVnd: 15_000_000, provinceIds: ["lam_dong"], groupTypes: ["friends"],
     headcount: 2, interests: ["nature", "culture"], pace: "balanced", ...extra
 });
-const facade = new TripPlannerFacade();
+const facade = new TripPlannerFacade(frozenRepositories());
 const cutsOf = (r) => r.validation.repairActions.filter((a) => a.action === "PRUNED_POI").length;
 
 describe("knapsack 2 chiều", () => {
@@ -65,7 +66,7 @@ describe("knapsack 2 chiều", () => {
     it("Lâm Đồng + Ninh Bình, 4 ngày, 6 người: biết tính tiền thì Validate phải cắt ít hơn", () => {
         const profile = trip({ days: 4, headcount: 6, provinceIds: ["lam_dong", "ninh_binh"], budgetVnd: 18_000_000 });
         expect(facade.plan({ ...profile, budgetVnd: 15_000_000 }).error).toBe("BUDGET_EXCEEDED");
-        const oneDimension = new TripPlannerFacade();
+        const oneDimension = new TripPlannerFacade(frozenRepositories());
         oneDimension.steps = [...oneDimension.steps];
         oneDimension.steps.splice(2, 0, { // bỏ chiều tiền: phong bì vô hạn
             run: (ctx) => ({ ...ctx, tripFrame: { ...ctx.tripFrame, budgetPlan: { ...ctx.tripFrame.budgetPlan, activityEnvelopeVnd: Infinity } } })

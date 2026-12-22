@@ -1,6 +1,7 @@
 // Lượt thêm lại của bước 8 Validate.
 import { describe, expect, it } from "vitest";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { frozenRepositories } from "../fixtures/frozen.js";
 import { restoreAttemptLimit, restorePrunedPois } from "../../src/VietNamTrip.Core/restore.js";
 
 const poi = (id) => ({ id });
@@ -37,7 +38,7 @@ describe("Validate thêm lại điểm trên dữ liệu thật", () => {
         startDate: "2026-12-25", days: 3, budgetVnd: 5_000_000, provinceIds: ["ninh_binh"], groupTypes: ["friends"],
         headcount: 2, interests: ["nature", "culture"], pace: "balanced"
     };
-    const facade = new TripPlannerFacade();
+    const facade = new TripPlannerFacade(frozenRepositories());
 
     it("Ninh Bình 3 ngày: có điểm được thêm lại, lịch vẫn hợp lệ và không trùng điểm", () => {
         const r = facade.plan(profile);

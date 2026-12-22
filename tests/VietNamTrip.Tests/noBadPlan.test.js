@@ -4,15 +4,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { frozenRepositories, frozenStore } from "../fixtures/frozen.js";
 import { planWithRelaxation } from "../../src/VietNamTrip.Core/relaxation.js";
 import { createApp } from "../../src/VietNamTrip.Api/app.js";
 import { buildDefaultProfile } from "../../scripts/run-e2e.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8"));
+const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/data-2026-12", "questionnaire.json"), "utf8"));
 const PLAN_FIELDS = ["plan", "days", "orderedDays", "scheduledDays", "selected"];
 
-const facade = new TripPlannerFacade();
+const facade = new TripPlannerFacade(frozenRepositories());
 const pois = facade.poiRepo.findAll();
 const planFn = (p) => facade.plan(p);
 
@@ -73,7 +74,7 @@ describe("POST /api/plan dùng nới lỏng và không lộ lịch trình lỗi"
     let base;
     beforeAll(async () => {
         await new Promise((resolve) => {
-            server = createApp().listen(0, resolve);
+            server = createApp(frozenStore()).listen(0, resolve);
         });
         base = `http://127.0.0.1:${server.address().port}`;
     });

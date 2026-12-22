@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { frozenRepositories } from "../fixtures/frozen.js";
 import { createFullPipelineSteps } from "../../src/VietNamTrip.Core/pipelineSteps.js";
 import { buildDefaultProfile } from "../../scripts/run-e2e.js";
 import {
@@ -177,14 +178,14 @@ describe("TripPlannerFacade", () => {
     it("chạy được trên dữ liệu thật của đủ 34 tỉnh và truyền edges vào context", () => {
         const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
         const questionnaire = JSON.parse(
-            fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8")
+            fs.readFileSync(path.join(root, "tests/fixtures/data-2026-12", "questionnaire.json"), "utf8")
         );
         const provinces = JSON.parse(
-            fs.readFileSync(path.join(root, "data", "provinces.json"), "utf8")
+            fs.readFileSync(path.join(root, "tests/fixtures/data-2026-12", "provinces.json"), "utf8")
         );
 
         let receivedEdgesCount = 0;
-        const facade = new TripPlannerFacade().addStep({
+        const facade = new TripPlannerFacade(frozenRepositories()).addStep({
             run(ctx) {
                 receivedEdgesCount = Array.isArray(ctx.edges) ? ctx.edges.length : 0;
                 return ctx;
@@ -210,9 +211,9 @@ describe("TripPlannerFacade", () => {
 
     it("bất biến pipeline giữ vững với 20 bộ TripProfile sinh ngẫu nhiên (không dùng bộ default cố định)", () => {
         const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-        const provinces = JSON.parse(fs.readFileSync(path.join(root, "data", "provinces.json"), "utf8"));
-        const edges = JSON.parse(fs.readFileSync(path.join(root, "data", "edges.json"), "utf8"));
-        const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8"));
+        const provinces = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/data-2026-12", "provinces.json"), "utf8"));
+        const edges = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/data-2026-12", "edges.json"), "utf8"));
+        const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/data-2026-12", "questionnaire.json"), "utf8"));
 
         const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
         let state = seed;

@@ -22,13 +22,13 @@ const SCOPED_PROVINCES = new Set(["lam_dong", "thai_nguyen", "bac_ninh", "quang_
 const GHOST_WARNING_CODES = new Set(["DAY_ACTIVE_TIME_EXCEEDED", "STOP_CLOSED_VIOLATION", "DAY_TRAVEL_EXCEEDED"]);
 
 function buildScopedEnvironment() {
-    const provinces = JSON.parse(fs.readFileSync("data/provinces.json", "utf8")).filter((p) => SCOPED_PROVINCES.has(p.id));
-    const pois = JSON.parse(fs.readFileSync("data/pois.json", "utf8")).filter((p) => SCOPED_PROVINCES.has(p.province_id));
-    const contexts = JSON.parse(fs.readFileSync("data/context.json", "utf8")).filter((c) => SCOPED_PROVINCES.has(c.province_id));
+    const provinces = JSON.parse(fs.readFileSync("tests/fixtures/data-2026-12/provinces.json", "utf8")).filter((p) => SCOPED_PROVINCES.has(p.id));
+    const pois = JSON.parse(fs.readFileSync("tests/fixtures/data-2026-12/pois.json", "utf8")).filter((p) => SCOPED_PROVINCES.has(p.province_id));
+    const contexts = JSON.parse(fs.readFileSync("tests/fixtures/data-2026-12/context.json", "utf8")).filter((c) => SCOPED_PROVINCES.has(c.province_id));
     const poiIds = new Set(pois.map((p) => p.id));
-    const rawEdges = JSON.parse(fs.readFileSync("data/edges.json", "utf8")).filter((e) => poiIds.has(e.from) && poiIds.has(e.to));
+    const rawEdges = JSON.parse(fs.readFileSync("tests/fixtures/data-2026-12/edges.json", "utf8")).filter((e) => poiIds.has(e.from) && poiIds.has(e.to));
     const edges = buildShortestPathEdges(rawEdges, pois);
-    const questionnaire = JSON.parse(fs.readFileSync("data/questionnaire.json", "utf8"));
+    const questionnaire = JSON.parse(fs.readFileSync("tests/fixtures/data-2026-12/questionnaire.json", "utf8"));
 
     const facade = new TripPlannerFacade({
         provinceRepo: new JsonProvinceRepository(provinces),

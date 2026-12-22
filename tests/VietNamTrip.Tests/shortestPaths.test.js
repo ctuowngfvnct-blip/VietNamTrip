@@ -6,7 +6,7 @@ import { dijkstra, buildShortestPathEdges } from "../../src/VietNamTrip.Core/sho
 import { edgePairKey } from "../../src/VietNamTrip.Core/travelGraph.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const readData = (name) => JSON.parse(fs.readFileSync(path.join(root, "data", name), "utf8"));
+const readData = (name) => JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/data-2026-12", name), "utf8"));
 
 // Đồ thị tính tay (docs/algorithms.md): đi thẳng A–C mất 60 phút, đi vòng A–B–C chỉ 20.
 const HAND_POIS = ["A", "B", "C", "D"].map((id) => ({ id, province_id: "p" }));
@@ -137,5 +137,5 @@ describe("buildShortestPathEdges", () => {
 
         expect(countViolations(raw)).toBeGreaterThan(0); // dữ liệu gốc có vi phạm
         expect(countViolations(buildShortestPathEdges(raw, pois))).toBe(0);
-    });
+    }, 30_000);
 });

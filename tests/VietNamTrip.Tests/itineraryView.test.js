@@ -4,13 +4,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { frozenRepositories } from "../fixtures/frozen.js";
 import { planWithRelaxation } from "../../src/VietNamTrip.Core/relaxation.js";
 import { buildDefaultProfile } from "../../scripts/run-e2e.js";
 import { buildItineraryViewModel, SECTION_ORDER } from "../../web/itinerary.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "data", "questionnaire.json"), "utf8"));
-const facade = new TripPlannerFacade();
+const questionnaire = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/data-2026-12", "questionnaire.json"), "utf8"));
+const facade = new TripPlannerFacade(frozenRepositories());
 const planFn = (p) => planWithRelaxation((x) => facade.plan(x), p, { pois: facade.poiRepo.findAll() });
 
 const okResult = planFn(buildDefaultProfile(questionnaire, {
