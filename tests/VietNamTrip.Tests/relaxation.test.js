@@ -18,11 +18,11 @@ const readJson = (relPath) => JSON.parse(fs.readFileSync(path.join(ROOT, relPath
 
 function makeScopedFacade(provinceIds) {
     const wanted = new Set(provinceIds);
-    const provinces = readJson("data/provinces.json").filter((p) => wanted.has(p.id));
-    const pois = readJson("data/pois.json").filter((p) => wanted.has(p.province_id));
+    const provinces = readJson("tests/fixtures/data-2026-12/provinces.json").filter((p) => wanted.has(p.id));
+    const pois = readJson("tests/fixtures/data-2026-12/pois.json").filter((p) => wanted.has(p.province_id));
     const poiIds = new Set(pois.map((p) => p.id));
-    const context = readJson("data/context.json").filter((c) => wanted.has(c.province_id));
-    const edges = readJson("data/edges.json").filter((e) => poiIds.has(e.from) && poiIds.has(e.to));
+    const context = readJson("tests/fixtures/data-2026-12/context.json").filter((c) => wanted.has(c.province_id));
+    const edges = readJson("tests/fixtures/data-2026-12/edges.json").filter((e) => poiIds.has(e.from) && poiIds.has(e.to));
     return new TripPlannerFacade({
         provinceRepo: new JsonProvinceRepository(provinces),
         poiRepo: new JsonPoiRepository(pois),
@@ -97,7 +97,7 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
     });
 
     it("dữ liệu thật Hà Nội 3 ngày với 1.000.000đ cho minBudgetVnd > 1.000.000đ", () => {
-        const pois = readJson("data/pois.json");
+        const pois = readJson("tests/fixtures/data-2026-12/pois.json");
         const advice = estimateMinFeasibleBudget(pois, {
             days: 3,
             budgetVnd: 1000000,
@@ -112,9 +112,9 @@ describe("estimateMinFeasibleBudget (A1a)", () => {
     });
 
     it("luôn là cận dưới thực sự (<= tổng tiền lịch trình thật) trên cả 5 tỉnh demo", () => {
-        const pois = readJson("data/pois.json");
-        const provinces = readJson("data/provinces.json").filter((p) => p.is_demo);
-        const questionnaire = readJson("data/questionnaire.json");
+        const pois = readJson("tests/fixtures/data-2026-12/pois.json");
+        const provinces = readJson("tests/fixtures/data-2026-12/provinces.json").filter((p) => p.is_demo);
+        const questionnaire = readJson("tests/fixtures/data-2026-12/questionnaire.json");
         const facade = makeScopedFacade(provinces.map((p) => p.id));
 
         for (const prov of provinces) {
@@ -441,8 +441,8 @@ describe("planWithRelaxation (A1b)", () => {
     });
 
     it("tích hợp TripPlannerFacade trên dữ liệu thật Hà Nội 3 ngày 1.000.000đ trả budgetAdvice > 1.000.000đ", () => {
-        const pois = readJson("data/pois.json");
-        const questionnaire = readJson("data/questionnaire.json");
+        const pois = readJson("tests/fixtures/data-2026-12/pois.json");
+        const questionnaire = readJson("tests/fixtures/data-2026-12/questionnaire.json");
         const facade = makeScopedFacade(["ha_noi"]);
         const profile = buildDefaultProfile(questionnaire, {
             days: 3,

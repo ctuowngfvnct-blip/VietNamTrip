@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
+import { frozenRepositories } from "../fixtures/frozen.js";
 import { ALGORITHMS, buildPipeline, runMeasure } from "../../web/devAlgorithms.js";
 import { buildTrip, describeChange, editProfile } from "../../web/tripData.js";
 
@@ -14,10 +15,10 @@ let ctx;
 let facade;
 
 beforeAll(() => {
-  const raw = (facade = new TripPlannerFacade()).plan(profile);
+  const raw = (facade = new TripPlannerFacade(frozenRepositories())).plan(profile);
   // Giống những gì trình duyệt nhận được qua /api/plan
   const result = { ...raw, scores: Object.fromEntries(raw.scores), scoreDetails: Object.fromEntries(raw.scoreDetails), relaxations: [] };
-  ctx = { profile, result, pois: read("data/pois.json"), edges: read("data/edges.json") };
+  ctx = { profile, result, pois: read("tests/fixtures/data-2026-12/pois.json"), edges: read("tests/fixtures/data-2026-12/edges.json") };
 });
 
 describe("biểu đồ chuyến đi", () => {
