@@ -103,3 +103,24 @@ export function solveKnapsack2D(items, T, M) {
     }
     return chosen;
 }
+
+/**
+ * Cùng công thức với solveKnapsack2D nhưng chỉ trả bảng giá trị, không truy vết: ô [t * (M + 1) + m] là tổng Score lớn nhất
+ * khi có t ô giờ và m ô tiền. Một lần giải trả lời được mọi sức chứa nhỏ hơn; stayZones.js tra bảng này cho từng số ngày.
+ * O(n * T * M) thời gian, O(T * M) bộ nhớ.
+ */
+export function knapsackTable2D(items, T, M) {
+    const stride = M + 1;
+    const dp = new Float64Array((T + 1) * stride);
+    for (const { timeCells: wt, moneyCells: wm, score } of items) {
+        if (wt > T || wm > M) continue;
+        for (let t = T; t >= wt; t--) {
+            for (let m = M; m >= wm; m--) {
+                const slot = t * stride + m;
+                const take = dp[slot - wt * stride - wm] + score;
+                if (take > dp[slot]) dp[slot] = take;
+            }
+        }
+    }
+    return dp;
+}

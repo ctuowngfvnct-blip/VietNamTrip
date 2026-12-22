@@ -491,3 +491,45 @@ Hai chỗ khác phải biết theo:
 | trong đó vì quá tiền | 4,5% | 9,9% |
 
 Hai dòng cuối vượt mục tiêu (15% và 5%). Select chưa biết trước chuyến nào sẽ phải đổi khách sạn, nên chọn dư rồi Validate mới cắt. Đã thử dự trù trước tiền dọn trong `budgetPlan`, nhưng chỉ còn 241 lịch lành nên không dùng.
+
+
+## 9. Chọn vùng trước, chọn điểm sau ([`stayZones.js`](../src/VietNamTrip.Core/stayZones.js))
+
+**Vấn đề.** Sau sáp nhập, một tỉnh có thể gồm hai nơi cách nhau mấy tiếng, như Đà Lạt và Phan Thiết. Select hỏi "điểm này cách khách sạn gần nhất bao xa?". Đà Lạt có khách sạn, Phan Thiết cũng có, nên điểm nào trông cũng gần. Chuyến xe nối hai nơi thì không nằm trong bảng tính nào. Đo trên 120 chuyến có đổi khách sạn: tiền xe thật vượt dự trù trung bình 4,8 triệu mỗi chuyến, trong khi tiền phòng và tiền ăn đều nằm trong dự trù.
+
+**Cách giải.** Đổi thứ tự câu hỏi, giống người thật lên kế hoạch: ở đâu trước, đi chơi gì sau.
+
+1. **Gom khách sạn thành vùng** bằng union-find: hai khách sạn cách nhau không quá 30 phút thì nối lại, mỗi nhóm liên thông là một vùng. $O(L^2)$, L là số khách sạn của tỉnh.
+2. **Chấm từng vùng** bằng một bảng knapsack 2 chiều. Bảng tính cho D ngày chứa sẵn đáp án cho 1, 2, ..., D - 1 ngày, nên chỉ giải một lần rồi tra.
+3. **Ghép vùng** bằng quy hoạch động:
+
+```
+best[d][m] = max theo d', m' của  best_trước[d - d'][m - m' - tiền xe sang vùng z] + V_z[d' ngày - giờ xe][m']
+```
+
+Thử mọi thứ tự của tối đa 3 vùng. Độ phức tạp $O(Z \cdot n \cdot T \cdot M + S \cdot D^2 \cdot M^2)$: Z là số vùng, S là số dãy vùng, D là số ngày, M = 60 ô tiền.
+
+**Tiền của một vùng** gồm vé và chặng tới từng điểm, cộng phần vượt dự trù của `budgetPlan`: phòng đắt hơn, chặng về khách sạn dài hơn, đường từ tỉnh trước vào xa hơn. Phòng rẻ ở xa vì thế không còn được lợi giả.
+
+**Luật phụ.** Qua thêm vùng phải hơn ở yên ít nhất 5% Score. Vùng có điểm đã ghim luôn được ưu tiên. Đã ghim khách sạn thì chỉ ở đó. Ví không đủ cho phương án nào thì lấy vùng rẻ nhất rồi để Validate phán xử.
+
+**Ví dụ tính tay.** 3 ngày, mỗi ngày 2 điểm. Vùng A có 6 điểm Score 0,5. Vùng B có 2 điểm Score 0,9. Ở yên A: 6 x 0,5 = 3,0. A hai ngày rồi B một ngày: 4 x 0,5 + 2 x 0,9 = 3,8, hơn 5% nên đi. Nếu chuyến xe mất nửa ngày thì thứ tự bắt đầu quan trọng: tới B sau thì mất một điểm 0,9, tới B trước thì chỉ mất một điểm 0,5, còn 3,3, vẫn nên đi. Mất trọn một ngày thì còn 2,8, vậy ở yên.
+
+**Chỗ xấp xỉ.** Khi so các dãy nhiều vùng, mỗi điểm chỉ tính cho vùng gần nó nhất, và chỗ chơi tối không được tính vào điểm của vùng.
+
+**Các bước sau** nhận danh sách chặng ở qua `ctx.provinceDays`, mỗi chặng có `poiIds`. Group chia ngày trong từng chặng, và Validate không đắp điểm vùng này vào ngày của vùng kia.
+
+### Số đo trước và sau
+
+304 chuyến của `npm run health`, data 34 tỉnh (566169b). "Trước" là bản ở mục 8.
+
+| | Trước | Sau |
+|---|---|---|
+| Lịch lành | 245 | 248 |
+| Điểm đã chọn rồi bị Validate bỏ (mục tiêu 15%) | 21,1% | 8,8% |
+| trong đó vì quá tiền (mục tiêu 5%) | 9,9% | 4,5% |
+| Số điểm mỗi lịch, tính cả buổi tối | 8,7 | 9,2 |
+| Tổng Score mỗi lịch (245 chuyến cả hai bản đều lập được) | 3,56 | 3,69 |
+| Chuyến có đi chơi tối | 85 | 92 |
+
+Không chuyến nào từ lập được thành bị từ chối. Đã thử ngưỡng gộp vùng 45 và 60 phút: 60 phút làm tỉ lệ bỏ điểm tăng lại.

@@ -39,7 +39,7 @@ export function buildTrace(ctx) {
     if (!ctx.plan || !Array.isArray(ctx.orderedDays)) return null;
     const perDay = ctx.plan.budget?.perDay ?? [];
     return {
-        provinceDays: ctx.provinceDays ?? null,
+        provinceDays: ctx.provinceDays?.map(({ provinceId, days, zone }) => ({ provinceId, days, hotels: zone?.hotels.map((h) => h.name) ?? [] })) ?? null,
         budgetPlan: ctx.budgetPlan ?? null,
         unreachable: [...(ctx.tripFrame?.unreachable ?? [])],
         draft: {
