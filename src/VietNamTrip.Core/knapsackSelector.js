@@ -22,9 +22,11 @@
 
 import { computeHeadcountFactors, isLodgingChargedDay } from "./budgetRules.js";
 import { EVENING_MAX_LEG_MINUTES, isNightOnly, isNightPlace, planEvening } from "./evening.js";
+import { estimateInterProvinceTransfer } from "./interProvinceTravel.js";
 import { solveKnapsack2D } from "./knapsackDp.js";
 import { tripWeekdayKeys } from "./openingHours.js";
-import { PACE_HOURS_PER_DAY, dayCapacity, effectiveActiveMinutes } from "./paceConfig.js";
+import { PACE_HOURS_PER_DAY, dayCapacity, effectiveActiveMinutes, getPaceRule } from "./paceConfig.js";
+import { nearestZone, planStays } from "./stayZones.js";
 import { buildTripFrame } from "./tripFrame.js";
 
 export { PACE_HOURS_PER_DAY };
@@ -155,7 +157,7 @@ function weigh(item, capacity, activeMinutes, factors, legs) {
         : Math.max(item.weight + legMinutes, floorMinutes);
     const legCost = legs?.get(item.poi.id)?.legCostVnd ?? 0;
     const price = Number.isFinite(item.poi.price_vnd) ? item.poi.price_vnd : 0;
-    return { ...item, timeWeight, moneyWeight: price * factors.headcount + legCost * factors.vehicles };
+    return { ...item, leg: legs?.get(item.poi.id), timeWeight, moneyWeight: price * factors.headcount + legCost * factors.vehicles };
 }
 
 /**
@@ -163,14 +165,14 @@ function weigh(item, capacity, activeMinutes, factors, legs) {
  * tiền tính trên phong bì cả chuyến. Vượt phong bì thì chỉ cảnh báo chứ không bỏ: người dùng đã nói thẳng là muốn đi,
  * mà phong bì là số ước lượng; nếu hoá đơn thật cũng vượt, Validate sẽ báo BUDGET_EXCEEDED.
  */
-function reservePinnedPois(items, timeLeftOf, envelopeVnd) {
+function reservePinnedPois(items, timeLeftOf, envelopeVnd, stayOf) {
     const pinnedSelected = [];
     const pinnedDropped = [];
     const warnings = [];
     let moneyLeft = envelopeVnd;
     for (const item of items) {
         if (!item.pinned) continue;
-        const key = timeLeftOf.has(item.poi.province_id) ? item.poi.province_id : ANY_PROVINCE;
+        const key = stayOf(item.poi.id);
         const timeLeft = timeLeftOf.get(key) ?? 0;
         if (item.timeWeight > timeLeft + SCORE_EPS) {
             pinnedDropped.push(item.poi.id);
@@ -230,6 +232,44 @@ function filterSimilarCandidates(candidates, pinnedSelected, maxSimilar, thresho
 }
 
 /**
+ * Đổi "tỉnh này mấy ngày" thành "vùng này mấy ngày". Mỗi chặng ở giữ luôn danh sách điểm đi được từ vùng đó (poiIds):
+ * Group, Validate dựa vào đó để không xếp điểm vùng này vào ngày của vùng kia.
+ */
+function chooseStays(frame, candidates, pinnedIds, profile, capacity, factors, envelopeVnd, weighIn) {
+    const maxTravelMinutes = getPaceRule(profile.pace).maxTravelMinutes;
+    const daytime = candidates.filter((it) => !isNightOnly(it.poi));
+    let from = null; // khách sạn của chặng trước, để biết vào tỉnh này bằng vùng nào thì rẻ
+    return frame.provinceDays.flatMap(({ provinceId, days }, index) => {
+        const zones = frame.zones.get(provinceId);
+        const entryVnd = zones.map((z) => (estimateInterProvinceTransfer(from, z.hotels[0])?.costVnd ?? 0) * factors.vehicles);
+        const cheapestEntry = Math.min(...entryVnd);
+        const plan = planStays({
+            lastNightCharged: index < frame.provinceDays.length - 1 || isLodgingChargedDay(profile.days - 1, profile.days, profile),
+            entryVndOf: (zone) => entryVnd[zones.indexOf(zone)] - cheapestEntry,
+            zones, days, maxTravelMinutes, vehicles: factors.vehicles,
+            items: daytime.filter((it) => it.poi.province_id === provinceId),
+            moneyVnd: Math.max(0, envelopeVnd) * (days / profile.days),
+            dayCells: capacity.kMax * FLOOR_CELLS, cellMinutes: capacity.floorMinutes / FLOOR_CELLS, weigh: weighIn
+        });
+        // Đêm cuối không ngủ lại: đừng để vùng cuối cùng chỉ được đúng một ngày nếu đi ngược lại thì tránh được.
+        const isLast = index === frame.provinceDays.length - 1;
+        const stays = isLast && plan.length > 1 && plan.at(-1).days === 1 && plan[0].days > 1 ? reverseStays(plan) : plan;
+        const chosen = stays.map((s) => s.zone);
+        from = chosen.at(-1).hotels[0] ?? null;
+        // Điểm đã ghim thì luôn có chỗ, dù quá xa: để Validate báo lỗi rõ ràng chứ không lặng lẽ biến mất.
+        const home = new Map([...zones[0].legs.keys()].map((id) => [
+            id, nearestZone(id, chosen, pinnedIds.has(id) ? Infinity : maxTravelMinutes)
+        ]));
+        return stays.map((s) => ({ ...s, provinceId, poiIds: new Set([...home].filter(([, zone]) => zone === s.zone).map(([id]) => id)) }));
+    });
+}
+
+function reverseStays(plan) {
+    const moves = plan.map(({ moveMinutes, moveVnd }) => ({ moveMinutes, moveVnd }));
+    return [...plan].reverse().map((s, i) => ({ ...s, ...(i === 0 ? moves[0] : moves[plan.length - i]) }));
+}
+
+/**
  * Chọn chỗ chơi tối cho từng tỉnh. Mỗi đêm một suất và chỗ nào cũng chiếm đúng một suất, tức là knapsack mà mọi vật
  * nặng bằng nhau: lấy Score cao xuống thấp là đã tối ưu, không cần quy hoạch động.
  *
@@ -237,23 +277,23 @@ function filterSimilarCandidates(candidates, pinnedSelected, maxSimilar, thresho
  * - Chỗ mở cả ngày chỉ được kéo sang tối khi tỉnh đó vẫn còn ít nhất một điểm ban ngày cho mỗi ngày.
  * O(n * d), n là số ứng viên (đã xếp sẵn theo Score), d là số ngày.
  */
-function pickEvenings(items, frame, profile, capacity, factors, envelopeVnd) {
+function pickEvenings(items, stays, frame, profile, capacity, factors, envelopeVnd) {
     const picked = [];
-    if (!frame?.provinceDays || !profile.startDate) return picked;
+    if (!stays[0]?.poiIds || !profile.startDate) return picked;
     const weekdays = tripWeekdayKeys(profile.startDate, profile.days);
     let walletVnd = Math.max(0, envelopeVnd) / (capacity.kMax + 1);
     let firstDay = 0;
-    for (const { provinceId, days } of frame.provinceDays) {
+    for (const { days, poiIds } of stays) {
         const nights = weekdays.slice(firstDay, firstDay + days)
             .filter((_, i) => isLodgingChargedDay(firstDay + i, profile.days, profile));
         firstDay += days;
-        const own = items.filter((it) => it.poi.province_id === provinceId);
+        const own = items.filter((it) => poiIds.has(it.poi.id));
         let daytimeLeft = own.filter((it) => !isNightOnly(it.poi)).length;
         let slots = nights.length;
         const candidates = own.filter((it) => isNightPlace(it.poi));
         for (const it of [...candidates.filter((x) => x.pinned), ...candidates.filter((x) => !x.pinned)]) {
             if (slots === 0) break;
-            const leg = frame.legs.get(it.poi.id) ?? { hotelMinutes: 0, legCostVnd: 0 };
+            const leg = it.leg ?? { hotelMinutes: 0, legCostVnd: 0 };
             const opensSomeNight = leg.hotelMinutes <= EVENING_MAX_LEG_MINUTES && nights.some((weekday) =>
                 planEvening(it.poi, weekday, { legMinutes: leg.hotelMinutes, pace: profile.pace }).fits);
             const allDay = !isNightOnly(it.poi);
@@ -296,8 +336,16 @@ export function selectPois(validPois, scores, profile, options = {}) {
     const { candidates, droppedByType, droppedByScore, droppedInvalidWeight, droppedByReach } =
         partitionCandidates(validPois, scores, selectableTypes, pinnedIds, frame?.unreachable ?? new Set());
     const envelopeVnd = frame ? frame.budgetPlan.activityEnvelopeVnd : Infinity;
-    const weighed = candidates.map((it) => weigh(it, capacity, activeMinutes, factors, frame?.legs));
-    const evenings = pickEvenings(weighed, frame, profile, capacity, factors, envelopeVnd);
+    const weighIn = (it, zone) => weigh(it, capacity, activeMinutes, factors, zone?.legs ?? frame?.legs);
+    const stays = frame?.provinceDays
+        ? chooseStays(frame, candidates, pinnedIds, profile, capacity, factors, envelopeVnd, weighIn)
+        : [{ provinceId: ANY_PROVINCE, days: profile.days }];
+    const stayIndex = new Map(stays.flatMap((s, i) => [...(s.poiIds ?? [])].map((id) => [id, i])));
+    const stayOf = (id) => stayIndex.get(id) ?? 0;
+    const moveVnd = stays.reduce((sum, s) => sum + (s.moveVnd ?? 0), 0);
+    const outside = candidates.filter((it) => stays[0].poiIds && !stayIndex.has(it.poi.id));
+    const weighed = candidates.filter((it) => !outside.includes(it)).map((it) => weighIn(it, stays[stayOf(it.poi.id)].zone));
+    const evenings = pickEvenings(weighed, stays, frame, profile, capacity, factors, envelopeVnd);
     const eveningIds = new Set(evenings.map((it) => it.poi.id));
     const eveningVnd = evenings.reduce((sum, it) => sum + it.moneyWeight, 0);
     // Đã biết khung chuyến đi thì chỗ chỉ mở tối mà không được suất tối nào sẽ bị loại hẳn: ban ngày nó đóng cửa.
@@ -305,9 +353,8 @@ export function selectPois(validPois, scores, profile, options = {}) {
     const noEvening = frame ? leftOver.filter((it) => isNightOnly(it.poi)) : [];
     const items = leftOver.filter((it) => !noEvening.includes(it));
 
-    const segments = frame?.provinceDays ?? [{ provinceId: ANY_PROVINCE, days: profile.days }];
-    const timeLeftOf = new Map(segments.map((s) => [s.provinceId, s.days * capacity.dayMinutes]));
-    const { pinnedSelected, pinnedDropped, warnings, moneyLeft } = reservePinnedPois(items, timeLeftOf, envelopeVnd - eveningVnd);
+    const timeLeftOf = new Map(stays.map((s, i) => [i, Math.max(0, s.days * capacity.dayMinutes - (s.moveMinutes ?? 0))]));
+    const { pinnedSelected, pinnedDropped, warnings, moneyLeft } = reservePinnedPois(items, timeLeftOf, envelopeVnd - eveningVnd - moveVnd, stayOf);
     for (const it of noEvening.filter((x) => x.pinned)) {
         pinnedDropped.push(it.poi.id);
         warnings.push({ code: "PINNED_NO_EVENING", poiId: it.poi.id });
@@ -318,12 +365,12 @@ export function selectPois(validPois, scores, profile, options = {}) {
     const selected = [...pinnedSelected];
     const byProvince = [];
     let carryVnd = 0;
-    for (const { provinceId, days } of segments) {
-        const own = dpItems.filter((it) => provinceId === ANY_PROVINCE || it.poi.province_id === provinceId);
+    for (const [index, { provinceId, days }] of stays.entries()) {
+        const own = dpItems.filter((it) => stayOf(it.poi.id) === index);
         const moneyCapacity = moneyLeft * (days / profile.days) + carryVnd;
-        const solved = solveProvince(own, timeLeftOf.get(provinceId), moneyCapacity, capacity.floorMinutes);
+        const solved = solveProvince(own, timeLeftOf.get(index), moneyCapacity, capacity.floorMinutes);
         const { cells } = solved;
-        const pinnedHere = pinnedSelected.filter((p) => p.province_id === provinceId).length;
+        const pinnedHere = pinnedSelected.filter((p) => stayOf(p.id) === index).length;
         const chosen = frame ? topUpCheapest(solved.chosen, own, days - pinnedHere) : solved.chosen;
         const ids = new Set(chosen.map((p) => p.id));
         const usedVnd = own.reduce((sum, it) => sum + (ids.has(it.poi.id) ? it.moneyWeight : 0), 0);
@@ -344,13 +391,14 @@ export function selectPois(validPois, scores, profile, options = {}) {
 
     return {
         selected,
+        stays,
         eveningIds: [...eveningIds],
         meta: {
             capacityMinutes, usedMinutes: sum("weight"), usedWeightMinutes: Math.round(sum("timeWeight")),
             maxPois: profile.days * capacity.kMax,
             activityEnvelopeVnd: Number.isFinite(envelopeVnd) ? envelopeVnd : null, usedVnd: sum("moneyWeight") + eveningVnd,
             totalScore: sum("score") + evenings.reduce((total, it) => total + it.score, 0), byProvince,
-            eveningIds: [...eveningIds], droppedByEvening: noEvening.map((it) => it.poi.id),
+            eveningIds: [...eveningIds], droppedByZone: outside.map((it) => it.poi.id), droppedByEvening: noEvening.map((it) => it.poi.id),
             droppedByKnapsack: dpItems.filter((it) => !picked.has(it.poi.id)).map((it) => it.poi.id),
             droppedByType, droppedByScore, droppedInvalidWeight, droppedByReach, droppedBySimilarity, pinnedDropped, warnings
         }
@@ -403,10 +451,10 @@ export class KnapsackSelector {
                 validation: { ok: false, violations: [problem.violation] }
             };
         }
-        const { selected, eveningIds, meta } = selectPois(ctx.validPois, ctx.scores, ctx.profile, { ...this.options, frame });
+        const { selected, eveningIds, stays, meta } = selectPois(ctx.validPois, ctx.scores, ctx.profile, { ...this.options, frame });
         return {
             ...ctx, tripFrame: frame, selected, eveningIds, selectionMeta: meta,
-            provinceDays: frame.provinceDays, budgetPlan: frame.budgetPlan
+            provinceDays: frame.provinceDays && stays, budgetPlan: frame.budgetPlan
         };
     }
 }

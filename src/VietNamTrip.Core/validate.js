@@ -7,7 +7,7 @@
 
 import { attachItinerary } from "./attach.js";
 import { isNightOnly, splitEvening } from "./evening.js";
-import { groupPois } from "./group.js";
+import { belongsTo, groupPois } from "./group.js";
 import { comparePois } from "./knapsackSelector.js";
 import { orderDays } from "./order.js";
 import { cheapestComfort } from "./budgetPlan.js";
@@ -325,9 +325,9 @@ const violationsOf = (state, ctx) => collectPlanViolations(state.plan, state.sch
 
 // Ngày nào thuộc tỉnh nào đã chốt từ Select; không cho điểm của tỉnh này chen vào ngày của tỉnh kia.
 function dayMatcher(ctx) {
-    const provinceOf = ctx.provinceDays?.flatMap((s) => Array(s.days).fill(s.provinceId));
+    const stayOf = ctx.provinceDays?.flatMap((s) => Array(s.days).fill(s));
     const eveningIds = new Set(ctx.eveningIds ?? []);
-    return (poi, dayIndex) => (!provinceOf || provinceOf[dayIndex] === poi.province_id)
+    return (poi, dayIndex) => (!stayOf || belongsTo(stayOf[dayIndex], poi))
         && (!eveningIds.has(poi.id) || isLodgingChargedDay(dayIndex, ctx.profile.days, ctx.profile));
 }
 

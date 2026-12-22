@@ -82,9 +82,9 @@ export const ALGORITHMS = [
     noMeasure: "Module này đọc file cấu hình trên máy chủ nên không chạy lại trong trình duyệt được.",
   },
   {
-    id: "knapsack", part: "Tám bước lập lịch", name: "3. Select: knapsack 2 chiều", file: "knapsackSelector.js, knapsackDp.js, budgetPlan.js, tripFrame.js",
+    id: "knapsack", part: "Tám bước lập lịch", name: "3. Select: knapsack 2 chiều", file: "knapsackSelector.js, knapsackDp.js, budgetPlan.js, tripFrame.js, stayZones.js",
     problem: "Vali có hai giới hạn cùng lúc: số phút và số tiền. Nhét những điểm nào để tổng Score lớn nhất?",
-    how: "Với mỗi điểm, mỗi mức thời gian và mỗi mức tiền, so hai khả năng lấy hoặc bỏ rồi ghi lại cái tốt hơn. Mỗi điểm nặng ít nhất bằng 1/kMax của một ngày, nên luật tối đa kMax điểm mỗi ngày nằm sẵn trong chiều thời gian. Mỗi tỉnh giải riêng, tỉnh nào cũng có phần. Chỗ chơi tối được chọn trước, mỗi đêm một chỗ: chỗ nào cũng chiếm đúng một suất nên lấy Score cao xuống là đã tối ưu.",
+    how: "Với mỗi điểm, mỗi mức thời gian và mỗi mức tiền, so hai khả năng lấy hoặc bỏ rồi ghi lại cái tốt hơn. Mỗi điểm nặng ít nhất bằng 1/kMax của một ngày, nên luật tối đa kMax điểm mỗi ngày nằm sẵn trong chiều thời gian. Trước đó tỉnh nào có nhiều vùng cách xa nhau thì chọn ở vùng nào mấy ngày, rồi mỗi vùng giải riêng. Chỗ chơi tối được chọn trước, mỗi đêm một chỗ: chỗ nào cũng chiếm đúng một suất nên lấy Score cao xuống là đã tối ưu.",
     structure: "Bảng dp hai chiều (ô thời gian × ô tiền) trải phẳng trong một mảng, và bảng đánh dấu lấy hay bỏ để lần ngược ra danh sách.",
     time: "O(n · T · M), T là số ô thời gian, M là số ô tiền", space: "O(n · T · M) byte cho bảng đánh dấu, có trần 16 MB",
     why: "Bản một chiều chỉ nhìn đồng hồ, nên bản nháp thường tốn gấp đôi ngân sách rồi để Validate cắt nát. Tham lam nhanh hơn nhưng có thể chọn hụt. Thử hết mọi cách thì tốn 2ⁿ.",
@@ -323,6 +323,7 @@ function whySelect(r) {
     `Phong bì đó từ đâu ra: ngân sách ${tien(r.profile.budgetVnd)}, trừ phòng ${tien(plan.lodgingReserveVnd)}, ăn ${tien(plan.foodReserveVnd)}, xe về khách sạn ${tien(plan.localTransportReserveVnd)}${plan.interProvinceReserveVnd ? `, chuyển tỉnh ${tien(plan.interProvinceReserveVnd)}` : ""}.`,
     left > 0 && `Suýt được chọn: ${m.droppedByKnapsack.slice(0, 2).map((id) => `${name(id)} (${so(r.scores[id])})`).join(", ")}. Lấy vào thì phải bỏ những điểm cộng lại đáng hơn.`,
     m.droppedByReach.length > 0 && `Quá xa, đi rồi về đã hết trần đi đường: ${m.droppedByReach.slice(0, 3).map(name).join(", ")}${m.droppedByReach.length > 3 ? ` và ${m.droppedByReach.length - 3} chỗ nữa` : ""}.`,
+    m.droppedByZone?.length > 0 && `Nằm ở vùng khác, qua đó tốn hơn được: ${m.droppedByZone.slice(0, 3).map(name).join(", ")}${m.droppedByZone.length > 3 ? ` và ${m.droppedByZone.length - 3} chỗ nữa` : ""}.`,
     m.droppedBySimilarity.length > 0 && `Bỏ ${m.droppedBySimilarity.length} điểm na ná điểm đã có.`];
 }
 
@@ -330,7 +331,7 @@ function whyGroup(r, provinces) {
   const tr = r?.trace;
   if (!tr) return null;
   const segs = tr.provinceDays ?? [], tinh = (id) => provinces?.find((p) => p.id === id)?.name ?? id;
-  return [segs.length > 1 && `Số ngày mỗi tỉnh: ${segs.map((s) => `${tinh(s.provinceId)} ${s.days}`).join(", ")}. Tỉnh nhiều điểm đi được hơn thì được nhiều ngày hơn, nhưng tỉnh nào cũng có ít nhất một.`,
+  return [segs.length > 1 && `Số ngày mỗi chặng: ${segs.map((s) => `${tinh(s.provinceId)}${segs.filter((x) => x.provinceId === s.provinceId).length > 1 ? ` (quanh ${s.hotels[0]})` : ""} ${s.days}`).join(", ")}. Tỉnh nhiều điểm đi được hơn thì được nhiều ngày hơn, nhưng tỉnh nào cũng có ít nhất một.`,
     ...tr.draft.days.map((d) => `Ngày ${d.day}: ${d.stops.join(", ") || "trống"}. Đoán đi đường ${d.estimatedMinutes} phút, Order đo ra ${d.travelMinutes}.`)];
 }
 
