@@ -294,7 +294,7 @@ Kết quả trả về: `{ ...firstResult, relaxations: [dietary, lodging_type(s
 ## 6. C (Giao diện GĐ5) — Giải thích vì sao chọn mỗi điểm (Task C1)
 
 - **Ý tưởng:** câu lý do lấy thẳng từ các thành phần Score đã lưu trong `scoreDetails`, nên luôn khớp với lý do thuật toán thật sự dùng để chọn.
-- **Cách làm (`explain.js`):** tính đóng góp `w × giá trị` của I, G, S, R; bỏ thành phần bằng 0; sắp giảm dần, bằng nhau thì theo thứ tự cố định I → G → S → R (BR 8.3.4); lấy 2 cái đầu rồi chuyển thành lời. Thêm "mở cửa <thứ> lúc <giờ đến>", "Bạn đã đánh sao" nếu `pinned`, "(thông tin có thể đã thay đổi)" nếu `stale`.
+- **Cách làm (`explain.js`):** tính đóng góp `w × giá trị` của I, G, S, R; bỏ thành phần bằng 0; sắp giảm dần, bằng nhau thì theo thứ tự cố định I → G → S → R (BR 8.3.4); lấy 2 cái đầu rồi chuyển thành lời. Thêm "open <thứ> at <giờ đến>", "You starred this" nếu `pinned`, "(details may have changed)" nếu `stale`.
 - **Độ phức tạp:** mỗi điểm sắp 4 phần tử, coi như O(1); cả lịch trình O(m) với m là số điểm.
 
 ### 6.1. Ví dụ tính tay (Task C1)
@@ -321,7 +321,7 @@ Câu giải thích chỉ xét {I, G, S, R}: đóng góp lần lượt 0,2000 / 0
 - S → tháng của ngày đi là 12 → "đúng mùa tháng 12".
 - Ngày 4 = 25/12 + 3 ngày = 28/12/2026, thứ Hai (spec mục 10 ý 3); giờ đến từ Schedule là 10:48.
 
-Kết quả: **"Chọn vì hợp sở thích văn hóa và đúng mùa tháng 12, mở cửa thứ Hai lúc 10:48"**.
+Kết quả: **"Chosen for your interest in culture and the December season, open Monday at 10:48"**.
 
 Đối chiếu: **Thác Datanla** cùng ngày có I = 1/3 (đóng góp 0,10) nhưng R = 0,87 (0,1305) và S = 0,90 (0,135), nên câu của nó là "đúng mùa tháng 12 và được đánh giá cao". Đây là hệ quả bậc hai nêu trong task: khi I thấp, điểm được chọn nhờ R, và câu giải thích cho thấy điều đó.
 

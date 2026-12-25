@@ -4,44 +4,44 @@ import { loadWishlist, toggleStar, isStarred, subscribeWishlist } from "../src/V
 
 const ZOOM_HIEN_GHIM = 8; // nhỏ hơn mức này thì hotspot chỉ là chấm sáng, đỡ che kín bản đồ
 
-// Mỗi loại POI: tên tiếng Việt, màu ghim, nét vẽ icon (khung 24x24)
+// Mỗi loại POI: tên hiển thị, màu ghim, nét vẽ icon (khung 24x24)
 export const LOAI_POI = {
-    attraction: { ten: "Tham quan", mau: "#2f9e5b", icon: "M3 19 L9.5 7 L13 13 L15.5 9.5 L21 19 Z" },
-    experience: { ten: "Trải nghiệm", mau: "#7b68e0", icon: "M5 6 H19 V10 A2 2 0 0 0 19 14 V18 H5 V14 A2 2 0 0 0 5 10 Z" },
-    restaurant: { ten: "Ăn uống", mau: "#dd6b20", icon: "M6 3 V9 A2.5 2.5 0 0 0 7.5 11 V21 H9.5 V11 A2.5 2.5 0 0 0 11 9 V3 H9.6 V8 H9.2 V3 H7.8 V8 H7.4 V3 Z M15 3 C13 5 13 10 14.5 13 V21 H17 V3 Z" },
-    lodging: { ten: "Lưu trú", mau: "#3b7dd8", icon: "M3 6 H5 V13 H11 V9 H18 A3 3 0 0 1 21 12 V19 H19 V16 H5 V19 H3 Z" },
-    shop: { ten: "Mua sắm", mau: "#d0488a", icon: "M5 8 H8 A4 4 0 0 1 16 8 H19 L20 20 H4 Z M10 8 H14 A2 2 0 0 0 10 8 Z" },
-    transport_hub: { ten: "Bến xe, sân bay", mau: "#5d6f7e", icon: "M5 5 H19 V17 H17.5 V19.5 H15 V17 H9 V19.5 H6.5 V17 H5 Z M7 7.5 V12 H17 V7.5 Z" },
-    hospital: { ten: "Bệnh viện", mau: "#d23c3c", icon: "M10 4 H14 V10 H20 V14 H14 V20 H10 V14 H4 V10 H10 Z" },
-    pharmacy: { ten: "Nhà thuốc", mau: "#1796a0", icon: "M7 4 H17 V7 H7 Z M6 8.5 H18 V20 H6 Z M11 11 V13 H9 V15.5 H11 V17.5 H13 V15.5 H15 V13 H13 V11 Z" }
+    attraction: { ten: "Sights", mau: "#2f9e5b", icon: "M3 19 L9.5 7 L13 13 L15.5 9.5 L21 19 Z" },
+    experience: { ten: "Experiences", mau: "#7b68e0", icon: "M5 6 H19 V10 A2 2 0 0 0 19 14 V18 H5 V14 A2 2 0 0 0 5 10 Z" },
+    restaurant: { ten: "Food", mau: "#dd6b20", icon: "M6 3 V9 A2.5 2.5 0 0 0 7.5 11 V21 H9.5 V11 A2.5 2.5 0 0 0 11 9 V3 H9.6 V8 H9.2 V3 H7.8 V8 H7.4 V3 Z M15 3 C13 5 13 10 14.5 13 V21 H17 V3 Z" },
+    lodging: { ten: "Stays", mau: "#3b7dd8", icon: "M3 6 H5 V13 H11 V9 H18 A3 3 0 0 1 21 12 V19 H19 V16 H5 V19 H3 Z" },
+    shop: { ten: "Shopping", mau: "#d0488a", icon: "M5 8 H8 A4 4 0 0 1 16 8 H19 L20 20 H4 Z M10 8 H14 A2 2 0 0 0 10 8 Z" },
+    transport_hub: { ten: "Stations & airports", mau: "#5d6f7e", icon: "M5 5 H19 V17 H17.5 V19.5 H15 V17 H9 V19.5 H6.5 V17 H5 Z M7 7.5 V12 H17 V7.5 Z" },
+    hospital: { ten: "Hospitals", mau: "#d23c3c", icon: "M10 4 H14 V10 H20 V14 H14 V20 H10 V14 H4 V10 H10 Z" },
+    pharmacy: { ten: "Pharmacies", mau: "#1796a0", icon: "M7 4 H17 V7 H7 Z M6 8.5 H18 V20 H6 Z M11 11 V13 H9 V15.5 H11 V17.5 H13 V15.5 H15 V13 H13 V11 Z" }
 };
 
-const THU = [["mon", "T2"], ["tue", "T3"], ["wed", "T4"], ["thu", "T5"], ["fri", "T6"], ["sat", "T7"], ["sun", "CN"]];
-const DO_KHO = { easy: "Dễ đi", moderate: "Vừa sức", hard: "Khó" };
+const THU = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
+const DO_KHO = { easy: "Easy", moderate: "Moderate", hard: "Hard" };
 
 // Gộp các ngày liền nhau có cùng giờ mở cửa: 7 ngày giống nhau thì còn đúng 1 dòng
 export function gopGioMoCua(gio = {}) {
     const nhom = [];
     for (const [khoa, ten] of THU) {
-        const giaTri = gio?.[khoa] ?? "chưa rõ";
+        const giaTri = gio?.[khoa] ?? "unknown";
         const cuoi = nhom.at(-1);
         if (cuoi && cuoi.giaTri === giaTri) cuoi.den = ten;
         else nhom.push({ tu: ten, den: ten, giaTri });
     }
     return nhom.map(({ tu, den, giaTri }) => {
-        const ngay = nhom.length === 1 ? "Hằng ngày" : tu === den ? tu : `${tu}–${den}`;
-        const chu = giaTri === "closed" ? "đóng cửa" : giaTri === "00:00-24:00" ? "cả ngày" : giaTri.replaceAll(",", ", ");
+        const ngay = nhom.length === 1 ? "Every day" : tu === den ? tu : `${tu}–${den}`;
+        const chu = giaTri === "closed" ? "closed" : giaTri === "00:00-24:00" ? "open 24 hours" : giaTri.replaceAll(",", ", ");
         return `${ngay}: ${chu}`;
     });
 }
 
 // Các dòng thông tin của một POI; field nào dữ liệu để trống thì bỏ qua, không đoán
 export function thongTinPoi(poi) {
-    const dong = [["Giờ mở cửa", gopGioMoCua(poi.opening_hours).join("\n")]];
-    if (poi.visit_minutes) dong.push(["Thời gian tham quan", `${poi.visit_minutes.short}–${poi.visit_minutes.long} phút`]);
-    if (typeof poi.price_vnd === "number") dong.push(["Giá tham khảo", `${poi.price_vnd.toLocaleString("vi-VN")} đ`]);
-    if (DO_KHO[poi.difficulty]) dong.push(["Độ khó", DO_KHO[poi.difficulty]]);
-    if (typeof poi.popularity === "number") dong.push(["Độ nổi tiếng", `${Math.round(poi.popularity * 100)}/100`]);
+    const dong = [["Opening hours", gopGioMoCua(poi.opening_hours).join("\n")]];
+    if (poi.visit_minutes) dong.push(["Visit time", `${poi.visit_minutes.short}–${poi.visit_minutes.long} min`]);
+    if (typeof poi.price_vnd === "number") dong.push(["Approx. price", `${poi.price_vnd.toLocaleString("en-US")} VND`]);
+    if (DO_KHO[poi.difficulty]) dong.push(["Difficulty", DO_KHO[poi.difficulty]]);
+    if (typeof poi.popularity === "number") dong.push(["Popularity", `${Math.round(poi.popularity * 100)}/100`]);
     return dong;
 }
 
@@ -114,7 +114,7 @@ export function taoHotspot(map, { pois, tenTinh }) {
         capNhatMarker(cu);
         capNhatMarker(moi);
         const dong = the("button", "dong-khung", "×");
-        dong.setAttribute("aria-label", "Đóng khung");
+        dong.setAttribute("aria-label", "Close panel");
         dong.onclick = () => datKhung(null);
         khung.replaceChildren(dong, ...noiDung);
         khung.hidden = moi === null;
@@ -130,17 +130,17 @@ export function taoHotspot(map, { pois, tenTinh }) {
         for (const [ten, giaTri] of thongTinPoi(poi)) bang.append(the("dt", "", ten), the("dd", "", giaTri));
 
         const coSao = isStarred(id);
-        const nutSao = the("button", "nut-sao", coSao ? "★ Đã thêm vào Muốn đi" : "☆ Thêm vào Muốn đi");
+        const nutSao = the("button", "nut-sao", coSao ? "★ In your wishlist" : "☆ Add to wishlist");
         nutSao.setAttribute("aria-pressed", String(coSao));
         const loi = the("p", "loi-sao");
         loi.setAttribute("role", "status");
         nutSao.onclick = () => {
             toggleStar(id); // thành công thì subscribeWishlist bên dưới vẽ lại khung
-            if (isStarred(id) === coSao) loi.textContent = "Danh sách đã đủ 30 địa điểm. Bỏ sao bớt một nơi rồi thêm lại nhé.";
+            if (isStarred(id) === coSao) loi.textContent = "Your wishlist is full (30 places). Remove one, then try again.";
             else khung.querySelector(".nut-sao")?.focus();
         };
 
-        const nguon = the("a", "nguon-poi", "Xem nguồn thông tin");
+        const nguon = the("a", "nguon-poi", "View source");
         nguon.href = /^https?:\/\//.test(poi.source) ? poi.source : "#";
         nguon.target = "_blank";
         nguon.rel = "noopener noreferrer";
@@ -159,17 +159,17 @@ export function taoHotspot(map, { pois, tenTinh }) {
                 moPoi(poi.id);
             };
             const bo = the("button", "bo-sao", "★");
-            bo.setAttribute("aria-label", `Bỏ ${poi.name} khỏi Muốn đi`);
+            bo.setAttribute("aria-label", `Remove ${poi.name} from wishlist`);
             bo.onclick = () => toggleStar(poi.id);
             li.append(xem, bo);
             ul.append(li);
         }
-        const trong = the("p", "", "Chưa có địa điểm nào. Phóng to bản đồ, bấm vào một hotspot rồi bấm sao để thêm.");
-        datKhung("wishlist", the("h2", "", "Muốn đi"), ds.length ? ul : trong);
+        const trong = the("p", "", "Nothing here yet. Unlock a province, zoom in, click a place, then add it to your wishlist.");
+        datKhung("wishlist", the("h2", "", "Wishlist"), ds.length ? ul : trong);
     }
 
     function veSoSao() {
-        nutMuonDi.textContent = `★ Muốn đi (${loadWishlist().length})`;
+        nutMuonDi.textContent = `★ Wishlist (${loadWishlist().length})`;
     }
 
     // Chú thích màu, bấm vào thì ẩn/hiện loại đó

@@ -274,7 +274,7 @@ export function buildGuideAndContext(scheduledDays, pois, contextRecords, profil
             emergencyNumbers: EMERGENCY_NUMBERS,
             dressCodeRequiredFor: dressCodePois,
             groupNotes: profile?.groupTypes ?? [],
-            advisory: "Lịch trình chỉ mang tính gợi ý; luôn ưu tiên cảnh báo thời tiết và quy định tại điểm đến."
+            advisory: "This itinerary is only a suggestion; always follow weather warnings and local rules first."
         },
         souvenirs
     };

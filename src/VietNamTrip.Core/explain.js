@@ -7,18 +7,23 @@ const WEIGHT_KEY = { I: "wi", G: "wg", S: "ws", R: "wr" };
 const EPS = 1e-9;
 
 const INTEREST_LABEL = {
-  nature: "thiên nhiên", culture: "văn hóa", food: "ẩm thực", beach: "biển",
-  adventure: "phiêu lưu", spiritual: "tâm linh", photography: "chụp ảnh",
-  wellness: "thư giãn", nightlife: "cuộc sống về đêm", shopping: "mua sắm",
+  nature: "nature", culture: "culture", food: "food", beach: "beaches",
+  adventure: "adventure", spiritual: "spiritual sites", photography: "photography",
+  wellness: "wellness", nightlife: "nightlife", shopping: "shopping",
 };
 const GROUP_LABEL = {
-  solo: "đi một mình", couple: "cặp đôi", friends: "bạn bè", family: "gia đình",
-  children: "trẻ em", seniors: "người lớn tuổi", pets: "thú cưng",
+  solo: "solo travelers", couple: "couples", friends: "friends", family: "families",
+  children: "children", seniors: "seniors", pets: "pets",
 };
 const WEEKDAY_LABEL = {
-  mon: "thứ Hai", tue: "thứ Ba", wed: "thứ Tư", thu: "thứ Năm",
-  fri: "thứ Sáu", sat: "thứ Bảy", sun: "Chủ nhật",
+  mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday",
+  fri: "Friday", sat: "Saturday", sun: "Sunday",
 };
+
+const MONTH_LABEL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
 
 export function contributions(detail, weights) {
   return ORDER.map((key) => ({
@@ -42,36 +47,34 @@ export function topTwo(list) {
 export function phraseFor(key, poi, profile, stop, config) {
   if (key === "I") {
     const hit = (profile.interests ?? []).find((i) => interestMatch(poi, [i], config) > 0);
-    return hit ? `hợp sở thích ${INTEREST_LABEL[hit] ?? hit}` : null;
+    return hit ? `your interest in ${INTEREST_LABEL[hit] ?? hit}` : null;
   }
   if (key === "G") {
     const g = profile.groupTypes?.[0];
-    return g ? `hợp nhóm ${GROUP_LABEL[g] ?? g}` : null;
+    return g ? `suiting ${GROUP_LABEL[g] ?? g}` : null;
   }
   if (key === "S") {
     const month = Number(stop?.date?.slice(5, 7));
-    return month ? `đúng mùa tháng ${month}` : null;
+    return month ? `the ${MONTH_LABEL[month - 1]} season` : null;
   }
-  return "được đánh giá cao";
+  return "its popularity";
 }
 
 export function openingPhrase(stop) {
   const day = WEEKDAY_LABEL[stop?.weekday];
-  return day ? `mở cửa ${day} lúc ${stop.arrive}` : null;
+  return day ? `open ${day} at ${stop.arrive}` : null;
 }
 
 export function buildExplainReason(poi, detail, stop, profile, config = loadScoreConfig()) {
-  if (!detail) return "Được chọn theo điểm tổng hợp";
+  if (!detail) return "Chosen for its overall score";
   const p = profile ?? {};
   const weights = effectiveWeights(config, p.landmarks ?? "few");
   const reasons = topTwo(contributions(detail, weights))
     .map((key) => phraseFor(key, poi, p, stop, config))
     .filter(Boolean);
 
-  const parts = [reasons.join(" và "), openingPhrase(stop)].filter(Boolean).join(", ");
-  let text;
-  if (detail.pinned) text = parts ? `Bạn đã đánh sao, ${parts}` : "Bạn đã đánh sao";
-  else text = parts ? `Chọn vì ${parts}` : "Được chọn theo điểm tổng hợp";
-  if (detail.stale) text += " (thông tin có thể đã thay đổi)";
+  const parts = [reasons.join(" and ") || "its overall score", openingPhrase(stop)].filter(Boolean).join(", ");
+  let text = detail.pinned ? `You starred this. Good for ${parts}` : `Chosen for ${parts}`;
+  if (detail.stale) text += " (details may have changed)";
   return text.length > 120 ? text.slice(0, 119) + "…" : text;
 }

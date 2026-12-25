@@ -1,13 +1,14 @@
 // Dữ liệu cho biểu đồ chuyến đi, không đụng HTML nên test được bằng Vitest.
 // buildTrip gom những gì lõi đã trả về theo từng ngày; editProfile đổi yêu cầu để tám bước chạy lại.
 
-const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-const MEAL = { breakfast: "Ăn sáng", lunch: "Ăn trưa", dinner: "Ăn tối" };
-const RAIN = (mm) => (mm >= 150 ? "hay mưa, nhớ mang áo mưa" : mm >= 60 ? "có mưa rải rác" : "ít mưa");
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MEAL = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+const RAIN = (mm) => (mm >= 150 ? "often rainy, bring a raincoat" : mm >= 60 ? "some rain" : "little rain");
 const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 
-export const dong = (n) => `${Number(n ?? 0).toLocaleString("vi-VN")} đ`;
-export const duration = (m) => (m < 60 ? `${m} phút` : `${Math.floor(m / 60)} giờ${m % 60 ? ` ${m % 60} phút` : ""}`);
+export const dong = (n) => `${Number(n ?? 0).toLocaleString("en-US")} VND`;
+export const duration = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 
 export function buildTrip(result, provinceNames = new Map()) {
   const { plan, profile } = result;
@@ -16,7 +17,7 @@ export function buildTrip(result, provinceNames = new Map()) {
   for (const d of plan.lodging) if (d.lodging) nameOf.set(d.lodging.id, d.lodging.name);
   for (const d of result.orderedDays ?? []) if (d.lodging) nameOf.set(d.lodging.id, d.lodging.name);
   const inTrip = new Set(plan.activities.flatMap((d) => d.stops.map((s) => s.poiId)));
-  const place = (id) => nameOf.get(id) ?? "nơi nghỉ";
+  const place = (id) => nameOf.get(id) ?? "your stay";
   const province = (id) => provinceNames.get(id) ?? id;
 
   const days = plan.activities.map((act, i) => {
@@ -27,7 +28,7 @@ export function buildTrip(result, provinceNames = new Map()) {
     const month = date.getUTCMonth() + 1;
     return {
       day: act.day,
-      date: `${WEEKDAY[date.getUTCDay()]} ${date.getUTCDate()}/${month}`,
+      date: `${WEEKDAY[date.getUTCDay()]} ${date.getUTCDate()} ${MONTH[month - 1]}`,
       provinces: provinceIds.map(province),
       stops: act.stops.map((s) => ({
         id: s.poiId, name: s.name, start: minutesOf(s.arrive), end: minutesOf(s.depart), arrive: s.arrive, depart: s.depart, evening: Boolean(s.evening),
@@ -48,7 +49,7 @@ export function buildTrip(result, provinceNames = new Map()) {
       hotel: plan.lodging[i]?.lodging ?? null,
       hospital: health?.nearestHospital ?? null,
       weather: plan.context.weatherRecords?.filter((w) => provinceIds.includes(w.province_id) && w.month === month)
-        .map((w) => `${province(w.province_id)} khoảng ${Math.round(w.avg_temp_c)}°C, ${RAIN(w.rain_mm)}`) ?? [],
+        .map((w) => `${province(w.province_id)} about ${Math.round(w.avg_temp_c)}°C, ${RAIN(w.rain_mm)}`) ?? [],
     };
   });
   return {
@@ -86,11 +87,11 @@ export function describeChange(before, after) {
   const a = names(before), b = names(after);
   const added = [...b].filter(([id]) => !a.has(id)).map(([, n]) => n);
   const gone = [...a].filter(([id]) => !b.has(id)).map(([, n]) => n);
-  const list = (x) => (x.length > 3 ? `${x.slice(0, 3).join(", ")} và ${x.length - 3} chỗ nữa` : x.join(", "));
+  const list = (x) => (x.length > 3 ? `${x.slice(0, 3).join(", ")} and ${x.length - 3} more` : x.join(", "));
   const money = after.total - before.total;
   const parts = [];
-  if (added.length) parts.push(`thêm ${list(added)}`);
-  if (gone.length) parts.push(`bỏ ${list(gone)}`);
-  if (money) parts.push(`${money > 0 ? "tốn thêm" : "đỡ tốn"} ${dong(Math.abs(money))}`);
-  return parts.length ? `Đã xếp lại: ${parts.join("; ")}.` : "Đã xếp lại, lịch không đổi.";
+  if (added.length) parts.push(`added ${list(added)}`);
+  if (gone.length) parts.push(`removed ${list(gone)}`);
+  if (money) parts.push(`${money > 0 ? "costs" : "saves"} ${dong(Math.abs(money))}${money > 0 ? " more" : ""}`);
+  return parts.length ? `Plan updated: ${parts.join("; ")}.` : "Plan recalculated, nothing changed.";
 }

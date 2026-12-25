@@ -1,8 +1,10 @@
-import { getUnlockedProvinceIds, loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
+import { loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
+import { playableProvinces } from "./provinceGame.js";
 import { QUESTIONS } from "./plannerQuestions.js";
 import { renderTripChart, resetTripChart } from "./tripChart.js";
 import { buildTrip, describeChange, editProfile } from "./tripData.js";
 import { setDevData, toggleDevView } from "./devView.js";
+import { failureReason } from "./plannerViewFormatters.js";
 import { el, SCREENS, renderScreen, renderFailureAdvice, attachMaxSelectGuard, buildExplorerTable } from "./plannerViews.js";
 
 const root = document.getElementById("planner");
@@ -10,9 +12,10 @@ root.classList.add("planner-ui");
 
 const topBar = el("div");
 topBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;";
-topBar.appendChild(el("strong", "Lập lịch trình"));
-const devButton = el("button", "Hậu trường thuật toán", "link-button");
+topBar.appendChild(el("strong", "Plan your trip"));
+const devButton = el("button", "Backstage", "link-button");
 devButton.type = "button";
+devButton.hidden = true; // chỉ hiện sau khi mở bằng địa chỉ bí mật, xem cuối file
 devButton.onclick = () => toggleDevView();
 topBar.appendChild(devButton);
 root.appendChild(topBar);
@@ -43,7 +46,7 @@ function renderChoiceField(box, q) {
     for (const o of q.options) box.appendChild(makeCheckbox(groupField, o.value, o.label));
     const countRow = el("div", null, "input-row");
     countRow.style.marginTop = "6px";
-    countRow.append("Số người: ", makeInput("number", countField, { min: q.min, value: q.default }));
+    countRow.append("People: ", makeInput("number", countField, { min: q.min, value: q.default }));
     box.appendChild(countRow);
     return;
   }
@@ -81,7 +84,7 @@ function renderQuestion(q) {
     box.appendChild(makeInput("number", q.profile_field, { min: q.min, step: q.inputStep ?? 1000, value: q.default }));
   } else if (q.type === "province_select") {
     if (AVAILABLE_PROVINCES.length === 0) {
-      box.appendChild(el("p", "Không tải được danh sách tỉnh. Hãy tải lại trang.", "field-hint"));
+      box.appendChild(el("p", "Could not load the provinces. Please reload the page.", "field-hint"));
     } else {
       const list = el("div", null, "province-list");
       for (const p of AVAILABLE_PROVINCES) list.appendChild(makeCheckbox(q.profile_field, p.id, p.name));
@@ -126,16 +129,16 @@ function collectProfile() {
 
 function validateProfile(p) {
   const errors = [];
-  if (!p.startDate) errors.push("Q1: Vui lòng chọn ngày bắt đầu.");
-  if (!Number.isInteger(p.days) || p.days < 1 || p.days > 14) errors.push("Q1: Số ngày phải từ 1 đến 14.");
-  if (!(p.budgetVnd > 0)) errors.push("Q2: Ngân sách phải lớn hơn 0.");
-  if (p.provinceIds.length === 0) errors.push("Q3: Vui lòng chọn ít nhất 1 tỉnh.");
-  if (!Number.isInteger(p.headcount) || p.headcount < 1) errors.push("Q4: Số người phải ít nhất là 1.");
-  if (p.interests.length < 1 || p.interests.length > 3) errors.push("Q5: Vui lòng chọn từ 1 đến 3 sở thích.");
+  if (!p.startDate) errors.push("Q1: Please choose a start date.");
+  if (!Number.isInteger(p.days) || p.days < 1 || p.days > 14) errors.push("Q1: The trip must be 1 to 14 days long.");
+  if (!(p.budgetVnd > 0)) errors.push("Q2: The budget must be greater than 0.");
+  if (p.provinceIds.length === 0) errors.push("Q3: Please choose at least 1 province.");
+  if (!Number.isInteger(p.headcount) || p.headcount < 1) errors.push("Q4: There must be at least 1 person.");
+  if (p.interests.length < 1 || p.interests.length > 3) errors.push("Q5: Please choose 1 to 3 interests.");
   return errors;
 }
 
-const submitButton = el("button", "Tạo lịch trình", "planner-submit");
+const submitButton = el("button", "Create itinerary", "planner-submit");
 submitButton.type = "submit";
 form.appendChild(submitButton);
 
@@ -160,21 +163,22 @@ function toIds(value, key) {
 
 function renderExplorer() {
   explorerBox.replaceChildren();
-  explorerBox.appendChild(el("h3", "Tiến độ mở khóa (Explorer)"));
-  const completed = toIds(loadProgress(ALL_PROVINCES), "completedProvinceIds");
-  const explored = toIds(loadExploredProgress(ALL_PROVINCES), "exploredProvinceIds");
-  const unlocked = getUnlockedProvinceIds(ALL_PROVINCES, completed);
+  explorerBox.appendChild(el("h3", "Unlocked provinces"));
+  const playable = playableProvinces(ALL_PROVINCES);
+  const completed = toIds(loadProgress(playable), "completedProvinceIds");
+  const explored = toIds(loadExploredProgress(playable), "exploredProvinceIds");
   let tripIds = [];
   try {
     tripIds = collectProfile().provinceIds || [];
   } catch {
     tripIds = [];
   }
-  explorerBox.appendChild(buildExplorerTable(ALL_PROVINCES, completed, explored, unlocked, tripIds));
+  explorerBox.appendChild(buildExplorerTable(ALL_PROVINCES, completed, explored, tripIds));
 }
 
 renderExplorer();
 form.addEventListener("change", renderExplorer);
+window.addEventListener("province-progress", renderExplorer); // map.js báo khi có tỉnh vừa giải xong
 
 function setStatus(text, isError = false) {
   output.textContent = text;
@@ -191,6 +195,7 @@ async function requestPlan(profile) {
   return { result, ok: res.ok && result.ok !== false };
 }
 
+let teamMode = false; // true thì hiện các lối vào hậu trường
 let trip = null; // chuyến đang xem: { profile, result }
 let history = []; // các bản trước, để hoàn tác khi chỉnh trên biểu đồ
 
@@ -203,8 +208,8 @@ function showTrip(note = "") {
   const tab = Object.keys(SCREENS).find((k) => SCREENS[k].label === openTab) ?? "group";
   renderTripChart(chartBox, { profile, result, provinceNames: PROVINCE_NAMES, note, canUndo: history.length > 0 }, {
     onEdit: editTrip,
-    onUndo: () => { trip = history.pop(); syncForm(); showTrip("Đã quay lại bản trước."); },
-    onOpenDev: (id) => toggleDevView(true, id),
+    onUndo: () => { trip = history.pop(); syncForm(); showTrip("Went back to the previous version."); },
+    onOpenDev: teamMode ? (id) => toggleDevView(true, id) : null,
   });
   renderScreen(resultBox, result, tab, { provinceNames: PROVINCE_NAMES });
   document.body.classList.add("has-trip");
@@ -228,13 +233,13 @@ async function editTrip(action) {
       trip = { profile, result };
       syncForm();
       note = describeChange(buildTrip(before.result), buildTrip(result));
-      if (action.type === "keep") note = `Đã ghim, những lần xếp sau sẽ ưu tiên giữ điểm này. ${note}`;
+      if (action.type === "keep") note = `Pinned. Future changes will try to keep this place. ${note}`;
     } else {
       const min = result.budgetAdvice?.minBudgetVnd;
-      note = `Không xếp được: ${result.reason ?? result.error}.${min ? ` Ăn và ở đã cần ít nhất ${min.toLocaleString("vi-VN")} đ.` : ""} Lịch cũ vẫn giữ nguyên.`;
+      note = `That change does not work: ${failureReason(result, PROVINCE_NAMES)}.${min ? ` Food and lodging alone need at least ${min.toLocaleString("en-US")} VND.` : ""} Your previous plan is unchanged.`;
     }
   } catch {
-    note = "Không kết nối được máy chủ. Lịch cũ vẫn giữ nguyên.";
+    note = "Could not reach the server. Your previous plan is unchanged.";
   } finally {
     chartBox.inert = false;
   }
@@ -252,7 +257,7 @@ form.addEventListener("submit", async (event) => {
   }
 
   chartBox.replaceChildren();
-  setStatus("Đang lập lịch trình...");
+  setStatus("Planning your trip...");
   try {
     const { result, ok } = await requestPlan(profile);
     trip = null;
@@ -262,6 +267,7 @@ form.addEventListener("submit", async (event) => {
       setDevData(profile, result);
       setStatus("");
       renderFailureAdvice(resultBox, result, {
+        provinceNames: PROVINCE_NAMES,
         currentBudgetVnd: profile.budgetVnd,
         currentDays: profile.days,
         onApplyBudget: (val) => {
@@ -276,7 +282,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
     const warnCount = result.warnings?.length ?? 0;
-    setStatus(warnCount > 0 ? `Hoàn tất với ${warnCount} lưu ý.` : "Đã tạo lịch trình thành công.");
+    setStatus(warnCount > 0 ? `Itinerary ready. Notes to check: ${warnCount}.` : "Your itinerary is ready.");
     trip = { profile, result };
     resetTripChart(profile);
     showTrip();
@@ -284,6 +290,19 @@ form.addEventListener("submit", async (event) => {
     renderExplorer();
   } catch (err) {
     resultBox.replaceChildren();
-    setStatus("Lỗi kết nối máy chủ: " + err.message, true);
+    setStatus("Could not reach the server: " + err.message, true);
   }
 });
+
+// Lối vào hậu trường cho nhóm: thêm #backstage vào cuối địa chỉ trang, ví dụ http://localhost:3000/#backstage
+// Đây là giấu đi cho gọn, không phải khoá: ai đọc mã nguồn vẫn tìm ra.
+function openBackstageFromUrl() {
+  if (location.hash !== "#backstage") return;
+  window.history.replaceState(null, "", location.pathname + location.search); // xoá dấu vết trên thanh địa chỉ
+  teamMode = true;
+  devButton.hidden = false;
+  if (trip) showTrip();
+  toggleDevView(true);
+}
+window.addEventListener("hashchange", openBackstageFromUrl);
+openBackstageFromUrl();

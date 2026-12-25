@@ -26,7 +26,7 @@ describe("biểu đồ chuyến đi", () => {
     const t = buildTrip(ctx.result, new Map([["lam_dong", "Lâm Đồng"]]));
     expect(t.days).toHaveLength(3);
     expect(t.total).toBe(ctx.result.plan.budget.totalVnd);
-    expect(t.days[0].date).toBe("T6 25/12");
+    expect(t.days[0].date).toBe("Fri 25 Dec");
     expect(t.days[0].weather[0]).toContain("Lâm Đồng");
     expect(t.days.map((d) => d.money.totalVnd)).toEqual(ctx.result.plan.budget.perDay.map((d) => d.totalVnd));
     for (const d of t.days) {
@@ -40,7 +40,7 @@ describe("biểu đồ chuyến đi", () => {
     const after = buildTrip(facade.plan(editProfile(profile, { type: "remove", id: gone.id })));
     expect(after.days.flatMap((d) => d.stops.map((s) => s.id))).not.toContain(gone.id);
     expect(describeChange(before, after)).toContain(gone.name);
-    expect(describeChange(before, before)).toBe("Đã xếp lại, lịch không đổi.");
+    expect(describeChange(before, before)).toBe("Plan recalculated, nothing changed.");
   });
   it("sửa yêu cầu không làm hỏng bản cũ, và giữ với bỏ không mâu thuẫn nhau", () => {
     const kept = editProfile(profile, { type: "keep", id: "a" });

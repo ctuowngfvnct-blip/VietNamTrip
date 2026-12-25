@@ -22,8 +22,8 @@ const okResult = planFn(buildDefaultProfile(questionnaire, {
 const failResult = planFn(buildDefaultProfile(questionnaire, { provinceIds: ["ha_noi"], days: 3, budgetVnd: 1000000 }));
 
 const EXPECTED_TITLES = [
-  "Lộ trình", "Hoạt động", "Ăn uống", "Lưu trú", "Di chuyển", "Y tế",
-  "Ngân sách", "Bối cảnh", "Dự phòng", "Cẩm nang", "Quà đặc sản",
+  "Route", "Activities", "Food", "Lodging", "Transport", "Healthcare",
+  "Budget", "Context", "Backup", "Practical guide", "Souvenirs",
 ];
 
 describe("buildItineraryViewModel", () => {
@@ -41,6 +41,7 @@ describe("buildItineraryViewModel", () => {
     expect(vm.kind).toBe("error");
     expect(vm.sections).toBeUndefined();
     expect(vm.reason).toBeTypeOf("string");
+    expect(vm.reason).not.toMatch(/vượt|Không|Ngày/); // câu lỗi phải là tiếng Anh
     expect(vm.minBudgetVnd).toBeGreaterThan(1000000);
   });
 
@@ -57,17 +58,17 @@ describe("buildItineraryViewModel", () => {
     const route = buildItineraryViewModel(okResult).sections[0];
     route.groups.forEach((g, i) => {
       expect(okResult.orderedDays[i].algorithm).toMatch(/held-karp|nearest-neighbor-2opt/);
-      expect(g.heading).toMatch(/Held-Karp|Láng giềng gần nhất/);
+      expect(g.heading).toMatch(/Held-Karp|Nearest neighbor/);
     });
   });
 
-  it("Di chuyển hiện đúng tổng lõi đã tính, không tự cộng lại; tiền theo vi-VN", () => {
+  it("Di chuyển hiện đúng tổng lõi đã tính, không tự cộng lại; tiền theo en-US", () => {
     const transport = buildItineraryViewModel(okResult).sections.find((s) => s.key === "transport");
     transport.groups.forEach((g, i) => {
       const day = okResult.plan.transport[i];
       expect(g.lines).toHaveLength(day.segments.length + 1);
-      expect(g.lines.at(-1)).toContain(`${day.totalMinutes} phút`);
-      expect(g.lines.at(-1)).toContain(day.totalCostVnd.toLocaleString("vi-VN"));
+      expect(g.lines.at(-1)).toContain(`${day.totalMinutes} min`);
+      expect(g.lines.at(-1)).toContain(day.totalCostVnd.toLocaleString("en-US"));
     });
   });
 

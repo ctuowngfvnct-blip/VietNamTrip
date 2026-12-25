@@ -15,18 +15,18 @@ describe("hotspots", () => {
     });
 
     it("7 ngày cùng giờ thì gộp còn 1 dòng", () => {
-        expect(gopGioMoCua(tuan("07:30-17:30"))).toEqual(["Hằng ngày: 07:30-17:30"]);
-        expect(gopGioMoCua(tuan("00:00-24:00"))).toEqual(["Hằng ngày: cả ngày"]);
+        expect(gopGioMoCua(tuan("07:30-17:30"))).toEqual(["Every day: 07:30-17:30"]);
+        expect(gopGioMoCua(tuan("00:00-24:00"))).toEqual(["Every day: open 24 hours"]);
     });
 
     it("ngày đóng cửa tách riêng, chỉ gộp các ngày liền nhau", () => {
         expect(gopGioMoCua(tuan("08:00-17:00", { wed: "closed" }))).toEqual([
-            "T2–T3: 08:00-17:00", "T4: đóng cửa", "T5–CN: 08:00-17:00"
+            "Mon–Tue: 08:00-17:00", "Wed: closed", "Thu–Sun: 08:00-17:00"
         ]);
     });
 
     it("field trống thì bỏ qua, không hiện null", () => {
         const dong = thongTinPoi({ opening_hours: tuan("closed"), visit_minutes: null, difficulty: null, price_vnd: 50000 });
-        expect(dong.map(([ten]) => ten)).toEqual(["Giờ mở cửa", "Giá tham khảo"]);
+        expect(dong.map(([ten]) => ten)).toEqual(["Opening hours", "Approx. price"]);
     });
 });
