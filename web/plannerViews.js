@@ -1,6 +1,6 @@
 import {
   el, vnd, MODE_LABELS, MEAL_LABELS, WARNING_LABELS,
-  provLabel, formatRelaxationItem, computeRecommendedBudget,
+  provLabel, formatRelaxationItem, failureReason, computeRecommendedBudget,
   attachMaxSelectGuard, buildExplorerTable,
 } from "./plannerViewFormatters.js";
 import { buildItineraryViewModel, renderItinerary } from "./itinerary.js";
@@ -10,9 +10,9 @@ export { el, vnd, formatRelaxationItem, computeRecommendedBudget, attachMaxSelec
 export function renderGroup(result, { provinceNames } = {}) {
   const wrap = el("div");
   result.days.forEach((pois, i) => {
-    wrap.appendChild(el("h4", `Ngày ${i + 1}`));
+    wrap.appendChild(el("h4", `Day ${i + 1}`));
     if (pois.length === 0) {
-      wrap.appendChild(el("p", "Chưa có điểm tham quan cho ngày này.", "field-hint"));
+      wrap.appendChild(el("p", "No places planned for this day.", "field-hint"));
       return;
     }
     const ul = el("ul");
@@ -28,13 +28,13 @@ export function renderGroup(result, { provinceNames } = {}) {
 export function renderOrder(result) {
   const wrap = el("div");
   for (const d of result.orderedDays) {
-    wrap.appendChild(el("h4", `Ngày ${d.day}`));
-    wrap.appendChild(el("p", `Lưu trú: ${d.lodging?.name ?? "Không nghỉ qua đêm"}`));
+    wrap.appendChild(el("h4", `Day ${d.day}`));
+    wrap.appendChild(el("p", `Stay: ${d.lodging?.name ?? "No overnight stay"}`));
     const ol = el("ol");
     for (const poi of d.stops) ol.appendChild(el("li", poi.name));
     wrap.appendChild(ol);
-    if (d.evening) wrap.appendChild(el("p", `Buổi tối: ${d.evening.name}`));
-    wrap.appendChild(el("p", `Di chuyển nội ngày: ${d.travelMinutes} phút`));
+    if (d.evening) wrap.appendChild(el("p", `Evening: ${d.evening.name}`));
+    wrap.appendChild(el("p", `Travel during the day: ${d.travelMinutes} min`));
   }
   return wrap;
 }
@@ -43,12 +43,12 @@ export function renderSchedule(result, { provinceNames } = {}) {
   const wrap = el("div");
   result.scheduledDays.forEach((day, i) => {
     const date = day[0]?.date ?? "";
-    wrap.appendChild(el("h4", `Ngày ${i + 1}${date ? ` (${date})` : ""}`));
+    wrap.appendChild(el("h4", `Day ${i + 1}${date ? ` (${date})` : ""}`));
     const items = day.map((s) => ({
       sortKey: s.arriveMinutes ?? 0,
       text: `${s.arrive}-${s.depart}  ${s.poi.name}` +
-        (s.waitMinutes > 0 ? ` (chờ mở cửa ${s.waitMinutes} phút)` : "") +
-        (s.closedViolation ? "  ⚠ quá giờ đóng cửa" : ""),
+        (s.waitMinutes > 0 ? ` (wait for opening ${s.waitMinutes} min)` : "") +
+        (s.closedViolation ? "  ⚠ after closing time" : ""),
     }));
     for (const m of result.plan?.food?.[i]?.meals ?? []) {
       if (!m.chosen) continue;
@@ -57,17 +57,17 @@ export function renderSchedule(result, { provinceNames } = {}) {
     }
     const move = result.plan?.transport?.[i]?.hotelTransfer;
     if (move) {
-      items.push({ sortKey: move.departMinutes, text: `${move.depart}-${move.arrive}  [Đổi chỗ ở] ${move.km} km, ${move.minutes} phút` });
+      items.push({ sortKey: move.departMinutes, text: `${move.depart}-${move.arrive}  [Change hotel] ${move.km} km, ${move.minutes} min` });
     }
     const tr = result.plan?.transport?.[i]?.interProvinceTransfer;
     if (tr) {
-      const range = tr.depart && tr.arrive ? `${tr.depart}-${tr.arrive}` : "Chuyển tỉnh";
+      const range = tr.depart && tr.arrive ? `${tr.depart}-${tr.arrive}` : "Province transfer";
       const modeName = MODE_LABELS[tr.mode] ?? tr.mode;
       const fromName = provLabel(tr.fromProvinceId, provinceNames);
       const toName = provLabel(tr.toProvinceId, provinceNames);
       items.push({
         sortKey: tr.departMinutes ?? 480,
-        text: `${range}  [Liên tỉnh - ${modeName}] ${fromName} → ${toName} (${tr.km} km, ${tr.minutes} phút)`,
+        text: `${range}  [Between provinces - ${modeName}] ${fromName} → ${toName} (${tr.km} km, ${tr.minutes} min)`,
       });
     }
     items.sort((a, b) => a.sortKey - b.sortKey);
@@ -86,17 +86,17 @@ export function renderAttach(result, options = {}) {
 }
 
 export const SCREENS = {
-  group: { label: "Phân ngày", render: renderGroup },
-  order: { label: "Lộ trình", render: renderOrder },
-  schedule: { label: "Lịch giờ", render: renderSchedule },
-  attach: { label: "Lịch trình đầy đủ", render: renderAttach },
+  group: { label: "By day", render: renderGroup },
+  order: { label: "Route", render: renderOrder },
+  schedule: { label: "Timetable", render: renderSchedule },
+  attach: { label: "Full itinerary", render: renderAttach },
 };
 
 export function buildRelaxationBanner(relaxations = []) {
   const applied = (Array.isArray(relaxations) ? relaxations : []).filter((r) => r && !r.skipped);
   if (applied.length === 0) return null;
   const box = el("div", null, "relaxation-banner");
-  box.appendChild(el("strong", "Hệ thống đã nới lỏng ràng buộc mềm để lập lịch khả thi:"));
+  box.appendChild(el("strong", "We relaxed some preferences to make this trip possible:"));
   const ul = el("ul");
   for (const r of applied) ul.appendChild(el("li", formatRelaxationItem(r)));
   box.appendChild(ul);
@@ -107,15 +107,15 @@ export function renderFailureAdvice(resultBox, result, callbacks = {}) {
   resultBox.replaceChildren();
   const box = el("div", null, "failure-advice");
   box.setAttribute("role", "alert");
-  box.appendChild(el("strong", `Không lập được lịch trình: ${result.reason ?? result.error ?? "Chưa tìm được phương án phù hợp."}`));
+  box.appendChild(el("strong", `Could not create an itinerary: ${failureReason(result, callbacks.provinceNames)}.`));
   const advice = result.budgetAdvice;
   if (advice) {
-    box.appendChild(el("p", `Cận dưới ăn + ở tối thiểu (chưa gồm vé tham quan & đi lại): ${vnd(advice.minBudgetVnd)} (${advice.headcount ?? 1} khách, ${advice.rooms ?? 1} phòng, ${advice.nights ?? 0} đêm)`));
-    box.appendChild(el("p", `Bình quân ăn + ở tối thiểu/ngày: ${vnd(advice.perDayVnd)} | Số ngày phù hợp ngân sách hiện tại: ${advice.suggestedDays} ngày`));
+    box.appendChild(el("p", `Minimum for food and lodging (tickets and transport not included): ${vnd(advice.minBudgetVnd)} (travelers: ${advice.headcount ?? 1}, rooms: ${advice.rooms ?? 1}, nights: ${advice.nights ?? 0})`));
+    box.appendChild(el("p", `Minimum food and lodging per day: ${vnd(advice.perDayVnd)} | Days your current budget can cover: ${advice.suggestedDays}`));
     const actions = el("div", null, "advice-actions");
     const recBudget = computeRecommendedBudget(advice.minBudgetVnd, callbacks.currentBudgetVnd);
     if (typeof callbacks.onApplyBudget === "function" && recBudget > 0) {
-      const btn = el("button", `Tăng ngân sách lên ${vnd(recBudget)}`, "advice-btn");
+      const btn = el("button", `Raise budget to ${vnd(recBudget)}`, "advice-btn");
       btn.type = "button";
       btn.addEventListener("click", () => callbacks.onApplyBudget(recBudget));
       actions.appendChild(btn);
@@ -124,7 +124,7 @@ export function renderFailureAdvice(resultBox, result, callbacks = {}) {
     const recDays = advice.suggestedDays >= 1 && (!curDays || advice.suggestedDays < curDays)
       ? advice.suggestedDays : (curDays > 1 ? curDays - 1 : 0);
     if (typeof callbacks.onApplyDays === "function" && recDays >= 1) {
-      const btn = el("button", `Giảm xuống ${recDays} ngày`, "advice-btn");
+      const btn = el("button", `Shorten to ${recDays} ${recDays === 1 ? "day" : "days"}`, "advice-btn");
       btn.type = "button";
       btn.addEventListener("click", () => callbacks.onApplyDays(recDays));
       actions.appendChild(btn);
@@ -132,7 +132,7 @@ export function renderFailureAdvice(resultBox, result, callbacks = {}) {
     if (actions.childNodes.length > 0) box.appendChild(actions);
   }
   const tried = (result.relaxations ?? []).filter((r) => r && !r.skipped).map(formatRelaxationItem).filter(Boolean);
-  if (tried.length > 0) box.appendChild(el("p", `Đã thử nới lỏng: ${tried.join(" → ")}`));
+  if (tried.length > 0) box.appendChild(el("p", `Already tried relaxing: ${tried.join(" → ")}`));
   resultBox.appendChild(box);
 }
 
@@ -142,13 +142,13 @@ export function renderScreen(resultBox, result, name, options = {}) {
   if (relaxBanner) resultBox.appendChild(relaxBanner);
   const warnings = result.warnings ?? [];
   if (warnings.length) {
-    const text = warnings.map((w) => (WARNING_LABELS[w.code] ?? w.code) + (w.day ? ` (Ngày ${w.day})` : "")).join("; ");
-    resultBox.appendChild(el("p", `⚠ Lưu ý (${warnings.length}): ${text}`, "warning-banner"));
+    const text = warnings.map((w) => (WARNING_LABELS[w.code] ?? w.code) + (w.day ? ` (Day ${w.day})` : "")).join("; ");
+    resultBox.appendChild(el("p", `⚠ Notes (${warnings.length}): ${text}`, "warning-banner"));
   }
   const keys = Object.keys(SCREENS);
   const nav = el("div", null, "planner-tabs");
   nav.setAttribute("role", "tablist");
-  nav.setAttribute("aria-label", "Chế độ xem lịch trình");
+  nav.setAttribute("aria-label", "Itinerary view");
   keys.forEach((key, idx) => {
     const btn = el("button", SCREENS[key].label, "planner-tab");
     btn.type = "button";

@@ -1,11 +1,11 @@
 
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Viet Nam Map</title>
+    <title>Viet Nam Trip</title>
 
     <link
         rel="stylesheet"
@@ -116,15 +116,16 @@
         <div class="hop">
             <h2 id="tieu-de"></h2>
             <div id="khu-ghep"></div>
-            <button id="nut-dong">&#272;&#243;ng</button>
+            <button id="nut-giai-nhanh" type="button" hidden>Quick solve</button>
+            <button id="nut-dong" type="button">Close</button>
         </div>
     </div>
 
     <div id="planner"></div>
 
-    <button id="nut-muon-di" type="button" aria-expanded="false" aria-controls="khung-poi">★ Muốn đi</button>
-    <aside id="khung-poi" aria-label="Thông tin địa điểm" hidden></aside>
-    <div id="chu-thich" role="group" aria-label="Ẩn hoặc hiện từng loại địa điểm"></div>
+    <button id="nut-muon-di" type="button" aria-expanded="false" aria-controls="khung-poi">★ Wishlist</button>
+    <aside id="khung-poi" aria-label="Place details" hidden></aside>
+    <div id="chu-thich" role="group" aria-label="Show or hide each type of place"></div>
 </body>
 
 </html>

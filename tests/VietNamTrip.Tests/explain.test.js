@@ -34,27 +34,27 @@ const base = { I: 1, G: 0, S: 0.9, R: 0.78, U: 0, C: 0.1, stale: false, pinned: 
 describe("buildExplainReason", () => {
   it("câu thường: 2 thành phần lớn nhất và giờ mở cửa", () => {
     expect(buildExplainReason(poi, base, stop, profile)).toBe(
-      "Chọn vì hợp sở thích văn hóa và đúng mùa tháng 12, mở cửa thứ Ba lúc 08:55"
+      "Chosen for your interest in culture and the December season, open Tuesday at 08:55"
     );
   });
 
-  it("điểm đã đánh sao thì mở đầu bằng 'Bạn đã đánh sao'", () => {
+  it("điểm đã đánh sao thì mở đầu bằng 'You starred this'", () => {
     const text = buildExplainReason(poi, { ...base, pinned: true }, stop, profile);
-    expect(text.startsWith("Bạn đã đánh sao")).toBe(true);
+    expect(text.startsWith("You starred this")).toBe(true);
   });
 
   it("dữ liệu cũ thì có ghi chú", () => {
     const text = buildExplainReason(poi, { ...base, stale: true }, stop, profile);
-    expect(text.endsWith("(thông tin có thể đã thay đổi)")).toBe(true);
+    expect(text.endsWith("(details may have changed)")).toBe(true);
   });
 
   it("không có detail thì dùng câu mặc định", () => {
-    expect(buildExplainReason(poi, undefined, stop, profile)).toBe("Được chọn theo điểm tổng hợp");
+    expect(buildExplainReason(poi, undefined, stop, profile)).toBe("Chosen for its overall score");
   });
 
   it("chỉ G đóng góp thì chỉ nêu nhóm", () => {
     const d = { ...base, I: 0, G: 1, S: 0, R: 0 };
-    expect(buildExplainReason(poi, d, stop, profile)).toBe("Chọn vì hợp nhóm bạn bè, mở cửa thứ Ba lúc 08:55");
+    expect(buildExplainReason(poi, d, stop, profile)).toBe("Chosen for its appeal to friends, open Tuesday at 08:55");
   });
 
   it("không quá 120 ký tự", () => {
@@ -82,7 +82,7 @@ describe("explainReason trong lịch trình thật (attach.js gọi buildExplain
     const reasons = res.plan.activities.flatMap((d) => d.stops.map((s) => s.explainReason));
     for (const r of reasons) expect(r.length).toBeLessThanOrEqual(120);
     // Bỏ phần giờ mở cửa để chắc là lý do thật sự khác nhau, không chỉ khác giờ.
-    const whyOnly = new Set(reasons.map((r) => r.split(", mở cửa")[0]));
+    const whyOnly = new Set(reasons.map((r) => r.split(", open")[0]));
     expect(whyOnly.size).toBeGreaterThanOrEqual(3);
   });
 });

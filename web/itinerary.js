@@ -2,30 +2,32 @@
 // buildItineraryViewModel chỉ sắp xếp và định dạng dữ liệu lõi đã tính, không tính lại gì,
 // và không đụng tới DOM nên test được bằng Vitest. renderItinerary mới tạo HTML.
 
+import { failureReason } from "./plannerViewFormatters.js";
+
 export const SECTION_ORDER = [
-  ["route", "Lộ trình"],
-  ["activities", "Hoạt động"],
-  ["food", "Ăn uống"],
-  ["lodging", "Lưu trú"],
-  ["transport", "Di chuyển"],
-  ["healthcare", "Y tế"],
-  ["budget", "Ngân sách"],
-  ["context", "Bối cảnh"],
-  ["backup", "Dự phòng"],
-  ["practicalGuide", "Cẩm nang"],
-  ["souvenirs", "Quà đặc sản"],
+  ["route", "Route"],
+  ["activities", "Activities"],
+  ["food", "Food"],
+  ["lodging", "Lodging"],
+  ["transport", "Transport"],
+  ["healthcare", "Healthcare"],
+  ["budget", "Budget"],
+  ["context", "Context"],
+  ["backup", "Backup"],
+  ["practicalGuide", "Practical guide"],
+  ["souvenirs", "Souvenirs"],
 ];
 
 const ALGORITHM_LABEL = {
-  "held-karp-time-windows": "Held-Karp có xét giờ mở cửa",
-  "held-karp": "Held-Karp (quy hoạch động bitmask, chính xác)",
-  "nearest-neighbor-2opt": "Láng giềng gần nhất + 2-opt (gần đúng)",
+  "held-karp-time-windows": "Held-Karp with opening hours",
+  "held-karp": "Held-Karp (bitmask dynamic programming, exact)",
+  "nearest-neighbor-2opt": "Nearest neighbor + 2-opt (approximate)",
 };
-const MEAL_LABEL = { breakfast: "Bữa sáng", lunch: "Bữa trưa", dinner: "Bữa tối" };
-const MODE_LABEL = { road: "đường bộ", flight: "máy bay" };
+const MEAL_LABEL = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+const MODE_LABEL = { road: "road", flight: "flight" };
 
 export function money(n) {
-  return `${Number(n ?? 0).toLocaleString("vi-VN")} đ`;
+  return `${Number(n ?? 0).toLocaleString("en-US")} VND`;
 }
 
 function isEmpty(value) {
@@ -51,57 +53,57 @@ function routeGroups(res, nameOf, provName) {
     const algo = res.orderedDays?.[i]?.algorithm;
     const lines = [];
     const tr = d.interProvinceTransfer;
-    if (tr) lines.push(`Chuyển tỉnh: ${provName(tr.fromProvinceId)} → ${provName(tr.toProvinceId)} bằng ${MODE_LABEL[tr.mode] ?? tr.mode} (${tr.minutes} phút)`);
+    if (tr) lines.push(`Province transfer: ${provName(tr.fromProvinceId)} → ${provName(tr.toProvinceId)} by ${MODE_LABEL[tr.mode] ?? tr.mode} (${tr.minutes} min)`);
     const move = d.hotelTransfer;
-    if (move) lines.push(`Chuyển chỗ ở: ${nameOf(move.from)} → ${nameOf(move.to)} (${move.minutes} phút)`);
-    lines.push(`Nơi nghỉ: ${d.lodgingId ? nameOf(d.lodgingId) : "Không nghỉ qua đêm"}`);
-    lines.push(`Thứ tự: ${d.stopIds.map(nameOf).join(" → ") || "Không có điểm"}`);
-    lines.push(`Di chuyển ban ngày: ${d.travelMinutes} phút`);
-    return { heading: `Ngày ${d.day} · ${ALGORITHM_LABEL[algo] ?? algo ?? "không rõ thuật toán"}`, lines };
+    if (move) lines.push(`Change hotel: ${nameOf(move.from)} → ${nameOf(move.to)} (${move.minutes} min)`);
+    lines.push(`Stay: ${d.lodgingId ? nameOf(d.lodgingId) : "No overnight stay"}`);
+    lines.push(`Order: ${d.stopIds.map(nameOf).join(" → ") || "No places"}`);
+    lines.push(`Daytime travel: ${d.travelMinutes} min`);
+    return { heading: `Day ${d.day} · ${ALGORITHM_LABEL[algo] ?? algo ?? "unknown algorithm"}`, lines };
   });
 }
 
 function activityGroups(plan) {
   return plan.activities.map((d) => ({
-    heading: `Ngày ${d.day}`,
+    heading: `Day ${d.day}`,
     lines: d.stops.map((s) =>
-      `${s.evening ? "Buổi tối, " : ""}${s.arrive}–${s.depart} ${s.name}` +
-      (s.waitMinutes > 0 ? ` (chờ mở cửa ${s.waitMinutes} phút)` : "") +
-      (s.closedViolation ? " ⚠ quá giờ đóng cửa" : "") +
+      `${s.evening ? "Evening, " : ""}${s.arrive}–${s.depart} ${s.name}` +
+      (s.waitMinutes > 0 ? ` (wait for opening ${s.waitMinutes} min)` : "") +
+      (s.closedViolation ? " ⚠ after closing time" : "") +
       `. ${s.explainReason}`),
   }));
 }
 
 function foodGroups(plan) {
   return plan.food.map((d) => ({
-    heading: `Ngày ${d.day}`,
+    heading: `Day ${d.day}`,
     lines: d.meals.map((m) => {
       const label = `${MEAL_LABEL[m.meal] ?? m.meal} (${m.window})`;
-      if (!m.chosen) return `${label}: Không có dữ liệu`;
+      if (!m.chosen) return `${label}: No data`;
       const alt = (m.alternatives ?? []).map((a) => a.name);
-      return `${label}: ${m.chosen.name}, ${money(m.chosen.priceVnd)}/người, cách ${m.chosen.travelMinutes} phút` +
-        (alt.length ? ` (dự phòng: ${alt.join(", ")})` : "");
+      return `${label}: ${m.chosen.name}, ${money(m.chosen.priceVnd)}/person, ${m.chosen.travelMinutes} min away` +
+        (alt.length ? ` (backup: ${alt.join(", ")})` : "");
     }),
   }));
 }
 
 function lodgingGroups(plan) {
   return [{
-    heading: "Theo đêm",
+    heading: "By night",
     lines: plan.lodging.map((d) => d.lodging
-      ? `Ngày ${d.day}: ${d.lodging.name}, ${money(d.lodging.priceVnd)} × ${d.rooms} phòng = ${money(d.totalVnd)}`
-      : `Ngày ${d.day}: không tính phòng đêm này`),
+      ? `Day ${d.day}: ${d.lodging.name}, ${money(d.lodging.priceVnd)} × ${d.rooms} room(s) = ${money(d.totalVnd)}`
+      : `Day ${d.day}: no room counted for this night`),
   }];
 }
 
 function transportGroups(plan, nameOf) {
   return plan.transport.map((d) => ({
-    heading: `Ngày ${d.day}`,
+    heading: `Day ${d.day}`,
     lines: [
       ...d.segments.map((s) =>
         `${nameOf(s.from)} → ${nameOf(s.to)}${s.isInterProvince ? ` (${MODE_LABEL[s.mode] ?? s.mode})` : ""}: ` +
-        `${s.minutes} phút, ${s.km} km, ${money(s.costVnd)}`),
-      `Tổng ngày: ${d.totalMinutes} phút, ${d.totalKm} km, ${money(d.totalCostVnd)}`,
+        `${s.minutes} min, ${s.km} km, ${money(s.costVnd)}`),
+      `Day total: ${d.totalMinutes} min, ${d.totalKm} km, ${money(d.totalCostVnd)}`,
     ],
   }));
 }
@@ -109,25 +111,25 @@ function transportGroups(plan, nameOf) {
 function budgetGroups(plan, validation) {
   const b = plan.budget;
   const summary = [
-    `Tổng chi: ${money(b.totalVnd)} / ngân sách ${money(b.budgetVnd)}`,
-    `Còn lại: ${money(b.remainingVnd)} (${b.withinBudget ? "trong ngân sách" : "vượt ngân sách"})`,
-    `${b.headcount} khách, ${b.rooms} phòng, ${b.vehicles} xe, ${b.nights} đêm`,
-    `Validate: ${validation?.ok ? "đạt" : `chưa đạt (${(validation?.violations ?? []).map((v) => v.code).join(", ")})`}`,
+    `Total cost: ${money(b.totalVnd)} / budget ${money(b.budgetVnd)}`,
+    `Remaining: ${money(b.remainingVnd)} (${b.withinBudget ? "within budget" : "over budget"})`,
+    `Travelers: ${b.headcount}, rooms: ${b.rooms}, vehicles: ${b.vehicles}, nights: ${b.nights}`,
+    `Validation: ${validation?.ok ? "passed" : `failed (${(validation?.violations ?? []).map((v) => v.code).join(", ")})`}`,
   ];
   const perDay = (b.perDay ?? []).map((d) =>
-    `Ngày ${d.day}: tham quan ${money(d.activitiesVnd)}, ăn ${money(d.foodVnd)}, ở ${money(d.lodgingVnd)}, ` +
-    `đi lại ${money(d.transportVnd)} = ${money(d.totalVnd)}`);
-  return [{ heading: "Tổng", lines: summary }, { heading: "Theo ngày", lines: perDay }];
+    `Day ${d.day}: sights ${money(d.activitiesVnd)}, food ${money(d.foodVnd)}, lodging ${money(d.lodgingVnd)}, ` +
+    `transport ${money(d.transportVnd)} = ${money(d.totalVnd)}`);
+  return [{ heading: "Total", lines: summary }, { heading: "By day", lines: perDay }];
 }
 
 // Mỗi mục ghi rõ thuật toán đã tạo ra nó, để lúc demo chỉ vào và giải thích được.
 const BUILDERS = {
-  route: { note: "Chia ngày: k-means (§5). Thứ tự trong ngày: TSP (§6).", build: (res, ctx) => routeGroups(res, ctx.nameOf, ctx.provName) },
-  activities: { note: "Giờ từ Schedule (§7), lý do từ phân rã điểm Score (§3).", build: (res) => activityGroups(res.plan) },
-  food: { note: "Quán gần nhất: top-K bằng min-heap (§8).", build: (res) => foodGroups(res.plan) },
-  lodging: { note: "Nơi nghỉ do bước Order chọn cho mỗi ngày.", build: (res) => lodgingGroups(res.plan) },
-  transport: { note: "Thời gian từng đoạn lấy từ đồ thị đường đi.", build: (res, ctx) => transportGroups(res.plan, ctx.nameOf) },
-  budget: { note: "Tổng từ Attach, đã qua kiểm tra của Validate (§9).", build: (res) => budgetGroups(res.plan, res.validation) },
+  route: { note: "Days grouped by k-means (§5). Order within a day: TSP (§6).", build: (res, ctx) => routeGroups(res, ctx.nameOf, ctx.provName) },
+  activities: { note: "Times from Schedule (§7), reasons from the Score breakdown (§3).", build: (res) => activityGroups(res.plan) },
+  food: { note: "Nearest restaurants: top-K with a min-heap (§8).", build: (res) => foodGroups(res.plan) },
+  lodging: { note: "Lodging picked for each day by the Order step.", build: (res) => lodgingGroups(res.plan) },
+  transport: { note: "Travel time for each leg comes from the road graph.", build: (res, ctx) => transportGroups(res.plan, ctx.nameOf) },
+  budget: { note: "Total from Attach, checked by Validate (§9).", build: (res) => budgetGroups(res.plan, res.validation) },
 };
 
 export function buildItineraryViewModel(apiResponse, { provinceNames } = {}) {
@@ -135,7 +137,7 @@ export function buildItineraryViewModel(apiResponse, { provinceNames } = {}) {
   if (res.ok !== true || !res.plan) {
     return {
       kind: "error",
-      reason: res.reason ?? res.error ?? "Không lập được lịch trình.",
+      reason: failureReason(res, provinceNames),
       minBudgetVnd: res.budgetAdvice?.minBudgetVnd ?? null,
     };
   }
@@ -163,8 +165,8 @@ export function renderItinerary(container, viewModel) {
   if (viewModel.kind === "error") {
     const box = node("div", null, "failure-advice");
     box.setAttribute("role", "alert");
-    box.appendChild(node("strong", `Không lập được lịch trình: ${viewModel.reason}`));
-    if (viewModel.minBudgetVnd) box.appendChild(node("p", `Ngân sách tối thiểu ước tính: ${money(viewModel.minBudgetVnd)}`));
+    box.appendChild(node("strong", `Could not create an itinerary: ${viewModel.reason}.`));
+    if (viewModel.minBudgetVnd) box.appendChild(node("p", `Estimated minimum budget: ${money(viewModel.minBudgetVnd)}`));
     container.appendChild(box);
     return;
   }
@@ -173,7 +175,7 @@ export function renderItinerary(container, viewModel) {
     sec.dataset.key = s.key;
     sec.appendChild(node("h3", s.title));
     if (s.note) sec.appendChild(node("p", s.note, "field-hint"));
-    if (s.empty) sec.appendChild(node("p", "Không có dữ liệu"));
+    if (s.empty) sec.appendChild(node("p", "No data"));
     for (const g of s.groups) {
       sec.appendChild(node("h4", g.heading));
       const ul = node("ul");
@@ -182,7 +184,7 @@ export function renderItinerary(container, viewModel) {
     }
     if (s.raw !== undefined) {
       const details = node("details", null, "planner-details");
-      details.append(node("summary", "Dữ liệu thô"), node("pre", JSON.stringify(s.raw, null, 2)));
+      details.append(node("summary", "Raw data"), node("pre", JSON.stringify(s.raw, null, 2)));
       sec.appendChild(details);
     }
     container.appendChild(sec);

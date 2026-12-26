@@ -6,30 +6,30 @@ export function el(tag, text, className) {
 }
 
 export function vnd(n) {
-  return Number(n).toLocaleString("vi-VN") + " VND";
+  return Number(n).toLocaleString("en-US") + " VND";
 }
 
-export const MODE_LABELS = { road: "Đường bộ", flight: "Máy bay" };
-export const MEAL_LABELS = { breakfast: "Bữa sáng", lunch: "Bữa trưa", dinner: "Bữa tối" };
+export const MODE_LABELS = { road: "Road", flight: "Flight" };
+export const MEAL_LABELS = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
 export const DETAIL_LABELS = {
-  route: "Tuyến đường chi tiết",
-  healthcare: "Cơ sở y tế gần nhất",
-  context: "Thời tiết & ngữ cảnh",
-  backup: "Phương án dự phòng",
-  practicalGuide: "Mẹo thực tế",
-  souvenirs: "Đặc sản & quà tặng",
+  route: "Detailed route",
+  healthcare: "Nearest healthcare",
+  context: "Weather & context",
+  backup: "Backup plans",
+  practicalGuide: "Practical tips",
+  souvenirs: "Local specialties & gifts",
 };
 export const WARNING_LABELS = {
-  FEWER_POIS_THAN_DAYS: "Ít điểm phù hợp hơn số ngày",
-  MAX_TRAVEL_EXCEEDED: "Thời gian di chuyển trong ngày vượt ngưỡng",
-  NO_LODGING_AVAILABLE: "Chưa có dữ liệu lưu trú",
-  NO_RESTAURANT_AVAILABLE: "Chưa có dữ liệu quán ăn",
-  PINNED_OVER_CAPACITY: "Có điểm đã ghim không vừa số ngày",
-  PINNED_NO_EVENING: "Có chỗ chơi tối đã ghim mà không còn tối nào hợp: hết đêm, trùng ngày đóng cửa, hoặc quá xa khách sạn",
-  PINNED_OVER_BUDGET: "Có điểm đã ghim vượt phần tiền dành cho tham quan",
-  PINNED_NOT_SELECTABLE: "Có chỗ đã ghim không phải điểm tham quan; quán ăn và khách sạn thì được ưu tiên khi xếp bữa, xếp phòng",
-  NO_HOSPITAL_IN_PROVINCE: "Dữ liệu chưa có bệnh viện ở tỉnh này",
-  INSUFFICIENT_RESTAURANTS: "Số quán ăn ít hơn 3 bữa/ngày",
+  FEWER_POIS_THAN_DAYS: "Fewer matching places than days",
+  MAX_TRAVEL_EXCEEDED: "Travel time for the day is over the limit",
+  NO_LODGING_AVAILABLE: "No lodging data yet",
+  NO_RESTAURANT_AVAILABLE: "No restaurant data yet",
+  PINNED_OVER_CAPACITY: "Some pinned places do not fit in the number of days",
+  PINNED_NO_EVENING: "A pinned evening place has no suitable evening: no nights left, closed that day, or too far from the hotel",
+  PINNED_OVER_BUDGET: "Some pinned places exceed the sightseeing budget",
+  PINNED_NOT_SELECTABLE: "Some pinned places are not sights; pinned restaurants and hotels are preferred when choosing meals and rooms",
+  NO_HOSPITAL_IN_PROVINCE: "No hospital data for this province yet",
+  INSUFFICIENT_RESTAURANTS: "Not enough restaurants for 3 meals a day",
 };
 
 export function provLabel(id, provinceNames) {
@@ -38,11 +38,34 @@ export function provLabel(id, provinceNames) {
 
 export function formatRelaxationItem(item) {
   if (!item || typeof item !== "object") return "";
-  if (item.rule === "dietary") return `Bỏ chế độ ăn (${(item.from ?? []).join(", ")})`;
-  if (item.rule === "lodging_type" && item.skipped) return "Loại chỗ ở (bỏ qua — chưa áp dụng)";
-  if (item.rule === "pace") return `Hạ nhịp độ: ${item.from} → ${item.to}`;
-  if (item.rule === "interests") return `Bỏ sở thích cuối: ${item.dropped}`;
+  if (item.rule === "dietary") return `Dropped dietary preference (${(item.from ?? []).join(", ")})`;
+  if (item.rule === "lodging_type" && item.skipped) return "Lodging type (skipped, not applied yet)";
+  if (item.rule === "pace") return `Slower pace: ${item.from} → ${item.to}`;
+  if (item.rule === "interests") return `Dropped last interest: ${item.dropped}`;
   return String(item.rule ?? "");
+}
+
+// Lõi trả câu lý do bằng tiếng Việt kèm mã lỗi. Giao diện dựng câu tiếng Anh từ mã, nên không phải sửa lõi.
+const FAILURE_TEXT = {
+  BUDGET_EXCEEDED: (v) => v.totalVnd ? `this plan would cost ${vnd(v.totalVnd)}, over your budget of ${vnd(v.budgetVnd)}` : "the trip costs more than your budget",
+  CLOSED_VIOLATION: (v, name) => `${name(v.poiId)} is closed at the planned time on day ${v.day}`,
+  DAY_TRAVEL_EXCEEDED: (v) => `day ${v.day} has too much travel (${v.travelMinutes} min, limit ${v.limitMinutes})`,
+  DAY_POI_LIMIT_EXCEEDED: (v) => `day ${v.day} has too many places (${v.count}, limit ${v.limit})`,
+  DAY_ACTIVE_TIME_EXCEEDED: (v) => `day ${v.day} is too long (${v.spanMinutes} min, limit ${v.limitMinutes})`,
+  DAY_PAST_MIDNIGHT: (v) => `day ${v.day} would end after midnight`,
+  EVENING_DOES_NOT_FIT: (v, name) => `${name(v.poiId)} does not fit in the evening of day ${v.day}`,
+  EMPTY_DAY: (v) => `no place fits on day ${v.day}`,
+  NIGHT_WITHOUT_LODGING: (v) => `there is no suitable place to stay on night ${v.day}`,
+  PROVINCE_DROPPED: (v, name, province) => `no place could be scheduled in ${province(v.provinceId)}`,
+  PROVINCES_EXCEED_DAYS: (v) => `${v.provinces} provinces need at least ${v.provinces} days, but this trip has ${v.days}`,
+  MEAL_MISSING: (v) => `no restaurant is open for ${v.meal} on day ${v.day}`,
+};
+
+export function failureReason(result, provinceNames) {
+  const violations = result?.validation?.violations ?? [];
+  const first = violations.find((v) => v.code === "BUDGET_EXCEEDED") ?? violations[0] ?? { code: result?.error };
+  const name = (id) => result?.validPois?.find((p) => p.id === id)?.name ?? id;
+  return FAILURE_TEXT[first.code]?.(first, name, (id) => provLabel(id, provinceNames)) ?? "no plan fits these choices";
 }
 
 export function computeRecommendedBudget(minBudgetVnd, currentBudgetVnd = 0) {
@@ -58,8 +81,8 @@ export function attachMaxSelectGuard(container, maxSelect, hintEl) {
     const count = container.querySelectorAll('input[type="checkbox"]:checked').length;
     if (!hintEl) return;
     hintEl.textContent = hitLimit
-      ? `Chỉ được chọn tối đa ${maxSelect} sở thích (đã chọn ${count}/${maxSelect}).`
-      : `Đã chọn ${count}/${maxSelect} sở thích.`;
+      ? `You can choose up to ${maxSelect} interests (${count}/${maxSelect} chosen).`
+      : `${count}/${maxSelect} interests chosen.`;
     hintEl.className = hitLimit ? "field-hint is-limit" : "field-hint";
   };
   container.addEventListener("change", (e) => {
@@ -75,20 +98,19 @@ export function attachMaxSelectGuard(container, maxSelect, hintEl) {
   updateHint(false);
 }
 
-export function buildExplorerTable(provinces, completed, explored, unlocked, tripIds) {
+export function buildExplorerTable(provinces, completed, explored, tripIds) {
   const table = document.createElement("table");
   table.style.borderCollapse = "collapse";
   table.style.fontSize = "13px";
   for (const p of provinces) {
-    let status = "Còn khóa";
-    if (completed.includes(p.id)) status = "Đã hoàn thành";
-    else if (explored.includes(p.id)) status = "Đã khám phá";
-    else if (unlocked.includes(p.id)) status = "Đã mở";
+    let status = "Locked";
+    if (completed.includes(p.id)) status = "Unlocked";
+    else if (explored.includes(p.id)) status = "Started";
     const row = document.createElement("tr");
     const nameCell = el("td", (tripIds.includes(p.id) ? "★ " : "") + p.name);
     const statusCell = el("td", status);
     nameCell.style.padding = "2px 8px 2px 0";
-    statusCell.style.color = status === "Còn khóa" ? "#999" : "#1a7f37";
+    statusCell.style.color = status === "Locked" ? "#999" : "#1a7f37";
     row.append(nameCell, statusCell);
     table.appendChild(row);
   }
