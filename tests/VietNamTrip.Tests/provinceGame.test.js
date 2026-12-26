@@ -38,6 +38,8 @@ describe("failureReason", () => {
         const fail = (v) => failureReason({ validation: { violations: [v] } }, new Map([["hue", "Huế"]]));
         expect(fail({ code: "PROVINCES_EXCEED_DAYS", provinces: 5, days: 3 })).toBe("5 provinces need at least 5 days, but this trip has 3");
         expect(fail({ code: "PROVINCE_DROPPED", provinceId: "hue" })).toContain("Huế");
+        // Lõi chỉ biết giá của bản lịch vừa thử, không chứng minh được đó là bản rẻ nhất
+        expect(fail({ code: "BUDGET_EXCEEDED", totalVnd: 2882000, budgetVnd: 2000000 })).toBe("this plan would cost 2,882,000 VND, over your budget of 2,000,000 VND");
         expect(failureReason({ error: "???" })).toBe("no plan fits these choices");
     });
 });

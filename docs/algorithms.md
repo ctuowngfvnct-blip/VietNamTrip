@@ -173,6 +173,13 @@ const result = facade.plan(tripProfile);
 
 **Mục đích:** Chỉ mở chức năng lập kế hoạch khi người chơi đã mở khóa đủ 5 tỉnh demo.
 
+> **Trạng thái hiện tại:** hàm này vẫn có trong Core và vẫn có test, nhưng giao diện web **không dùng** nó.
+> - Bấm tỉnh nào trong 34 tỉnh cũng chơi được ngay, không theo thứ tự (`web/provinceGame.js`).
+> - Biểu mẫu lập lịch luôn mở và chọn được cả 34 tỉnh, không cần giải ghép hình trước.
+> - Mỗi lần tải lại trang, tiến độ mở khóa về 0; danh sách Wishlist vẫn giữ.
+>
+> Các quy tắc và ví dụ bên dưới mô tả riêng hàm trong Core.
+
 **Input:**
 - `provinces`: danh sách tỉnh.
 - `completedProvinceIds`: danh sách ID tỉnh đã hoàn thành.
@@ -317,13 +324,13 @@ Trọng số trong `config/score.json`: `wi 0.30, wg 0.15, ws 0.15, wr 0.15, wu 
 Score = 0,2000 + 0 + 0,1350 + 0,1080 + 0 − 0,00147 = **0,44153** (khớp `raw` trong `scoreDetails`).
 
 Câu giải thích chỉ xét {I, G, S, R}: đóng góp lần lượt 0,2000 / 0 / 0,1350 / 0,1080, nên 2 lớn nhất là **I** rồi **S**.
-- I → sở thích đầu tiên trong profile mà POI khớp là `culture` → "hợp sở thích văn hóa".
-- S → tháng của ngày đi là 12 → "đúng mùa tháng 12".
+- I → sở thích đầu tiên trong profile mà POI khớp là `culture` → "your interest in culture".
+- S → tháng của ngày đi là 12 → "the December season".
 - Ngày 4 = 25/12 + 3 ngày = 28/12/2026, thứ Hai (spec mục 10 ý 3); giờ đến từ Schedule là 10:48.
 
 Kết quả: **"Chosen for your interest in culture and the December season, open Monday at 10:48"**.
 
-Đối chiếu: **Thác Datanla** cùng ngày có I = 1/3 (đóng góp 0,10) nhưng R = 0,87 (0,1305) và S = 0,90 (0,135), nên câu của nó là "đúng mùa tháng 12 và được đánh giá cao". Đây là hệ quả bậc hai nêu trong task: khi I thấp, điểm được chọn nhờ R, và câu giải thích cho thấy điều đó.
+Đối chiếu: **Thác Datanla** cùng ngày có I = 1/3 (đóng góp 0,10) nhưng R = 0,87 (0,1305) và S = 0,90 (0,135), nên câu của nó là "the December season and its popularity". Đây là hệ quả bậc hai nêu trong task: khi I thấp, điểm được chọn nhờ R, và câu giải thích cho thấy điều đó.
 
 
 ---

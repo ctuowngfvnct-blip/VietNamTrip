@@ -229,12 +229,14 @@ function capNhatVanChoi(vanMoi) {
     if (gameState.isSolved) {
         capNhatMauBanDo();
 
-        setTimeout(() => {
-            alert(
-                `Congratulations! You unlocked ${tinhDangChoi.province.name}!`
-            );
+        // Nhớ tên tỉnh ngay lúc thắng: trong 0,3 giây chờ, người chơi có thể đã mở tỉnh khác
+        const tenTinh = tinhDangChoi.province.name;
 
-            document.getElementById("cua-so").classList.add("an");
+        setTimeout(() => {
+            alert(`Congratulations! You unlocked ${tenTinh}!`);
+
+            // Chỉ đóng khung nếu vẫn là ván vừa thắng, để không đóng nhầm ván mới
+            if (gameState === vanMoi) document.getElementById("cua-so").classList.add("an");
         }, 300);
     }
 }

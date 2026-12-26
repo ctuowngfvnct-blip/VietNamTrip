@@ -1,8 +1,9 @@
 import { loadProgress, loadExploredProgress } from "../src/VietNamTrip.Core/progress.js";
+import { loadWishlist } from "../src/VietNamTrip.Core/wishlist.js";
 import { playableProvinces } from "./provinceGame.js";
 import { QUESTIONS } from "./plannerQuestions.js";
 import { renderTripChart, resetTripChart } from "./tripChart.js";
-import { buildTrip, describeChange, editProfile } from "./tripData.js";
+import { buildTrip, describeChange, editProfile, planWithWishlist } from "./tripData.js";
 import { setDevData, toggleDevView } from "./devView.js";
 import { failureReason } from "./plannerViewFormatters.js";
 import { el, SCREENS, renderScreen, renderFailureAdvice, attachMaxSelectGuard, buildExplorerTable } from "./plannerViews.js";
@@ -124,6 +125,7 @@ function collectProfile() {
     interests: data.getAll("interests"),
     pace: data.get("pace"),
     lodgingNightsMode: data.get("lodgingNightsMode") || "n_minus_1",
+    wishlist: loadWishlist().sort(), // địa điểm đã đánh sao; lõi tự bỏ qua điểm ngoài các tỉnh đã chọn
   };
 }
 
@@ -223,16 +225,16 @@ function syncForm() {
 async function editTrip(action) {
   chartBox.inert = true; // đang tính thì khoá nút, tránh bấm chồng
   const before = trip;
-  const profile = editProfile(before.profile, action);
+  const edited = editProfile(before.profile, action);
   let note;
   try {
-    const { result, ok } = await requestPlan(profile);
+    const { result, ok, profile, note: starNote } = await planWithWishlist(requestPlan, edited);
     if (trip !== before) return; // người dùng đã tạo chuyến khác trong lúc chờ
     if (ok) {
       history.push(before);
       trip = { profile, result };
       syncForm();
-      note = describeChange(buildTrip(before.result), buildTrip(result));
+      note = starNote + describeChange(buildTrip(before.result), buildTrip(result));
       if (action.type === "keep") note = `Pinned. Future changes will try to keep this place. ${note}`;
     } else {
       const min = result.budgetAdvice?.minBudgetVnd;
@@ -248,8 +250,8 @@ async function editTrip(action) {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const profile = collectProfile();
-  const errors = validateProfile(profile);
+  const asked = collectProfile();
+  const errors = validateProfile(asked);
   if (errors.length) {
     resultBox.replaceChildren();
     setStatus(errors.join("\n"), true);
@@ -259,7 +261,7 @@ form.addEventListener("submit", async (event) => {
   chartBox.replaceChildren();
   setStatus("Planning your trip...");
   try {
-    const { result, ok } = await requestPlan(profile);
+    const { result, ok, profile, note } = await planWithWishlist(requestPlan, asked);
     trip = null;
     history = [];
     if (!ok) {
@@ -285,7 +287,7 @@ form.addEventListener("submit", async (event) => {
     setStatus(warnCount > 0 ? `Itinerary ready. Notes to check: ${warnCount}.` : "Your itinerary is ready.");
     trip = { profile, result };
     resetTripChart(profile);
-    showTrip();
+    showTrip(note);
     chartBox.scrollIntoView({ behavior: "smooth", block: "start" });
     renderExplorer();
   } catch (err) {

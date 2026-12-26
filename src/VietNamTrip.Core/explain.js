@@ -51,7 +51,7 @@ export function phraseFor(key, poi, profile, stop, config) {
   }
   if (key === "G") {
     const g = profile.groupTypes?.[0];
-    return g ? `suiting ${GROUP_LABEL[g] ?? g}` : null;
+    return g ? `its appeal to ${GROUP_LABEL[g] ?? g}` : null;
   }
   if (key === "S") {
     const month = Number(stop?.date?.slice(5, 7));
@@ -74,7 +74,7 @@ export function buildExplainReason(poi, detail, stop, profile, config = loadScor
     .filter(Boolean);
 
   const parts = [reasons.join(" and ") || "its overall score", openingPhrase(stop)].filter(Boolean).join(", ");
-  let text = detail.pinned ? `You starred this. Good for ${parts}` : `Chosen for ${parts}`;
+  let text = detail.pinned ? `You starred this. Picked for ${parts}` : `Chosen for ${parts}`;
   if (detail.stale) text += " (details may have changed)";
   return text.length > 120 ? text.slice(0, 119) + "…" : text;
 }

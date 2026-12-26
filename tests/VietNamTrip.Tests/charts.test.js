@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { TripPlannerFacade } from "../../src/VietNamTrip.Core/facade.js";
 import { frozenRepositories } from "../fixtures/frozen.js";
 import { ALGORITHMS, buildPipeline, runMeasure } from "../../web/devAlgorithms.js";
-import { buildTrip, describeChange, editProfile } from "../../web/tripData.js";
+import { buildTrip, describeChange, editProfile, planWithWishlist } from "../../web/tripData.js";
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(`../../${f}`, import.meta.url), "utf8"));
 const profile = {
@@ -41,6 +41,21 @@ describe("biểu đồ chuyến đi", () => {
     expect(after.days.flatMap((d) => d.stops.map((s) => s.id))).not.toContain(gone.id);
     expect(describeChange(before, after)).toContain(gone.name);
     expect(describeChange(before, before)).toBe("Plan recalculated, nothing changed.");
+  });
+  it("Wishlist làm chuyến không xếp được thì xếp lại không có nó và báo cho người dùng", async () => {
+    const seen = [];
+    const send = (okWhen) => async (p) => { seen.push(p.wishlist); return { ok: okWhen(p), result: {} }; };
+    const stars = { ...profile, wishlist: ["a"] };
+
+    const fits = await planWithWishlist(send(() => true), stars);
+    expect([fits.profile.wishlist, fits.note, seen]).toEqual([["a"], "", [["a"]]]);
+
+    const retried = await planWithWishlist(send((p) => p.wishlist.length === 0), stars);
+    expect(retried).toMatchObject({ ok: true, profile: { wishlist: [] } });
+    expect(retried.note).toContain("starred places");
+    expect(stars.wishlist).toEqual(["a"]); // không sửa yêu cầu gốc
+
+    expect(await planWithWishlist(send(() => false), stars)).toMatchObject({ ok: false, note: "" });
   });
   it("sửa yêu cầu không làm hỏng bản cũ, và giữ với bỏ không mâu thuẫn nhau", () => {
     const kept = editProfile(profile, { type: "keep", id: "a" });

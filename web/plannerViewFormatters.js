@@ -47,7 +47,7 @@ export function formatRelaxationItem(item) {
 
 // Lõi trả câu lý do bằng tiếng Việt kèm mã lỗi. Giao diện dựng câu tiếng Anh từ mã, nên không phải sửa lõi.
 const FAILURE_TEXT = {
-  BUDGET_EXCEEDED: (v) => v.totalVnd ? `the cheapest plan costs ${vnd(v.totalVnd)}, over your budget of ${vnd(v.budgetVnd)}` : "the trip costs more than your budget",
+  BUDGET_EXCEEDED: (v) => v.totalVnd ? `this plan would cost ${vnd(v.totalVnd)}, over your budget of ${vnd(v.budgetVnd)}` : "the trip costs more than your budget",
   CLOSED_VIOLATION: (v, name) => `${name(v.poiId)} is closed at the planned time on day ${v.day}`,
   DAY_TRAVEL_EXCEEDED: (v) => `day ${v.day} has too much travel (${v.travelMinutes} min, limit ${v.limitMinutes})`,
   DAY_POI_LIMIT_EXCEEDED: (v) => `day ${v.day} has too many places (${v.count}, limit ${v.limit})`,

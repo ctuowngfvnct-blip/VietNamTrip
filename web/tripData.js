@@ -81,6 +81,17 @@ export function editProfile(profile, action) {
   return { ...next, mustAvoid: [...avoid], mustVisit: [...keep] };
 }
 
+// Lõi giữ chặt mọi điểm đã đánh sao, nên đánh sao nhiều chỗ đắt hoặc xa có thể làm cả chuyến không xếp được.
+// Khi đó xếp lại một lần không có Wishlist, để đánh sao không bao giờ làm mất lịch trình. `send` gửi yêu cầu lên máy chủ.
+export async function planWithWishlist(send, profile) {
+  const first = { ...(await send(profile)), profile, note: "" };
+  if (first.ok || !profile.wishlist?.length) return first;
+  const plain = { ...profile, wishlist: [] };
+  const second = await send(plain);
+  const note = second.ok ? "Your starred places did not all fit these choices, so this plan was made without giving them priority. " : "";
+  return { ...second, profile: plain, note };
+}
+
 // Một câu cho biết lần tính lại vừa rồi đã làm thay đổi những gì.
 export function describeChange(before, after) {
   const names = (t) => new Map(t.days.flatMap((d) => d.stops.map((s) => [s.id, s.name])));

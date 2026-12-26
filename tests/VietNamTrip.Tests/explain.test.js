@@ -54,7 +54,7 @@ describe("buildExplainReason", () => {
 
   it("chỉ G đóng góp thì chỉ nêu nhóm", () => {
     const d = { ...base, I: 0, G: 1, S: 0, R: 0 };
-    expect(buildExplainReason(poi, d, stop, profile)).toBe("Chosen for suiting friends, open Tuesday at 08:55");
+    expect(buildExplainReason(poi, d, stop, profile)).toBe("Chosen for its appeal to friends, open Tuesday at 08:55");
   });
 
   it("không quá 120 ký tự", () => {
