@@ -1,6 +1,6 @@
 import {
   el, vnd, MODE_LABELS, MEAL_LABELS, WARNING_LABELS,
-  provLabel, formatRelaxationItem, failureReason, computeRecommendedBudget,
+  provLabel, formatRelaxationItem, failureReason, isBudgetRelatedFailure, computeRecommendedBudget,
   attachMaxSelectGuard, buildExplorerTable,
 } from "./plannerViewFormatters.js";
 import { buildItineraryViewModel, renderItinerary } from "./itinerary.js";
@@ -109,7 +109,7 @@ export function renderFailureAdvice(resultBox, result, callbacks = {}) {
   box.setAttribute("role", "alert");
   box.appendChild(el("strong", `Could not create an itinerary: ${failureReason(result, callbacks.provinceNames)}.`));
   const advice = result.budgetAdvice;
-  if (advice) {
+  if (isBudgetRelatedFailure(result, advice, callbacks.currentBudgetVnd)) {
     box.appendChild(el("p", `Minimum for food and lodging (tickets and transport not included): ${vnd(advice.minBudgetVnd)} (travelers: ${advice.headcount ?? 1}, rooms: ${advice.rooms ?? 1}, nights: ${advice.nights ?? 0})`));
     box.appendChild(el("p", `Minimum food and lodging per day: ${vnd(advice.perDayVnd)} | Days your current budget can cover: ${advice.suggestedDays}`));
     const actions = el("div", null, "advice-actions");

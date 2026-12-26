@@ -187,6 +187,16 @@ function buildRelaxationActions(profile) {
     return actions;
 }
 
+function shouldAttachBudgetAdvice(result, profile, advice) {
+    if (!result || !BUDGET_ADVICE_ERRORS.has(result.error)) return false;
+    const violations = result.validation?.violations ?? [];
+    if (result.error === "BUDGET_EXCEEDED" || violations.some((v) => v?.code === "BUDGET_EXCEEDED")) {
+        return true;
+    }
+    const budgetVnd = Number(profile?.budgetVnd);
+    return Number.isFinite(budgetVnd) && advice.minBudgetVnd > 0 && budgetVnd < advice.minBudgetVnd;
+}
+
 /**
  * Thử lập lịch và nới dần ràng buộc mềm theo thứ tự BR 8.3.2, gọi planFn tối đa 6 lần.
  * @param {(profile: Object) => Object} planFn
@@ -210,8 +220,11 @@ export function planWithRelaxation(planFn, profile, { pois = [] } = {}) {
         const attempt = planFn(cloneProfile(action.nextProfile));
         if (attempt?.ok) return { ...attempt, relaxations, budgetAdvice: null };
     }
-    const budgetAdvice = BUDGET_ADVICE_ERRORS.has(firstResult?.error)
+    const candidateAdvice = BUDGET_ADVICE_ERRORS.has(firstResult?.error)
         ? estimateMinFeasibleBudget(pois, profile)
+        : null;
+    const budgetAdvice = candidateAdvice && shouldAttachBudgetAdvice(firstResult, profile, candidateAdvice)
+        ? candidateAdvice
         : null;
     return { ...firstResult, relaxations, budgetAdvice };
 }
