@@ -1,25 +1,52 @@
-/* Shared accessible styling for VietNamTrip planner UI */
+/* Shared accessible styling for VietNamTrip planner UI — Nature Organic Eco */
 :root {
-  --vt-primary: #1565c0;
-  --vt-primary-hover: #0d47a1;
-  --vt-primary-soft: #e8f1fb;
-  --vt-border: #d0d7de;
-  --vt-surface: #ffffff;
-  --vt-surface-muted: #f8fafc;
-  --vt-text: #1f2937;
-  --vt-text-muted: #4b5563;
-  --vt-danger: #b91c1c;
-  --vt-danger-bg: #fef2f2;
-  --vt-info-bg: #eff6ff;
-  --vt-warn-bg: #fffbeb;
-  --vt-warn-border: #d97706;
+  --vt-bg: #F5F1E8;
+  --vt-surface: #FCFAF5;
+  --vt-surface-muted: #EBE4D5;
+  --vt-input-bg: #FFFFFF;
+  --vt-primary: #2D5A3D;
+  --vt-primary-hover: #20432D;
+  --vt-primary-soft: #E4EFE7;
+  --vt-secondary: #2C6E8A;
+  --vt-secondary-soft: #E3EFF3;
+  --vt-accent: #B86B4B;
+  --vt-accent-text: #8F4E33;
+  --vt-accent-solid: #9A5438;
+  --vt-accent-soft: #F6ECE6;
+  --vt-travel: #7A8B94;
+  --vt-travel-text: #4E5D66;
+  --vt-border: #D9D0BE;
+  --vt-text: #262B24;
+  --vt-text-muted: #555D51;
+  --vt-danger: #9B2C2C;
+  --vt-danger-bg: #FDF2F0;
+  --vt-info-bg: #E4EFE7;
+  --vt-warn-bg: #FBF3EA;
+  --vt-warn-border: #B86B4B;
+  --vt-font-display: "Fraunces", Georgia, serif;
+  --vt-font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --vt-shadow-sm: 0 2px 8px rgba(38, 43, 36, 0.06);
+  --vt-shadow-md: 0 10px 28px rgba(38, 43, 36, 0.10);
 }
 
 .planner-ui {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--vt-font-body);
   color: var(--vt-text);
   line-height: 1.5;
   font-size: 14px;
+}
+
+.planner-ui > div:first-child strong {
+  font-family: var(--vt-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--vt-primary);
+}
+
+.planner-ui h3,
+.planner-ui h4 {
+  color: var(--vt-text);
 }
 
 .planner-ui input,
@@ -37,24 +64,47 @@
 .planner-ui input[type="number"],
 .planner-ui input[type="date"],
 .planner-ui select {
-  padding: 6px 8px;
-  border: 1px solid #9ca3af;
-  border-radius: 6px;
-  background: var(--vt-surface);
+  padding: 8px 11px;
+  border: 1.5px solid var(--vt-border);
+  border-radius: 10px;
+  background: var(--vt-input-bg);
+  color: var(--vt-text);
   max-width: 100%;
   box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.planner-ui input[type="number"]:hover,
+.planner-ui input[type="date"]:hover,
+.planner-ui select:hover {
+  border-color: #B9AE99;
+}
+
+.planner-ui input[type="number"]:focus,
+.planner-ui input[type="date"]:focus,
+.planner-ui select:focus {
+  border-color: var(--vt-primary);
+  box-shadow: 0 0 0 3px var(--vt-primary-soft);
+  outline: none;
+}
+
+.planner-ui label {
+  color: var(--vt-text);
+  padding: 2px 0;
 }
 
 .planner-ui .question {
-  margin-block-end: 12px;
-  padding-block-end: 10px;
-  border-bottom: 1px solid #edf2f7;
+  margin-block-end: 14px;
+  padding-block-end: 12px;
+  border-bottom: 1px solid #E5DECE;
 }
 
 .planner-ui .question h3 {
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 600;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--vt-text);
+  letter-spacing: -0.005em;
 }
 
 .planner-ui .input-row {
@@ -65,12 +115,14 @@
 }
 
 .planner-ui .province-list {
-  max-height: 165px;
+  max-height: 170px;
   overflow-y: auto;
-  border: 1px solid var(--vt-border);
-  border-radius: 6px;
-  padding: 8px 10px;
-  background: var(--vt-surface);
+  border: 1.5px solid var(--vt-border);
+  border-radius: 12px;
+  padding: 8px 11px;
+  background: var(--vt-input-bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--vt-border) transparent;
 }
 
 .planner-ui .field-hint {
@@ -85,23 +137,34 @@
 }
 
 .planner-ui .planner-submit {
-  display: inline-block;
-  margin-top: 10px;
-  padding: 9px 16px;
-  font-weight: 600;
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 18px;
+  min-height: 44px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   background: var(--vt-primary);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
+  color: var(--vt-surface);
+  border: 1.5px solid var(--vt-primary);
+  border-radius: 12px;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(45, 90, 61, 0.22);
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
 }
 
 .planner-ui .planner-submit:hover {
   background: var(--vt-primary-hover);
+  border-color: var(--vt-primary-hover);
+  box-shadow: 0 6px 16px rgba(32, 67, 45, 0.26);
+}
+
+.planner-ui .planner-submit:active {
+  transform: translateY(1px);
 }
 
 .planner-ui .planner-status {
-  margin: 8px 0;
+  margin: 10px 0;
   font-size: 13px;
   color: var(--vt-text-muted);
   white-space: pre-wrap;
@@ -116,24 +179,30 @@
 .planner-tabs {
   display: flex;
   flex-wrap: nowrap;
-  gap: 5px;
+  gap: 6px;
   overflow-x: auto;
   padding-block: 4px 6px;
-  margin: 10px 0 12px;
-  border-bottom: 1px solid var(--vt-border);
+  margin: 12px 0 14px;
+  border-bottom: 1.5px solid var(--vt-border);
+  scrollbar-width: none;
+}
+
+.planner-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .planner-tab {
   position: relative;
   flex: none;
-  padding: 6px 8px;
+  padding: 7px 11px;
   font-size: 12.5px;
   font-weight: 600;
-  border: 1px solid var(--vt-border);
-  border-radius: 6px 6px 0 0;
-  background: var(--vt-surface-muted);
+  border: 1.5px solid var(--vt-border);
+  border-radius: 12px 12px 4px 4px;
+  background: var(--vt-bg);
   color: var(--vt-text);
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .planner-tab:hover {
@@ -145,26 +214,46 @@
 .planner-tab[aria-selected="true"] {
   background: var(--vt-primary);
   border-color: var(--vt-primary);
-  color: #ffffff;
+  color: var(--vt-surface);
 }
 
 .planner-tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 0 -1px 0;
-  border-block-end: 3px solid #0b3b75;
+  inset: auto 0 -1.5px 0;
+  border-block-end: 3px solid var(--vt-primary-hover);
 }
 
 .planner-tabpanel {
   padding-top: 4px;
 }
 
+.planner-tabpanel h4 {
+  font-family: var(--vt-font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--vt-primary);
+  margin: 14px 0 6px;
+}
+
+.planner-tabpanel ul,
+.planner-tabpanel ol {
+  margin: 6px 0 10px;
+  padding-inline-start: 20px;
+}
+
+.planner-tabpanel li {
+  margin-block-end: 4px;
+}
+
 .relaxation-banner {
   background: var(--vt-info-bg);
+  border: 1px solid #C4DACB;
   border-left: 4px solid var(--vt-primary);
-  border-radius: 0 6px 6px 0;
-  padding: 10px 12px;
+  border-radius: 0 14px 14px 0;
+  padding: 10px 14px;
   margin: 10px 0;
+  font-size: 13px;
 }
 
 .relaxation-banner ul {
@@ -174,19 +263,23 @@
 
 .warning-banner {
   background: var(--vt-warn-bg);
+  border: 1px solid #E8D2BE;
   border-left: 4px solid var(--vt-warn-border);
-  border-radius: 0 6px 6px 0;
-  padding: 8px 10px;
+  border-radius: 0 14px 14px 0;
+  padding: 9px 12px;
   margin: 8px 0;
   font-size: 13px;
+  color: var(--vt-text);
 }
 
 .failure-advice {
   background: var(--vt-danger-bg);
+  border: 1px solid #EBCBC4;
   border-left: 4px solid var(--vt-danger);
-  border-radius: 0 6px 6px 0;
-  padding: 12px;
+  border-radius: 0 14px 14px 0;
+  padding: 12px 14px;
   margin: 10px 0;
+  font-size: 13px;
 }
 
 .failure-advice p {
@@ -201,14 +294,15 @@
 }
 
 .advice-btn {
-  padding: 7px 12px;
+  padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
-  background: #ffffff;
+  background: var(--vt-surface);
   color: var(--vt-primary);
-  border: 1px solid var(--vt-primary);
-  border-radius: 6px;
+  border: 1.5px solid var(--vt-primary);
+  border-radius: 10px;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .advice-btn:hover {
@@ -216,25 +310,50 @@
 }
 
 .planner-details {
-  border: 1px solid var(--vt-border);
-  border-radius: 6px;
-  margin: 8px 0;
-  background: var(--vt-surface-muted);
+  border: 1.5px solid var(--vt-border);
+  border-radius: 14px;
+  margin: 10px 0;
+  background: var(--vt-bg);
+  overflow: hidden;
 }
 
 .planner-details summary {
-  padding: 8px 10px;
+  padding: 10px 14px;
   font-weight: 600;
   cursor: pointer;
   user-select: none;
+  color: var(--vt-text);
 }
 
 .planner-details pre {
   margin: 0;
-  padding: 10px;
+  padding: 12px;
   border-top: 1px solid var(--vt-border);
   max-height: 260px;
   overflow: auto;
   font-size: 12px;
-  background: #ffffff;
+  background: var(--vt-surface);
+}
+
+.planner-ui table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+.planner-ui th,
+.planner-ui td {
+  padding: 6px 6px;
+  border-bottom: 1px solid #E5DECE;
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-ui input,
+  .planner-ui select,
+  .planner-ui button,
+  .planner-tab,
+  .advice-btn {
+    transition: none;
+  }
 }

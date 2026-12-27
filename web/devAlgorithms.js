@@ -284,7 +284,7 @@ const repairs = (r, action) => (r.validation?.repairActions ?? []).filter((a) =>
 function repairText(r) {
   const gone = repairs(r, "PRUNED_POI").length + repairs(r, "SWAPPED_POI").length;
   const back = repairs(r, "RESTORED_POI").length, left = r.validation.prunedPoiIds.length;
-  return gone ? `Pruned ${gone}, restored ${back} (bỏ hẳn ${left}).` : "No places needed to be removed.";
+  return gone ? `Pruned ${gone}, restored ${back} (dropped ${left}).` : "No places needed to be removed.";
 }
 
 const tien = (n) => `${Math.round(n / 1000).toLocaleString("en-US")}k`;
