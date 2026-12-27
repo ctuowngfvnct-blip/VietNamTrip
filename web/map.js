@@ -12,7 +12,7 @@ resetProgress();
 
 const map = L.map("map").setView([16.0, 106.0], 6);
 
-const MAU_MAC_DINH = "#bdbdbd";
+const MAU_MAC_DINH = "#DED6C5";
 
 let gameState = null;
 let tinhDangChoi = null;
@@ -48,7 +48,7 @@ async function khoiTaoBanDo() {
             style: feature => ({
                 fillColor: MAU_MAC_DINH,
                 fillOpacity: 1,
-                color: "#ffffff",
+                color: "#FCFAF5",
                 weight: 1
             }),
 
@@ -126,8 +126,8 @@ function capNhatMauBanDo() {
         lopTheoId.get(province.id)?.setStyle({
             fillColor: (xong && province.map_color) || MAU_MAC_DINH,
             fillOpacity: 1,
-            color: xong ? "#333333" : "#ffffff",
-            weight: xong ? 2 : 1
+            color: xong ? "#2F3A31" : "#FCFAF5",
+            weight: xong ? 1.5 : 1
         });
     }
 
