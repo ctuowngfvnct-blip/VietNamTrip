@@ -6,14 +6,14 @@ const ZOOM_HIEN_GHIM = 8; // nhỏ hơn mức này thì hotspot chỉ là chấm
 
 // Mỗi loại POI: tên hiển thị, màu ghim, nét vẽ icon (khung 24x24)
 export const LOAI_POI = {
-    attraction: { ten: "Sights", mau: "#2f9e5b", icon: "M3 19 L9.5 7 L13 13 L15.5 9.5 L21 19 Z" },
-    experience: { ten: "Experiences", mau: "#7b68e0", icon: "M5 6 H19 V10 A2 2 0 0 0 19 14 V18 H5 V14 A2 2 0 0 0 5 10 Z" },
-    restaurant: { ten: "Food", mau: "#dd6b20", icon: "M6 3 V9 A2.5 2.5 0 0 0 7.5 11 V21 H9.5 V11 A2.5 2.5 0 0 0 11 9 V3 H9.6 V8 H9.2 V3 H7.8 V8 H7.4 V3 Z M15 3 C13 5 13 10 14.5 13 V21 H17 V3 Z" },
-    lodging: { ten: "Stays", mau: "#3b7dd8", icon: "M3 6 H5 V13 H11 V9 H18 A3 3 0 0 1 21 12 V19 H19 V16 H5 V19 H3 Z" },
-    shop: { ten: "Shopping", mau: "#d0488a", icon: "M5 8 H8 A4 4 0 0 1 16 8 H19 L20 20 H4 Z M10 8 H14 A2 2 0 0 0 10 8 Z" },
-    transport_hub: { ten: "Stations & airports", mau: "#5d6f7e", icon: "M5 5 H19 V17 H17.5 V19.5 H15 V17 H9 V19.5 H6.5 V17 H5 Z M7 7.5 V12 H17 V7.5 Z" },
-    hospital: { ten: "Hospitals", mau: "#d23c3c", icon: "M10 4 H14 V10 H20 V14 H14 V20 H10 V14 H4 V10 H10 Z" },
-    pharmacy: { ten: "Pharmacies", mau: "#1796a0", icon: "M7 4 H17 V7 H7 Z M6 8.5 H18 V20 H6 Z M11 11 V13 H9 V15.5 H11 V17.5 H13 V15.5 H15 V13 H13 V11 Z" }
+    attraction: { ten: "Sights", mau: "#2D5A3D", icon: "M3 19 L9.5 7 L13 13 L15.5 9.5 L21 19 Z" },
+    experience: { ten: "Experiences", mau: "#6B5B82", icon: "M5 6 H19 V10 A2 2 0 0 0 19 14 V18 H5 V14 A2 2 0 0 0 5 10 Z" },
+    restaurant: { ten: "Food", mau: "#B86B4B", icon: "M6 3 V9 A2.5 2.5 0 0 0 7.5 11 V21 H9.5 V11 A2.5 2.5 0 0 0 11 9 V3 H9.6 V8 H9.2 V3 H7.8 V8 H7.4 V3 Z M15 3 C13 5 13 10 14.5 13 V21 H17 V3 Z" },
+    lodging: { ten: "Stays", mau: "#2C6E8A", icon: "M3 6 H5 V13 H11 V9 H18 A3 3 0 0 1 21 12 V19 H19 V16 H5 V19 H3 Z" },
+    shop: { ten: "Shopping", mau: "#A6636C", icon: "M5 8 H8 A4 4 0 0 1 16 8 H19 L20 20 H4 Z M10 8 H14 A2 2 0 0 0 10 8 Z" },
+    transport_hub: { ten: "Stations & airports", mau: "#566872", icon: "M5 5 H19 V17 H17.5 V19.5 H15 V17 H9 V19.5 H6.5 V17 H5 Z M7 7.5 V12 H17 V7.5 Z" },
+    hospital: { ten: "Hospitals", mau: "#9E4444", icon: "M10 4 H14 V10 H20 V14 H14 V20 H10 V14 H4 V10 H10 Z" },
+    pharmacy: { ten: "Pharmacies", mau: "#3E7C74", icon: "M7 4 H17 V7 H7 Z M6 8.5 H18 V20 H6 Z M11 11 V13 H9 V15.5 H11 V17.5 H13 V15.5 H15 V13 H13 V11 Z" }
 };
 
 const THU = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];

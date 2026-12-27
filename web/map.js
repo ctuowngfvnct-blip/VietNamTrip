@@ -68,6 +68,23 @@ async function khoiTaoBanDo() {
                     }).addTo(map);
 
                     layer.on("click", () => bamTinh(province));
+                    layer.on("mouseover", () => {
+                        layer.setStyle({
+                            color: "#2D5A3D",
+                            weight: 2.2,
+                            fillOpacity: 0.92
+                        });
+                        if (layer.bringToFront) layer.bringToFront();
+                    });
+                    layer.on("mouseout", () => {
+                        const xong = loadProgress(tatCaTinh).includes(province.id);
+                        layer.setStyle({
+                            fillColor: (xong && province.map_color) || MAU_MAC_DINH,
+                            fillOpacity: 1,
+                            color: xong ? "#2F3A31" : "#FCFAF5",
+                            weight: xong ? 1.5 : 1
+                        });
+                    });
                 }
             }
         }).addTo(map);
