@@ -467,4 +467,24 @@ describe("planWithRelaxation (A1b)", () => {
         });
         expect(res.relaxations.length).toBeGreaterThanOrEqual(4);
     });
+
+    it("không gắn budgetAdvice khi lỗi là NO_FEASIBLE_SET / NIGHT_WITHOUT_LODGING dù ngân sách rất dư (solo + pets ở Hà Nội)", () => {
+        const pois = readJson("tests/fixtures/data-2026-12/pois.json");
+        const questionnaire = readJson("tests/fixtures/data-2026-12/questionnaire.json");
+        const facade = makeScopedFacade(["ha_noi"]);
+        const profile = buildDefaultProfile(questionnaire, {
+            days: 4,
+            budgetVnd: 125000000,
+            provinceIds: ["ha_noi"],
+            groupTypes: ["solo", "pets"],
+            headcount: 1,
+            pace: "balanced",
+            interests: ["nature", "food", "shopping"]
+        });
+
+        const res = planWithRelaxation((p) => facade.plan(p), profile, { pois });
+
+        expect(res.ok).toBe(false);
+        expect(res.budgetAdvice).toBeNull();
+    });
 });

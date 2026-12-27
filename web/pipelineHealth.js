@@ -78,7 +78,7 @@ export function recordRun(h, testCase, result, ms, status = 200) {
     if (empty || noBed || dropped.length) {
         h.badOk++;
         if (h.examples.length < 8) {
-            h.examples.push(`${testCase.provinceIds.join("+")} ${testCase.days} ngày ${testCase.headcount} người ${testCase.budgetVnd / 1e6}tr -> điểm/ngày [${result.days.map((d) => d.length)}], có lưu trú ${result.plan.lodging.map((l) => (l.lodging ? 1 : 0)).join("")}, tỉnh bị rớt [${dropped}]`);
+            h.examples.push(`${testCase.provinceIds.join("+")} ${testCase.days}d ${testCase.headcount}p ${testCase.budgetVnd / 1e6}M -> stops/day [${result.days.map((d) => d.length)}], lodging ${result.plan.lodging.map((l) => (l.lodging ? 1 : 0)).join("")}, dropped [${dropped}]`);
         }
         return h;
     }
@@ -102,20 +102,20 @@ export function summarizeHealth(h) {
 
 /** Các dòng của bảng so sánh. `better`: số nhỏ hay số lớn thì tốt. */
 export const HEALTH_ROWS = [
-    { key: "badOk", label: "Lịch báo ok mà thật ra hỏng", better: "low", goal: "0" },
-    { key: "emptyDay", label: "có ngày trống", better: "low", sub: true },
-    { key: "nightNoLodging", label: "có đêm không chỗ ngủ", better: "low", sub: true },
-    { key: "droppedProvince", label: "có tỉnh bị rớt", better: "low", sub: true },
-    { key: "healthy", label: "Lịch lành thật sự", better: "high", goal: "từ 181" },
-    { key: "fail", label: "Từ chối, có nói lý do" },
-    { key: "prunedRate", label: "Điểm đã chọn rồi bị Validate bỏ", better: "low", percent: true, goal: "tối đa 15%" },
-    { key: "budgetCutRate", label: "trong đó vì quá tiền", better: "low", percent: true, goal: "tối đa 5%", sub: true },
-    { key: "stopsPerHealthyTrip", label: "Số điểm trong một lịch lành", better: "high", decimals: 1 },
-    { key: "p95Ms", label: "Thời gian (95% số lượt nhanh hơn)", unit: " ms", goal: "dưới 1.000 ms" }
+    { key: "badOk", label: "Plans marked ok but actually broken", better: "low", goal: "0" },
+    { key: "emptyDay", label: "has an empty day", better: "low", sub: true },
+    { key: "nightNoLodging", label: "has a night without lodging", better: "low", sub: true },
+    { key: "droppedProvince", label: "dropped a chosen province", better: "low", sub: true },
+    { key: "healthy", label: "Truly healthy plans", better: "high", goal: "at least 181" },
+    { key: "fail", label: "Rejected with a clear reason" },
+    { key: "prunedRate", label: "Selected places later pruned by Validate", better: "low", percent: true, goal: "max 15%" },
+    { key: "budgetCutRate", label: "of which over budget", better: "low", percent: true, goal: "max 5%", sub: true },
+    { key: "stopsPerHealthyTrip", label: "Places per healthy trip", better: "high", decimals: 1 },
+    { key: "p95Ms", label: "Runtime (95th percentile)", unit: " ms", goal: "under 1,000 ms" }
 ];
 
 export function formatHealth(row, summary) {
     const v = summary[row.key];
-    if (row.percent) return `${(v * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
-    return v.toLocaleString("vi-VN", { minimumFractionDigits: row.decimals ?? 0, maximumFractionDigits: row.decimals ?? 0 }) + (row.unit ?? "");
+    if (row.percent) return `${(v * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+    return v.toLocaleString("en-US", { minimumFractionDigits: row.decimals ?? 0, maximumFractionDigits: row.decimals ?? 0 }) + (row.unit ?? "");
 }

@@ -61,9 +61,29 @@ const FAILURE_TEXT = {
   MEAL_MISSING: (v) => `no restaurant is open for ${v.meal} on day ${v.day}`,
 };
 
+export function isBudgetRelatedFailure(result, advice, currentBudgetVnd = 0) {
+  if (!advice) return false;
+  const violations = result?.validation?.violations ?? [];
+  if (result?.error === "BUDGET_EXCEEDED" || violations.some((v) => v?.code === "BUDGET_EXCEEDED")) {
+    return true;
+  }
+  const cur = Number(currentBudgetVnd);
+  return Number.isFinite(cur) && advice.minBudgetVnd > 0 && cur < advice.minBudgetVnd;
+}
+
 export function failureReason(result, provinceNames) {
   const violations = result?.validation?.violations ?? [];
   const first = violations.find((v) => v.code === "BUDGET_EXCEEDED") ?? violations[0] ?? { code: result?.error };
+  const hasPetReject = (result?.rejected ?? []).some((r) => r?.reasons?.some((x) => x?.code === "PET_UNFRIENDLY"));
+  if (hasPetReject && first.code === "NIGHT_WITHOUT_LODGING") {
+    return `no pet-friendly lodging is available on night ${first.day} (try turning off "With pets" or choosing another province)`;
+  }
+  if (hasPetReject && first.code === "MEAL_MISSING") {
+    return `no pet-friendly restaurant is open for ${first.meal} on day ${first.day} (try turning off "With pets" or choosing another province)`;
+  }
+  if (hasPetReject && first.code === "NO_FEASIBLE_SET" && (result?.validPois ?? []).length === 0) {
+    return 'no pet-friendly lodging or restaurant matches these choices (try turning off "With pets" or choosing another province)';
+  }
   const name = (id) => result?.validPois?.find((p) => p.id === id)?.name ?? id;
   return FAILURE_TEXT[first.code]?.(first, name, (id) => provLabel(id, provinceNames)) ?? "no plan fits these choices";
 }

@@ -22,14 +22,14 @@ export async function toggleDevView(open = !page || page.hidden, id = current) {
   if (!page) {
     page = el("main", null, "dev-view planner-ui");
     page.hidden = true;
-    page.setAttribute("aria-label", "Hậu trường thuật toán");
+    page.setAttribute("aria-label", "Algorithm Backstage");
     document.body.appendChild(page);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") page.hidden = true; });
   }
   page.hidden = !open;
   if (!open) return;
   if (!ctx.pois) {
-    page.replaceChildren(el("p", "Đang tải dữ liệu..."));
+    page.replaceChildren(el("p", "Loading data..."));
     try {
       [ctx.pois, ctx.edges, ctx.provinces] = await Promise.all(["/api/pois", "/api/edges", "/api/provinces"].map(async (url) => {
         const res = await fetch(url);
@@ -38,7 +38,7 @@ export async function toggleDevView(open = !page || page.hidden, id = current) {
       }));
     } catch {
       ctx.pois = null;
-      page.replaceChildren(closeButton(), el("p", "Không tải được dữ liệu. Đóng trang này rồi mở lại nhé."));
+      page.replaceChildren(closeButton(), el("p", "Could not load data. Close this panel and try again."));
       return;
     }
   }
@@ -46,7 +46,7 @@ export async function toggleDevView(open = !page || page.hidden, id = current) {
 }
 
 function closeButton() {
-  const b = el("button", "Về bản đồ", "link-button dev-close");
+  const b = el("button", "Back to Map", "link-button dev-close");
   b.type = "button";
   b.onclick = () => toggleDevView(false);
   return b;
@@ -55,7 +55,7 @@ function closeButton() {
 function draw() {
   const top = page.scrollTop; // vẽ lại khi chuyến đi đổi thì đừng nhảy về đầu trang
   const list = el("nav", null, "dev-list");
-  list.setAttribute("aria-label", "Danh sách thuật toán");
+  list.setAttribute("aria-label", "Algorithm list");
   let part = "";
   for (const a of ALGORITHMS) {
     if (a.part !== part) list.appendChild(el("h3", (part = a.part)));
@@ -67,7 +67,7 @@ function draw() {
   }
   const body = el("div", null, "dev-body");
   body.append(list, detail(ALGORITHMS.find((a) => a.id === current)));
-  page.replaceChildren(closeButton(), el("h2", "Hậu trường thuật toán"), funnel(), (health ??= healthPanel()), body);
+  page.replaceChildren(closeButton(), el("h2", "Algorithm Backstage"), funnel(), (health ??= healthPanel()), body);
   page.scrollTop = top;
 }
 
@@ -83,10 +83,10 @@ function funnel() {
   const box = el("div", null, "dev-funnel");
   const rows = buildPipeline(ctx.result);
   if (rows.length === 0) {
-    box.appendChild(el("p", "Tạo một lịch trình ở khung bên phải để thấy số liệu của đúng chuyến đó. Phần đo tốc độ thì xem được ngay.", "field-hint"));
+    box.appendChild(el("p", "Create an itinerary in the right panel to inspect numbers for that exact trip. Runtime benchmarks are available immediately below.", "field-hint"));
     return box;
   }
-  box.appendChild(el("p", "Chuyến vừa lập đi qua tám bước thế nào? Vạch xanh là số địa điểm mỗi bước đang giữ."));
+  box.appendChild(el("p", "How did this trip move through the 8 pipeline steps? The bar shows how many places each step kept."));
   for (const r of rows) {
     const b = el("button", null, "dev-funnel-row");
     b.type = "button";
@@ -98,20 +98,20 @@ function funnel() {
     b.onclick = () => pick(r.id);
     box.appendChild(b);
   }
-  box.appendChild(el("p", "Bấm vào một bước để đọc vì sao nó ra đúng kết quả đó. Bước 8 mà thấy lịch phạm luật thì sửa một chỗ rồi quay lại bước 5; khi lịch đã sạch, nó thử thêm lại những điểm đã bỏ.", "field-hint"));
+  box.appendChild(el("p", "Click any step to see why it produced that result. If step 8 spots a rule violation, it repairs one issue and loops back to step 5; once valid, it tries restoring previously pruned places.", "field-hint"));
   return box;
 }
 
 function healthPanel() {
   const box = el("details", null, "dev-health");
-  box.appendChild(el("summary", `Khám sức khoẻ tám bước: ${HEALTH_BEFORE.badOk} lịch hỏng trước khi sửa, ${HEALTH_AFTER.badOk} sau khi sửa`));
-  box.appendChild(el("p", `Thử ${HEALTH_AFTER.runs} chuyến khác nhau (tỉnh, số ngày, số người, ngân sách) rồi đếm. Một lịch là hỏng khi máy báo ok mà có ngày trống, có đêm không giường, hoặc một tỉnh bạn chọn biến mất.`));
-  const table = el("table"), status = el("p", null, "field-hint"), run = el("button", "Đo lại ngay trên máy này", "link-button");
+  box.appendChild(el("summary", `8-step health check: ${HEALTH_BEFORE.badOk} broken plans before fix, ${HEALTH_AFTER.badOk} after fix`));
+  box.appendChild(el("p", `Tests ${HEALTH_AFTER.runs} different trips (provinces, days, travelers, budgets) and counts outcomes. A plan counts as broken if it returns ok with an empty day, a night without lodging, or a missing chosen province.`));
+  const table = el("table"), status = el("p", null, "field-hint"), run = el("button", "Re-run benchmark on this device", "link-button");
   status.setAttribute("role", "status");
   run.type = "button";
   const fill = (live) => {
     const head = el("tr");
-    for (const t of ["", "Trước", "Sau", ...(live ? ["Vừa đo"] : []), "Mục tiêu"]) {
+    for (const t of ["", "Before", "After", ...(live ? ["Measured"] : []), "Target"]) {
       const th = el("th", t);
       th.scope = "col";
       head.appendChild(th);
@@ -127,17 +127,17 @@ function healthPanel() {
   run.onclick = async () => {
     run.disabled = true;
     try {
-      fill(await sweep((done, all) => { status.textContent = `Đã thử ${done} trên ${all} chuyến...`; }));
-      status.textContent = "Xong. Cột thời gian phụ thuộc máy bạn; các cột đếm thì lần nào cũng phải giống nhau.";
+      fill(await sweep((done, all) => { status.textContent = `Tested ${done} of ${all} trips...`; }));
+      status.textContent = "Done. Timing depends on your device; counts should match on every run.";
     } catch (err) {
       console.error(err);
-      status.textContent = "Không đo được. Kiểm tra máy chủ còn chạy không rồi bấm lại nhé.";
+      status.textContent = "Could not measure. Check that the server is running and try again.";
     }
     run.disabled = false;
   };
   box.append(table,
-    el("p", "Vì sao khác: trước đây Select chỉ nhìn đồng hồ, chọn dư gấp đôi rồi để Validate cắt tới khi hết quá tiền, cắt cả vào ngày duy nhất và tỉnh duy nhất. Giờ Select biết cả tiền lẫn giờ, và Validate không được phép trả lịch thiếu."),
-    el("p", "Số lần từ chối tăng, và đó là chủ ý: chuyến không đủ tiền, không đủ ngày cho số tỉnh, hoặc tới tỉnh mà dữ liệu chưa có chỗ ngủ thì giờ được nói thẳng, thay vì nhận một lịch thủng."),
+    el("p", "Why it changed: previously Select only checked time, over-selected by 2x, and relied on Validate to prune until budget fit—sometimes deleting the only day or province. Now Select tracks both time and money, and Validate never returns an incomplete plan."),
+    el("p", "Rejections increased intentionally: trips without enough budget, enough days for the selected provinces, or lodging data are now rejected honestly instead of returning a broken itinerary."),
     run, status);
   return box;
 }
@@ -156,7 +156,7 @@ async function sweep(onProgress) {
     recordRun(h, c, result, performance.now() - t0, res.status);
     if (i % 8 === 7 || i === cases.length - 1) onProgress(i + 1, cases.length);
   }
-  if (h.httpErrors) throw new Error(`${h.httpErrors} lượt lỗi`);
+  if (h.httpErrors) throw new Error(`${h.httpErrors} failed requests`);
   return summarizeHealth(h);
 }
 
@@ -167,30 +167,30 @@ function detail(a) {
   if (facts.length) {
     const ul = el("ul", null, "dev-facts");
     for (const f of facts) ul.appendChild(el("li", f));
-    box.append(el("h3", "Số liệu thật"), ul);
+    box.append(el("h3", "Live metrics"), ul);
   }
-  if (a.decides) box.append(el("h3", "Cái gì quyết định đầu ra?"), el("p", a.decides, "dev-decides"));
+  if (a.decides) box.append(el("h3", "What decides the output?"), el("p", a.decides, "dev-decides"));
   const reasons = (a.because?.(ctx) ?? []).filter(Boolean);
   if (reasons.length) {
     const ul = el("ul", null, "dev-facts");
     for (const t of reasons) ul.appendChild(el("li", t));
-    box.appendChild(el("h3", "Vì sao chuyến này ra kết quả đó?"));
-    if (a.draft) box.appendChild(el("p", "Nói về bản nháp, trước khi bước 8 sửa.", "field-hint"));
+    box.append(el("h3", "Why did this trip produce this result?"));
+    if (a.draft) box.appendChild(el("p", "Draft notes, before step 8 repairs.", "field-hint"));
     box.appendChild(ul);
   }
-  box.appendChild(el("h3", "Càng nhiều dữ liệu thì chậm đi bao nhiêu?"));
-  const slot = el("div", a.measure ? "Đang đo..." : a.noMeasure, a.measure ? "dev-plot" : "field-hint");
+  box.append(el("h3", "How does runtime scale with data size?"));
+  const slot = el("div", a.measure ? "Measuring..." : a.noMeasure, a.measure ? "dev-plot" : "field-hint");
   box.appendChild(slot);
   if (a.measure) setTimeout(() => { if (slot.isConnected) drawMeasure(slot, a); }, 30); // cho trang kịp hiện chữ "Đang đo"
   const dl = el("dl");
-  for (const [k, v] of [["Cách làm", a.how], ["Cấu trúc dữ liệu", a.structure], ["Thời gian", a.time], ["Bộ nhớ", a.space], ["Sao không làm cách khác", a.why], ["Nằm ở file", a.file]]) {
+  for (const [k, v] of [["How it works", a.how], ["Data structure", a.structure], ["Time complexity", a.time], ["Space complexity", a.space], ["Why not another approach", a.why], ["Source file", a.file]]) {
     dl.append(el("dt", k), el("dd", v));
   }
   box.appendChild(dl);
   return box;
 }
 
-const fmt = (ms) => (ms >= 1 ? `${ms.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ms` : `${(ms * 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} µs`);
+const fmt = (ms) => (ms >= 1 ? `${ms.toLocaleString("en-US", { maximumFractionDigits: 1 })} ms` : `${(ms * 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })} µs`);
 
 function svg(tag, attrs, text) {
   const e = document.createElementNS(NS, tag);
@@ -203,18 +203,18 @@ function drawMeasure(slot, a) {
   let m;
   try { m = runMeasure(a, ctx); } catch (err) {
     console.error(err);
-    slot.textContent = "Không đo được với dữ liệu này.";
+    slot.textContent = "Could not measure with this dataset.";
     return;
   }
   const W = 560, H = 230, L = 64, R = 14, T = 12, B = 44;
   const max = Math.max(...m.series.flatMap((s) => s.ms)), xMax = m.sizes.at(-1);
   const x = (n) => L + (n / xMax) * (W - L - R), y = (v) => H - B - (v / max) * (H - T - B);
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Thời gian chạy theo ${m.xLabel}` });
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Runtime by ${m.xLabel}` });
   for (const t of [0, 0.5, 1]) {
     root.append(svg("line", { x1: L, x2: W - R, y1: y(max * t), y2: y(max * t), class: "grid" }),
       svg("text", { x: L - 8, y: y(max * t) + 4, "text-anchor": "end" }, t ? fmt(max * t) : "0"));
   }
-  m.sizes.forEach((n) => root.appendChild(svg("text", { x: x(n), y: H - B + 18, "text-anchor": "middle" }, n.toLocaleString("vi-VN"))));
+  m.sizes.forEach((n) => root.appendChild(svg("text", { x: x(n), y: H - B + 18, "text-anchor": "middle" }, n.toLocaleString("en-US"))));
   root.appendChild(svg("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle" }, m.xLabel));
   m.series.forEach((s, i) => {
     root.appendChild(svg("polyline", { points: s.ms.map((v, k) => `${x(m.sizes[k])},${y(v)}`).join(" "), fill: "none", stroke: MAU[i], "stroke-width": 2 }));
@@ -226,7 +226,7 @@ function drawMeasure(slot, a) {
   const read = el("p", null, "dev-read"); // dòng chú thích, đổi số theo vị trí chuột
   read.setAttribute("aria-live", "polite");
   const show = (k) => {
-    read.replaceChildren(el("span", `Với ${m.sizes[k].toLocaleString("vi-VN")}: `));
+    read.replaceChildren(el("span", `At ${m.sizes[k].toLocaleString("en-US")}: `));
     m.series.forEach((s, i) => {
       const item = el("span", `${s.name} ${fmt(s.ms[k])}`, "dev-key");
       item.style.setProperty("--c", MAU[i]);
@@ -248,8 +248,8 @@ function drawMeasure(slot, a) {
     if (step) show((at = Math.min(m.sizes.length - 1, Math.max(0, at + step))));
   });
   show(at);
-  const again = el("button", "Đo lại", "link-button");
+  const again = el("button", "Run again", "link-button");
   again.type = "button";
-  again.onclick = () => { slot.replaceChildren("Đang đo..."); setTimeout(() => drawMeasure(slot, a), 30); };
-  slot.replaceChildren(read, root, el("p", `${m.note ? `${m.note} ` : ""}Đo ngay trên máy bạn bằng code trong Core, nên mỗi lần đo số sẽ xê dịch một chút.`, "field-hint"), again);
+  again.onclick = () => { slot.replaceChildren("Measuring..."); setTimeout(() => drawMeasure(slot, a), 30); };
+  slot.replaceChildren(read, root, el("p", `${m.note ? `${m.note} ` : ""}Measured directly on your device using Core code, so results may vary slightly each run.`, "field-hint"), again);
 }
