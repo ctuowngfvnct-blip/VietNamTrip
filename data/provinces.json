@@ -4,7 +4,7 @@
     "name": "Lâm Đồng",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       11.692283,
       107.98498
@@ -25,7 +25,7 @@
     "name": "Tuyên Quang",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       22.447863,
       105.002145
@@ -46,7 +46,7 @@
     "name": "Cao Bằng",
     "terrain_primary": "mountain",
     "terrain_secondary": "karst",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       22.739211,
       106.252968
@@ -67,7 +67,7 @@
     "name": "Lai Châu",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       22.249678,
       103.262968
@@ -88,7 +88,7 @@
     "name": "Lào Cai",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       22.086714,
       104.403725
@@ -109,7 +109,7 @@
     "name": "Thái Nguyên",
     "terrain_primary": "forest",
     "terrain_secondary": "mountain",
-    "map_color": "#056608",
+    "map_color": "#2D5A3D",
     "center": [
       22.034645,
       105.791406
@@ -130,7 +130,7 @@
     "name": "Điện Biên",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       21.721577,
       103.281436
@@ -151,7 +151,7 @@
     "name": "Lạng Sơn",
     "terrain_primary": "mountain",
     "terrain_secondary": "karst",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       21.892381,
       106.585265
@@ -172,7 +172,7 @@
     "name": "Sơn La",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       21.303711,
       104.136735
@@ -193,7 +193,7 @@
     "name": "Phú Thọ",
     "terrain_primary": "forest",
     "terrain_secondary": "mountain",
-    "map_color": "#056608",
+    "map_color": "#2D5A3D",
     "center": [
       21.013575,
       105.101262
@@ -214,7 +214,7 @@
     "name": "Bắc Ninh",
     "terrain_primary": "delta",
     "terrain_secondary": "urban",
-    "map_color": "#ffcc00",
+    "map_color": "#C9A96E",
     "center": [
       21.298043,
       106.462514
@@ -235,7 +235,7 @@
     "name": "Quảng Ninh",
     "terrain_primary": "coast",
     "terrain_secondary": "island",
-    "map_color": "#0077BE",
+    "map_color": "#2C6E8A",
     "center": [
       21.238846,
       107.170419
@@ -256,7 +256,7 @@
     "name": "Hà Nội",
     "terrain_primary": "urban",
     "terrain_secondary": "delta",
-    "map_color": "#ffa600",
+    "map_color": "#B86B4B",
     "center": [
       20.974098,
       105.673651
@@ -277,7 +277,7 @@
     "name": "Hải Phòng",
     "terrain_primary": "coast",
     "terrain_secondary": "urban",
-    "map_color": "#0077BE",
+    "map_color": "#2C6E8A",
     "center": [
       20.916995,
       106.459245
@@ -298,7 +298,7 @@
     "name": "Hưng Yên",
     "terrain_primary": "delta",
     "terrain_secondary": "urban",
-    "map_color": "#ffcc00",
+    "map_color": "#C9A96E",
     "center": [
       20.626022,
       106.244787
@@ -319,7 +319,7 @@
     "name": "Ninh Bình",
     "terrain_primary": "karst",
     "terrain_secondary": "delta",
-    "map_color": "#918E85",
+    "map_color": "#8A9A86",
     "center": [
       20.313423,
       106.055302
@@ -340,7 +340,7 @@
     "name": "Thanh Hóa",
     "terrain_primary": "delta",
     "terrain_secondary": "mountain",
-    "map_color": "#ffcc00",
+    "map_color": "#C9A96E",
     "center": [
       19.980458,
       105.492733
@@ -361,7 +361,7 @@
     "name": "Nghệ An",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       19.275462,
       104.858076
@@ -382,7 +382,7 @@
     "name": "Hà Tĩnh",
     "terrain_primary": "coast",
     "terrain_secondary": "mountain",
-    "map_color": "#0077BE",
+    "map_color": "#2C6E8A",
     "center": [
       18.342965,
       105.606365
@@ -403,7 +403,7 @@
     "name": "Quảng Trị",
     "terrain_primary": "forest",
     "terrain_secondary": "coast",
-    "map_color": "#056608",
+    "map_color": "#2D5A3D",
     "center": [
       17.195925,
       106.634059
@@ -424,7 +424,7 @@
     "name": "Huế",
     "terrain_primary": "coast",
     "terrain_secondary": "forest",
-    "map_color": "#0077BE",
+    "map_color": "#2C6E8A",
     "center": [
       16.369455,
       107.465323
@@ -445,7 +445,7 @@
     "name": "Đà Nẵng",
     "terrain_primary": "coast",
     "terrain_secondary": "mountain",
-    "map_color": "#0077BE",
+    "map_color": "#2C6E8A",
     "center": [
       15.583883,
       107.950319
@@ -466,7 +466,7 @@
     "name": "Quảng Ngãi",
     "terrain_primary": "coast",
     "terrain_secondary": "mountain",
-    "map_color": "#0077BE",
+    "map_color": "#2C6E8A",
     "center": [
       14.674676,
       108.155564
@@ -487,7 +487,7 @@
     "name": "Gia Lai",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       13.850479,
       108.380304
@@ -508,7 +508,7 @@
     "name": "Đắk Lắk",
     "terrain_primary": "mountain",
     "terrain_secondary": "forest",
-    "map_color": "#708090",
+    "map_color": "#5E7A61",
     "center": [
       12.929072,
       108.462327
@@ -529,7 +529,7 @@
     "name": "Khánh Hòa",
     "terrain_primary": "coast",
     "terrain_secondary": "mountain",
-    "map_color": "#0077BE",
+    "map_color": "#2C6E8A",
     "center": [
       12.088463,
       108.947429
@@ -550,7 +550,7 @@
     "name": "Đồng Nai",
     "terrain_primary": "forest",
     "terrain_secondary": "urban",
-    "map_color": "#056608",
+    "map_color": "#2D5A3D",
     "center": [
       11.439817,
       107.110265
@@ -571,7 +571,7 @@
     "name": "Tây Ninh",
     "terrain_primary": "forest",
     "terrain_secondary": "delta",
-    "map_color": "#056608",
+    "map_color": "#2D5A3D",
     "center": [
       11.089966,
       106.29409
@@ -592,7 +592,7 @@
     "name": "Hồ Chí Minh City",
     "terrain_primary": "urban",
     "terrain_secondary": "coast",
-    "map_color": "#ffa600",
+    "map_color": "#B86B4B",
     "center": [
       10.911801,
       106.66333
@@ -613,7 +613,7 @@
     "name": "Đồng Tháp",
     "terrain_primary": "delta",
     "terrain_secondary": "forest",
-    "map_color": "#ffcc00",
+    "map_color": "#C9A96E",
     "center": [
       10.554615,
       105.670328
@@ -634,7 +634,7 @@
     "name": "An Giang",
     "terrain_primary": "delta",
     "terrain_secondary": "mountain",
-    "map_color": "#ffcc00",
+    "map_color": "#C9A96E",
     "center": [
       10.174398,
       105.040028
@@ -655,7 +655,7 @@
     "name": "Vĩnh Long",
     "terrain_primary": "delta",
     "terrain_secondary": "coast",
-    "map_color": "#ffcc00",
+    "map_color": "#C9A96E",
     "center": [
       9.934846,
       106.275936
@@ -676,7 +676,7 @@
     "name": "Cần Thơ",
     "terrain_primary": "delta",
     "terrain_secondary": "urban",
-    "map_color": "#ffcc00",
+    "map_color": "#C9A96E",
     "center": [
       9.787749,
       105.745013
@@ -697,7 +697,7 @@
     "name": "Cà Mau",
     "terrain_primary": "coast",
     "terrain_secondary": "delta",
-    "map_color": "#0077BE",
+    "map_color": "#2C6E8A",
     "center": [
       9.100752,
       105.157139

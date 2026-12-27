@@ -71,7 +71,7 @@ describe("hậu trường", () => {
     const rows = buildPipeline(ctx.result), v = rows.map((r) => r.value);
     expect(rows).toHaveLength(8);
     expect(v).toEqual([...v].sort((a, b) => b - a));
-    expect(rows[7].text).toContain(`bỏ hẳn ${ctx.result.validation.prunedPoiIds.length}`);
+    expect(rows[7].text).toContain(`dropped ${ctx.result.validation.prunedPoiIds.length}`);
     expect(buildPipeline({ ok: false })).toEqual([]);
   });
   it.each(ALGORITHMS.map((a) => [a.id, a]))("%s: file có thật, đủ phần giải thích, chạy được", (_, a) => {

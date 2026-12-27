@@ -1,16 +1,19 @@
-/* Hotspot POI, khung thông tin và danh sách Muốn đi. Màu nền sáng, khớp với planner.css. */
+/* Hotspot POI, khung thông tin và danh sách Muốn đi — Nature Organic Eco */
 #nut-muon-di, #khung-poi, #chu-thich {
-    --surface: var(--vt-surface);
-    --text: var(--vt-text);
-    --snow: var(--vt-text);
-    --muted: var(--vt-text-muted);
-    --line: var(--vt-border);
-    --pine-bright: var(--vt-primary);
-    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --surface: var(--vt-surface, #FCFAF5);
+    --text: var(--vt-text, #262B24);
+    --snow: var(--vt-text, #262B24);
+    --muted: var(--vt-text-muted, #555D51);
+    --line: var(--vt-border, #D9D0BE);
+    --pine-bright: var(--vt-primary, #2D5A3D);
+    font: 14px/1.5 var(--vt-font-body, "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
     color: var(--text);
 }
 #khung-poi button, #chu-thich button { font: inherit; }
-:root { --gold: #a65f00; } /* vàng sậm để chữ và sao đọc rõ trên nền trắng */
+:root {
+    --gold: #8F4E33; /* đất sét đậm để chữ và sao đạt WCAG AA trên nền vải lanh */
+    --gold-border: #B86B4B; /* đất sét nung làm viền, nhấn và điểm nổi bật */
+}
 
 /* Nhìn cả nước: hotspot là chấm nhỏ, bấm xuyên qua để trúng tỉnh bên dưới */
 .leaflet-marker-icon.hotspot { pointer-events: none; }
@@ -21,11 +24,11 @@
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 0 1px rgba(31, 41, 55, 0.6);
+    background: #FCFAF5;
+    box-shadow: 0 0 0 1px rgba(38, 43, 36, 0.55);
 }
 .ghim svg { display: none; }
-.co-sao .ghim { background: var(--gold); box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--gold); }
+.co-sao .ghim { background: var(--gold-border); box-shadow: 0 0 0 2px #FCFAF5, 0 0 0 3px var(--gold); }
 
 #map:not(.hien-ghim) .nhan-tinh { z-index: 9999 !important; } /* tên tỉnh nằm trên chấm */
 
@@ -39,16 +42,16 @@
     transform: rotate(-45deg);
     transform-origin: 0 100%; /* góc nhọn đứng yên khi xoay và khi phóng to */
     background: var(--mau);
-    border: 1.5px solid #fff;
+    border: 1.5px solid #FCFAF5;
     box-sizing: border-box;
-    box-shadow: -2px 3px 5px rgba(0, 0, 0, 0.4);
+    box-shadow: -2px 3px 6px rgba(38, 43, 36, 0.34);
     pointer-events: auto;
     cursor: pointer;
 }
 .hien-ghim .ghim svg { display: block; width: 18px; margin: 4.5px; fill: #fff; transform: rotate(45deg); }
 .hien-ghim .hotspot:hover .ghim,
 .hien-ghim .dang-xem .ghim { transform: rotate(-45deg) scale(1.3); }
-.hien-ghim .co-sao .ghim { border: 3px solid var(--gold); }
+.hien-ghim .co-sao .ghim { border: 3px solid var(--gold-border); }
 .hien-ghim .co-sao .ghim svg { margin: 3px; }
 .hien-ghim .co-sao::after {
     content: "★";
@@ -59,24 +62,39 @@
     height: 17px;
     border-radius: 50%;
     background: var(--gold);
-    color: #fff;
+    color: #FCFAF5;
     font: 12px/17px Arial, sans-serif;
     text-align: center;
     pointer-events: none;
+    box-shadow: 0 2px 6px rgba(38, 43, 36, 0.25);
 }
 
 #nut-muon-di {
     position: fixed;
     left: 60px;
-    top: 12px;
+    top: 14px;
     z-index: 900;
     padding: 9px 18px;
-    border: 2px solid var(--gold);
+    min-height: 40px;
+    border: 1.5px solid var(--gold-border);
     border-radius: 999px;
     background: var(--surface);
     color: var(--gold);
     font-weight: 700;
     cursor: pointer;
+    box-shadow: 0 6px 18px rgba(38, 43, 36, 0.09);
+    transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+#nut-muon-di:hover {
+    background: var(--vt-accent-soft, #F6ECE6);
+    border-color: var(--gold);
+    box-shadow: 0 8px 20px rgba(38, 43, 36, 0.13);
+}
+#nut-muon-di:focus-visible,
+#khung-poi button:focus-visible,
+#chu-thich button:focus-visible {
+    outline: 2px solid var(--pine-bright);
+    outline-offset: 2px;
 }
 
 #khung-poi {
@@ -89,22 +107,65 @@
     overflow-y: auto;
     box-sizing: border-box;
     padding: 18px 20px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
     background: var(--surface);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 12px 30px rgba(38, 43, 36, 0.12);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
 }
 #khung-poi[hidden] { display: none; }
-#khung-poi h2 { margin: 4px 0 14px; font-size: 20px; line-height: 1.3; color: var(--snow); overflow-wrap: anywhere; }
+#khung-poi h2 {
+    margin: 4px 0 14px;
+    font-family: var(--vt-font-display, "Fraunces", Georgia, serif);
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--vt-primary, #2D5A3D);
+    overflow-wrap: anywhere;
+}
 #khung-poi dl { margin: 14px 0; }
-#khung-poi dt { font-size: 13px; color: var(--muted); }
-#khung-poi dd { margin: 0 0 10px; white-space: pre-line; }
-.dong-khung { float: right; width: 32px; height: 32px; margin: -6px -8px 0 8px; border: 0; background: none; color: var(--muted); font-size: 24px !important; line-height: 1 !important; cursor: pointer; }
-.loai-poi { margin: 0; font-size: 13px; color: var(--muted); }
+#khung-poi dt { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+#khung-poi dd { margin: 2px 0 10px; white-space: pre-line; color: var(--text); }
+.dong-khung {
+    float: right;
+    width: 32px;
+    height: 32px;
+    margin: -6px -8px 0 8px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+    font-size: 24px !important;
+    line-height: 1 !important;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.dong-khung:hover {
+    background: var(--vt-surface-muted, #EBE4D5);
+    color: var(--text);
+}
+.loai-poi { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .loai-poi::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--mau); }
-.nut-sao { width: 100%; padding: 10px; border: 2px solid var(--gold); border-radius: 10px; background: transparent; color: var(--gold); font-weight: 700 !important; cursor: pointer; }
-.nut-sao[aria-pressed="true"] { background: var(--gold); color: #fff; }
-.loi-sao { margin: 8px 0 0; font-size: 13px; color: var(--vt-danger); }
+.nut-sao {
+    width: 100%;
+    padding: 10px 14px;
+    min-height: 42px;
+    border: 1.5px solid var(--gold-border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--gold);
+    font-weight: 700 !important;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.nut-sao:hover { background: var(--vt-accent-soft, #F6ECE6); }
+.nut-sao[aria-pressed="true"] {
+    background: var(--vt-accent-solid, #9A5438);
+    border-color: var(--vt-accent-solid, #9A5438);
+    color: #FCFAF5;
+}
+.loi-sao { margin: 8px 0 0; font-size: 13px; color: var(--vt-danger, #9B2C2C); }
 .loi-sao:empty { display: none; }
 
 .ds-muon-di { margin: 0; padding: 0; list-style: none; }
@@ -115,14 +176,49 @@
 .xem-poi small { display: block; color: var(--muted); }
 .bo-sao { min-width: 40px; color: var(--gold); font-size: 20px !important; }
 
-#chu-thich { position: fixed; left: 12px; bottom: 24px; z-index: 900; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100vw - 400px); }
-#chu-thich button { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; }
-#chu-thich button[aria-pressed="false"] { opacity: 0.55; text-decoration: line-through; }
+#chu-thich {
+    position: fixed;
+    left: 14px;
+    bottom: 24px;
+    z-index: 900;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    max-width: calc(100vw - 404px);
+    background: rgba(252, 250, 245, 0.94);
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(38, 43, 36, 0.09);
+    box-sizing: border-box;
+}
+#chu-thich button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 6px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+#chu-thich button:hover {
+    background: var(--vt-primary-soft, #E4EFE7);
+    border-color: var(--pine-bright);
+}
+#chu-thich button[aria-pressed="false"] { opacity: 0.55; text-decoration: line-through; background: var(--vt-surface-muted, #EBE4D5); }
 #chu-thich i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--mau); }
 #chu-thich svg { width: 14px; fill: #fff; }
 
 @media (max-width: 640px) {
     #khung-poi { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: 55vh; z-index: 1001; }
-    #chu-thich { right: 12px; bottom: 90px; max-width: none; flex-wrap: nowrap; overflow-x: auto; }
+    #chu-thich, .has-trip #chu-thich { left: 10px; right: 10px; bottom: calc(44vh + 10px); max-width: none; flex-wrap: nowrap; overflow-x: auto; }
     #chu-thich button { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #nut-muon-di, .dong-khung, .nut-sao, #chu-thich button { transition: none; }
 }

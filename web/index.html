@@ -7,6 +7,12 @@
 
     <title>Viet Nam Trip</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
     <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -22,22 +28,54 @@
         html, body {
             margin: 0;
             height: 100%;
+            background: var(--vt-bg, #F5F1E8);
+            color: var(--vt-text, #262B24);
+            font-family: var(--vt-font-body, "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+            -webkit-font-smoothing: antialiased;
         }
 
         #map {
             height: 100%;
-            background: #fff;
+            background-color: #CEE0E4;
+            background-image: radial-gradient(circle at 46% 52%, #DCE6E3 0%, #CEE0E4 58%, #BDD3DA 100%);
+        }
+
+        .leaflet-control-zoom {
+            border: 1.5px solid var(--vt-border, #D9D0BE) !important;
+            border-radius: 14px !important;
+            overflow: hidden;
+            box-shadow: 0 6px 18px rgba(38, 43, 36, 0.08) !important;
+        }
+
+        .leaflet-control-zoom a {
+            background: var(--vt-surface, #FCFAF5) !important;
+            color: var(--vt-text, #262B24) !important;
+            border-bottom-color: var(--vt-border, #D9D0BE) !important;
+            font-family: var(--vt-font-body, "Plus Jakarta Sans", system-ui, sans-serif);
+            transition: background-color 0.16s ease, color 0.16s ease;
+        }
+
+        .leaflet-control-zoom a:hover {
+            background: var(--vt-primary-soft, #E4EFE7) !important;
+            color: var(--vt-primary, #2D5A3D) !important;
+        }
+
+        .leaflet-control-attribution {
+            background: rgba(252, 250, 245, 0.85) !important;
+            color: var(--vt-text-muted, #555D51) !important;
+            border-radius: 10px 0 0 0;
+            font-family: var(--vt-font-body, "Plus Jakarta Sans", system-ui, sans-serif);
         }
 
         .nhan-tinh {
-            font: 600 11px Arial, sans-serif;
-            color: #333;
+            font: 600 11px var(--vt-font-body, "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+            color: #262B24;
             white-space: nowrap;
             pointer-events: none;
             translate: -50% -50%; /* không dùng transform: Leaflet ghi đè mất */
             width: auto !important;
             height: auto !important;
-            text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+            text-shadow: 0 0 3px #FCFAF5, 0 0 3px #FCFAF5, 0 1px 2px rgba(252, 250, 245, 0.9);
             background: none;
             border: none;
             box-shadow: none;
@@ -50,11 +88,14 @@
         #cua-so {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(38, 43, 36, 0.48);
+            backdrop-filter: blur(4px);
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
+            padding: 16px;
+            box-sizing: border-box;
+            z-index: 1200;
         }
 
         #cua-so.an {
@@ -62,46 +103,140 @@
         }
 
         .hop {
-            background: #fff;
-            padding: 20px;
-            border-radius: 8px;
+            background: var(--vt-surface, #FCFAF5);
+            color: var(--vt-text, #262B24);
+            padding: 24px 26px;
+            border: 2px solid var(--vt-primary, #2D5A3D);
+            border-radius: 20px;
+            box-shadow: 0 20px 48px rgba(38, 43, 36, 0.18);
             text-align: center;
+            max-width: min(380px, 100%);
+            box-sizing: border-box;
+        }
+
+        #tieu-de {
+            margin: 0 0 4px;
+            font-family: var(--vt-font-display, "Fraunces", Georgia, serif);
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.01em;
+            color: var(--vt-primary, #2D5A3D);
         }
 
         #khu-ghep {
             display: grid;
-            grid-template-columns: repeat(3, 100px);
-            gap: 2px;
+            grid-template-columns: repeat(3, minmax(84px, 100px));
+            gap: 4px;
             width: max-content;
-            margin: 12px auto;
+            max-width: 100%;
+            margin: 16px auto 18px;
+            padding: 6px;
+            background: var(--vt-surface-muted, #EBE4D5);
+            border: 1.5px solid var(--vt-border, #D9D0BE);
+            border-radius: 14px;
+            box-sizing: border-box;
         }
 
         .manh {
             width: 100px;
             height: 100px;
+            max-width: 100%;
             background-size: 300% 300%;
+            border-radius: 10px;
             cursor: pointer;
+            box-shadow: 0 2px 6px rgba(38, 43, 36, 0.12);
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+
+        .manh:hover:not(.trong) {
+            transform: scale(1.02);
+            box-shadow: 0 4px 10px rgba(38, 43, 36, 0.2);
         }
 
         .manh.trong {
-            background: #eee;
+            background: var(--vt-bg, #F5F1E8);
+            border: 1.5px dashed var(--vt-border, #D9D0BE);
+            box-sizing: border-box;
+            box-shadow: none;
             cursor: default;
+        }
+
+        #nut-giai-nhanh,
+        #nut-dong {
+            font-family: var(--vt-font-body, "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 20px;
+            min-height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            margin: 4px 6px 0;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+        }
+
+        #nut-giai-nhanh {
+            background: var(--vt-primary, #2D5A3D);
+            color: var(--vt-surface, #FCFAF5);
+            border: 1.5px solid var(--vt-primary, #2D5A3D);
+        }
+
+        #nut-giai-nhanh:hover {
+            background: var(--vt-primary-hover, #20432D);
+            border-color: var(--vt-primary-hover, #20432D);
+        }
+
+        #nut-dong {
+            background: var(--vt-surface, #FCFAF5);
+            color: var(--vt-accent-text, #8F4E33);
+            border: 1.5px solid var(--vt-accent, #B86B4B);
+        }
+
+        #nut-dong:hover {
+            background: #F6ECE6;
+            border-color: var(--vt-accent-text, #8F4E33);
+        }
+
+        #nut-giai-nhanh:focus-visible,
+        #nut-dong:focus-visible {
+            outline: 2px solid var(--vt-primary, #2D5A3D);
+            outline-offset: 2px;
         }
 
         #planner {
             position: fixed;
-            top: 12px;
-            right: 12px;
+            top: 14px;
+            right: 14px;
             z-index: 1000;
-            background: white;
-            padding: 12px 14px;
-            width: 340px;
-            max-width: calc(100vw - 24px);
+            background: var(--vt-surface, #FCFAF5);
+            padding: 18px 20px;
+            width: 344px;
+            max-width: calc(100vw - 28px);
             max-height: calc(100vh - 28px);
             box-sizing: border-box;
             overflow-y: auto;
-            border-radius: 8px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+            border: 1.5px solid var(--vt-border, #D9D0BE);
+            border-radius: 18px;
+            box-shadow: 0 12px 32px rgba(38, 43, 36, 0.10), 0 2px 6px rgba(38, 43, 36, 0.05);
+            scrollbar-width: thin;
+            scrollbar-color: var(--vt-border, #D9D0BE) transparent;
+        }
+
+        @media (max-width: 640px) {
+            #planner,
+            .has-trip #planner {
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                max-width: 100vw;
+                max-height: 44vh;
+                padding: 14px 16px 18px;
+                border-bottom: none;
+                border-radius: 18px 18px 0 0;
+                box-shadow: 0 -8px 28px rgba(38, 43, 36, 0.14);
+            }
         }
     </style>
 

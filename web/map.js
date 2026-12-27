@@ -12,7 +12,7 @@ resetProgress();
 
 const map = L.map("map").setView([16.0, 106.0], 6);
 
-const MAU_MAC_DINH = "#bdbdbd";
+const MAU_MAC_DINH = "#DED6C5";
 
 let gameState = null;
 let tinhDangChoi = null;
@@ -20,6 +20,25 @@ let tatCaTinh = [];
 let hotspot = null;
 let lopBanDo = null;
 let lopTheoId = new Map();
+let tinhDangHover = null;
+
+function traLaiMauTinh(province) {
+    if (!province) return;
+    const xong = loadProgress(tatCaTinh).includes(province.id);
+    lopTheoId.get(province.id)?.setStyle({
+        fillColor: (xong && province.map_color) || MAU_MAC_DINH,
+        fillOpacity: 1,
+        color: xong ? "#2F3A31" : "#FCFAF5",
+        weight: xong ? 1.5 : 1
+    });
+}
+
+function boHoverHienTai() {
+    if (!tinhDangHover) return;
+    const cu = tinhDangHover;
+    tinhDangHover = null;
+    traLaiMauTinh(cu);
+}
 
 
 // Load province data and map boundaries
@@ -48,7 +67,7 @@ async function khoiTaoBanDo() {
             style: feature => ({
                 fillColor: MAU_MAC_DINH,
                 fillOpacity: 1,
-                color: "#ffffff",
+                color: "#FCFAF5",
                 weight: 1
             }),
 
@@ -67,12 +86,32 @@ async function khoiTaoBanDo() {
                         interactive: false
                     }).addTo(map);
 
-                    layer.on("click", () => bamTinh(province));
+                    layer.on("click", () => {
+                        boHoverHienTai();
+                        bamTinh(province);
+                    });
+                    layer.on("mouseover", () => {
+                        if (tinhDangHover && tinhDangHover.id !== province.id) {
+                            traLaiMauTinh(tinhDangHover);
+                        }
+                        tinhDangHover = province;
+                        layer.setStyle({
+                            color: "#2D5A3D",
+                            weight: 2.2,
+                            fillOpacity: 0.92
+                        });
+                    });
+                    layer.on("mouseout", () => {
+                        if (tinhDangHover?.id === province.id) {
+                            boHoverHienTai();
+                        }
+                    });
                 }
             }
         }).addTo(map);
 
         map.fitBounds(lopBanDo.getBounds());
+        map.on("mouseout", boHoverHienTai);
 
         hotspot = taoHotspot(map, {
             pois: await poiResponse.json(),
@@ -126,8 +165,8 @@ function capNhatMauBanDo() {
         lopTheoId.get(province.id)?.setStyle({
             fillColor: (xong && province.map_color) || MAU_MAC_DINH,
             fillOpacity: 1,
-            color: xong ? "#333333" : "#ffffff",
-            weight: xong ? 2 : 1
+            color: xong ? "#2F3A31" : "#FCFAF5",
+            weight: xong ? 1.5 : 1
         });
     }
 
