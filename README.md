@@ -45,7 +45,7 @@ Tự lên lịch trình du lịch tốn nhiều thời gian vì phải cân bằ
   <sub>Luồng demo: Bản đồ 34 tỉnh &amp; Form Q1–Q7 → Game ghép hình 3×3 → Lịch trình (<code>Schedule</code>) → Chi phí (<code>Money</code>) → Di chuyển (<code>Travel</code>) → <strong>Algorithm Backstage</strong>.</sub>
 </p>
 
-| Bản đồ 34 tỉnh & Form lập lịch (Q1–Q7) | Trò chơi ghép hình trượt 3×3 mở khóa tỉnh |
+| Bản đồ 34 tỉnh (đã mở khóa) & Form lập lịch (Q1–Q7) | Trò chơi ghép hình trượt 3×3 mở khóa tỉnh |
 | :---: | :---: |
 | ![Bản đồ 34 tỉnh và form lập lịch VietNamTrip](docs/screenshots/01-map-planner.png) | ![Trò chơi ghép hình trượt 3x3 mở khóa tỉnh Lâm Đồng](docs/screenshots/02-puzzle-game.png) |
 
