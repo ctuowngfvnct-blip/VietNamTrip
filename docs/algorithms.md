@@ -25,10 +25,10 @@ const result = facade.plan(tripProfile);
 ```
 
 
-> **Lưu ý cho D khi nối mặc định trong `repository.js` & `facade.js`:**
-> 1. Thêm `JsonEdgeRepository` đọc `data/edges.json` và truyền `edges` vào `ctx` trong `TripPlannerFacade.plan()`.
-> 2. Trong `buildResult()` của `facade.js`, bổ sung `orderedDays`, `scheduledDays`, `validation` theo hợp đồng [schema.md](./schema.md) mục 9.3 (`plan` và `days` đã có sẵn).
-> 3. Khi một cạnh trong `edges.json` thiếu `minutes` (ví dụ `dao_co_to`), [`travelGraph.js`](../src/VietNamTrip.Core/travelGraph.js) tự động fallback sang khoảng cách Haversine (`detour = 1.3`, tốc độ ước lượng `40 km/h`) và gắn cờ `estimated: true`.
+> **Trạng thái tích hợp (đã hoàn tất):**
+> 1. `JsonEdgeRepository` đã đọc `data/edges.json`, chạy tiền xử lý Dijkstra mọi cặp nội tỉnh (`shortestPaths.js`) và truyền `edges` vào `ctx` trong `TripPlannerFacade.plan()`.
+> 2. `buildResult()` của `facade.js` đã trả đủ `orderedDays`, `scheduledDays`, `validation` và `trace` (bản nháp trước khi Validate sửa) theo hợp đồng [schema.md](./schema.md) mục 9.3.
+> 3. Khi thiếu cạnh trực tiếp, [`travelGraph.js`](../src/VietNamTrip.Core/travelGraph.js) tự fallback sang khoảng cách Haversine (`detour = 1.3`, tốc độ ước lượng `40 km/h`) và gắn cờ `estimated: true`.
 
 
 ---

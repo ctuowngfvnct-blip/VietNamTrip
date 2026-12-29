@@ -18,7 +18,7 @@ Each element represents one province.
 | `center`            | Array of numbers    | Yes      | Map center coordinates in `[latitude, longitude]` order.                                                      |
 | `bbox`              | Array of numbers    | Yes      | Bounding box in `[minLon, minLat, maxLon, maxLat]` order.                                                     |
 | `puzzle_image`      | String              | Yes      | Path to the image used by the 3×3 puzzle.                                                                     |
-| `is_demo`           | Boolean             | Yes      | Whether the province belongs to the seven-province demo set.                                                  |
+| `is_demo`           | Boolean             | Yes      | Whether the province belongs to the five-province demo set (`lam_dong`, `thai_nguyen`, `bac_ninh`, `quang_ninh`, `ninh_binh`). |
 | `source`            | String              | Yes      | Source of the province data.                                                                                  |
 | `last_verified`     | String (YYYY-MM-DD) | Yes      | Date the data was last verified.                                                                              |
 
@@ -119,6 +119,8 @@ Mapping from Q1–Q6 to `TripProfile`:
 - `Q4` → `groupTypes` (array from `solo`, `couple`, `friends`, `family`, `children`, `seniors`, `pets`) and `headcount` (integer ≥ 1)
 - `Q5` → `interests` (array of 1–3 interest keys matching `config/score.json`)
 - `Q6` → `pace` (`relaxed`, `balanced`, or `packed`; default `balanced`)
+
+> **Note:** `data/questionnaire.json` defines `Q1`–`Q6` (used by the API and scripts). The Web UI (`web/plannerQuestions.js`) adds `Q7` (`lodging_nights_mode` → `lodgingNightsMode`: `n_minus_1` or `n_nights`) to control whether the last night of a multi-day trip is charged.
 
 ## 9. Pipeline Input/Output Contract
 
