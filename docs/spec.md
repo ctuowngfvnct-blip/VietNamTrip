@@ -1,6 +1,6 @@
 # Đặc tả pipeline lập lịch trình (spec.md)
 
-Tác giả: A · Giai đoạn 1 · Trạng thái: Đợi D duyệt
+Tác giả: A · Cập nhật theo bản hoàn thiện (12/2026)
 
 ## 1. Đầu vào của planner
 
@@ -103,7 +103,7 @@ Ghi chú:
 - I(p): tag của từng sở thích nằm trong `interestTags` (kèm `interestTypes`, ví dụ `food` khớp mọi `restaurant`).
 - G(p): mỗi nhóm có danh sách tag ưu tiên trong `groupTags`; 2 tag khớp trở lên được 1, 1 tag được 0,5, không có được 0; lấy trung bình các nhóm. Không có nhóm nào thì dùng giá trị trung tính 0,5.
 - S(p): mỗi ngày của chuyến tra `(tỉnh, tháng)`, rồi lấy trung bình. Mưa và nóng chỉ ảnh hưởng điểm ngoài trời (tag `outdoor`), bão lũ ảnh hưởng mọi điểm (ngoài trời nhiều hơn), mùa cao điểm trừ nhẹ cho tất cả. Tháng không có dữ liệu thì không bị trừ (S = 1). Sự kiện và lễ hội (mục 6.1 của BR) chưa có dữ liệu nên chưa tính.
-- R(p): `popularity`, thiếu thì dùng 0,5. U(p): 1 nếu POI nằm trong `wishlist` hoặc `mustVisit` (đánh dấu `pinned` để Select giữ lại). C(p): giá nhân `headcount`, chia cho phần tiền tham quan của một điểm (đợt sửa 12/2026, thay quyết định 4; **chờ A xác nhận**). Gọi `scorePois` lẻ, không có `budgetPlan`, thì vẫn theo công thức cũ.
+- R(p): `popularity`, thiếu thì dùng 0,5. U(p): 1 nếu POI nằm trong `wishlist` hoặc `mustVisit` (đánh dấu `pinned` để Select giữ lại). C(p): giá nhân `headcount`, chia cho phần tiền tham quan của một điểm (`activityEnvelopeVnd / (days × poisPerDay(pace))`). Gọi `scorePois` lẻ, không có `budgetPlan`, thì vẫn theo công thức cũ.
 - Dữ liệu cũ hơn 12 tháng so với `startDate` bị trừ 0,1 và gắn `stale: true` (BR 11.2).
 
 ## 5. Bước 3: Select

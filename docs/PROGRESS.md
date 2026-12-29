@@ -1,5 +1,7 @@
 # VietNamTrip – Game Progress
 
+> **Lưu ý:** Tài liệu này chỉ mô tả riêng **Game ghép hình 3×3 & Wishlist**. Xem tiến độ tổng thể của toàn dự án tại [`../PROGRESS.md`](../PROGRESS.md).
+
 ## 1. Overview
 
 This document describes the puzzle game logic and player progress system.
@@ -17,19 +19,17 @@ The game uses a 3x3 sliding puzzle. Players complete a province by arranging all
 
 ## 3. Province Unlocking
 
-Provinces are unlocked in the order defined in `data/provinces.json`.
+In Core (`src/VietNamTrip.Core/progress.js`), demo provinces unlock sequentially in the order defined in `data/provinces.json`. The first demo province is unlocked by default, and completing one unlocks the next:
 
-The first province is unlocked by default.
+1. Lâm Đồng (`lam_dong`)
+2. Thái Nguyên (`thai_nguyen`)
+3. Bắc Ninh (`bac_ninh`)
+4. Quảng Ninh (`quang_ninh`)
+5. Ninh Bình (`ninh_binh`)
 
-Completing a province unlocks the next province.
+The `is_demo` field marks membership in this five-province demo sequence, not player unlock progress.
 
-The first three provinces are:
-
-1. Lam Dong (`lam_dong`)
-2. Tuyen Quang (`tuyen_quang`)
-3. Cao Bang (`cao_bang`)
-
-The `is_demo` field in province data does not represent player unlock progress.
+On the current Web UI (`web/provinceGame.js` & `web/map.js`), all **34 provinces** are unlocked for free-order clicking and planning (with a **Quick solve** button enabled via `HIEN_NUT_GIAI_NHANH = true` for demos), and puzzle progress resets on each page reload (`resetProgress()`, while preserving Wishlist).
 
 ## 4. Progress Persistence
 
@@ -63,16 +63,16 @@ Run all tests with:
 
 `npm test`
 
-Current test coverage includes:
+Current test coverage includes **34 Vitest test files** across the project, including `puzzle.test.js`, `game.test.js`, `progress.test.js`, `provinceGame.test.js`, and `wishlist.test.js`:
 
-- Puzzle creation and shuffling.
+- Puzzle creation, inversion-parity solvability check, and seeded Fisher-Yates shuffling.
 - Valid and invalid tile movements.
-- Puzzle completion.
-- Province unlocking.
+- Puzzle completion and Quick solve adapter.
+- Province unlocking (sequential Core rules and free-order 34-province UI adapter).
 - Progress saving and loading.
 - Preventing moves after the puzzle is solved.
 
-Latest test result: 25 tests passed.
+*(On Windows PowerShell, run `npm.cmd test` or `npx vitest run --fileParallelism=false` if parallel runs hit the default 5s timeout on `shortestPaths.test.js`.)*
 
 ## 7. Wishlist
 
@@ -105,6 +105,4 @@ Main functions in `src/VietNamTrip.Core/wishlist.js`:
 - `subscribeWishlist()` – subscribes to wishlist updates.
 - `toProfileWishlist()` – converts valid starred POIs into a TripProfile wishlist.
 
-Tests are located in `tests/VietNamTrip.Tests/wishlist.test.js`.
-
-Wishlist test result: 15 tests passed.
+Tests are located in `tests/VietNamTrip.Tests/wishlist.test.js` (part of the 34-file Vitest suite).
